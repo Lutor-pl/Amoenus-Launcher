@@ -1,6 +1,8 @@
 package app.amoenus.launcher
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -74,7 +76,7 @@ fun AppMenu(
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopStart) {
             Column(
                 Modifier
-                    .padding(start = 56.dp, top = 76.dp, bottom = 36.dp)
+                    .padding(start = 56.dp, top = 36.dp, bottom = 28.dp)
                     .width(440.dp)
                     .glass(RoundedCornerShape(32.dp), alpha = 0.95f)
                     .onPreviewKeyEvent { e ->
@@ -86,7 +88,9 @@ fun AppMenu(
                             else -> false
                         }
                     }
-                    .padding(horizontal = 22.dp, vertical = 26.dp),
+                    // Falls der Bildschirm doch zu niedrig ist: Fokus scrollt mit
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 22.dp, vertical = 20.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 8.dp)) {
                     AppIcon(app)
@@ -95,7 +99,7 @@ fun AppMenu(
                 Text(
                     app.packageName + (version?.let { "\nv$it" } ?: ""),
                     style = MaterialTheme.typography.bodyLarge, color = Glass.TextDim,
-                    modifier = Modifier.padding(start = 8.dp, top = 12.dp),
+                    modifier = Modifier.padding(start = 8.dp, top = 8.dp),
                 )
                 GlassDivider(Modifier.padding(vertical = 6.dp))
 
@@ -137,7 +141,7 @@ private fun MenuItem(icon: ImageVector, text: String, modifier: Modifier = Modif
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp)) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(28.dp))
             Text(text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 18.dp))
         }
