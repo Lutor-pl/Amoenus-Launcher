@@ -1,99 +1,145 @@
 package app.amoenus.launcher
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.OpenWith
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.tv.material3.Button
+import androidx.compose.ui.window.DialogProperties
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
-import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 
+/** App-Menü als Glasfenster links, wie im Plex Launcher. */
 @Composable
 fun AppMenu(
     app: AppEntry,
     state: LauncherState,
     onDismiss: () -> Unit,
+    onOpen: () -> Unit,
+    onReorder: () -> Unit,
     onAppInfo: () -> Unit,
     onUninstall: () -> Unit,
 ) {
-    val isFavorite = state.isFavorite(app.packageName)
+    val isFavorite = state.isFavorite(app.packageName) && state.favoriteApps().any { it.packageName == app.packageName }
     val isHidden = app.packageName in state.hidden
+    val full = !isFavorite && state.favoritesFull()
+    val context = LocalContext.current
+    val version = remember(app.packageName) {
+        runCatching { context.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull()
+    }
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
 
-    // Das Menü öffnet sich, während OK noch gedrückt ist (langer Druck). Das Loslassen darf hier
-    // keinen Knopf auslösen: OK zählt erst, wenn der Druck im Menü selbst begonnen hat.
+    // Das Menü öffnet sich, während OK noch gehalten wird. Das Loslassen darf hier nichts auslösen:
+    // OK zählt erst, wenn der Druck im Menü selbst begonnen hat.
     val okArmed = remember { mutableStateOf(false) }
 
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            colors = SurfaceDefaults.colors(containerColor = Glass.Tint.copy(alpha = 0.97f)),
-            border = androidx.tv.material3.Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.3f)), shape = RoundedCornerShape(28.dp)),
-            modifier = Modifier.onPreviewKeyEvent { e ->
-                val ok = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
-                when {
-                    !ok -> false
-                    e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0 -> { okArmed.value = true; false }
-                    !okArmed.value -> true // Wiederholungen und Loslassen vom langen Druck schlucken
-                    else -> false
-                }
-            },
-        ) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopStart) {
             Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(24.dp).width(380.dp),
+                Modifier
+                    .padding(start = 56.dp, top = 76.dp, bottom = 36.dp)
+                    .width(440.dp)
+                    .glass(RoundedCornerShape(32.dp), alpha = 0.95f)
+                    .onPreviewKeyEvent { e ->
+                        val ok = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
+                        when {
+                            !ok -> false
+                            e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0 -> { okArmed.value = true; false }
+                            !okArmed.value -> true
+                            else -> false
+                        }
+                    }
+                    .padding(horizontal = 22.dp, vertical = 26.dp),
             ) {
-                Text(app.label, style = MaterialTheme.typography.headlineSmall, color = Color.White)
-                Text(app.packageName, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.6f))
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 8.dp)) {
+                    AppIcon(app)
+                    Text(app.label, fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, modifier = Modifier.padding(start = 16.dp))
+                }
+                Text(
+                    app.packageName + (version?.let { "\nv$it" } ?: ""),
+                    style = MaterialTheme.typography.bodyLarge, color = Glass.TextDim,
+                    modifier = Modifier.padding(start = 8.dp, top = 12.dp),
+                )
+                GlassDivider(Modifier.padding(vertical = 6.dp))
 
-                val full = !isFavorite && state.favoritesFull()
-                MenuButton(
+                MenuItem(Icons.AutoMirrored.Filled.OpenInNew, "Öffnen", Modifier.focusRequester(first)) { onDismiss(); onOpen() }
+                if (isFavorite) MenuItem(Icons.Filled.OpenWith, "Neu anordnen") { onDismiss(); onReorder() }
+                MenuItem(
+                    if (isFavorite) Icons.Filled.Star else Icons.Filled.StarBorder,
                     when {
-                        isFavorite -> "Aus Favoritenleiste entfernen"
-                        full -> "Leiste voll (${state.dockSlots} Plätze, mehr unter Interface)"
-                        else -> "In Favoritenleiste legen"
+                        isFavorite -> "Aus Favoriten entfernen"
+                        full -> "Leiste voll (${state.dockSlots} Plätze)"
+                        else -> "Zu Favoriten hinzufügen"
                     },
-                    Modifier.focusRequester(first),
                     enabled = !full,
                 ) { state.toggleFavorite(app.packageName); onDismiss() }
+                MenuItem(
+                    if (isHidden) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
+                    if (isHidden) "Einblenden" else "Ausblenden",
+                ) { state.setHidden(app.packageName, !isHidden); onDismiss() }
 
-                if (isFavorite) {
-                    // Menü bleibt offen, damit man mehrmals verschieben kann.
-                    MenuButton("In der Leiste nach links") { state.moveFavorite(app.packageName, -1) }
-                    MenuButton("In der Leiste nach rechts") { state.moveFavorite(app.packageName, +1) }
-                }
-                MenuButton(if (isHidden) "Wieder einblenden" else "Ausblenden") {
-                    state.setHidden(app.packageName, !isHidden); onDismiss()
-                }
-                MenuButton("App-Info") { onAppInfo(); onDismiss() }
-                MenuButton("Deinstallieren") { onUninstall(); onDismiss() }
+                GlassDivider(Modifier.padding(vertical = 6.dp))
+                MenuItem(Icons.Outlined.Info, "App-Info") { onDismiss(); onAppInfo() }
+                MenuItem(Icons.Outlined.Delete, "Deinstallieren") { onDismiss(); onUninstall() }
             }
         }
     }
 }
 
 @Composable
-private fun MenuButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    Button(onClick = onClick, modifier = modifier.fillMaxWidth(), enabled = enabled) { Text(text) }
+private fun MenuItem(icon: ImageVector, text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.fillMaxWidth(),
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(18.dp)),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = Color.Transparent, contentColor = Color.White,
+            focusedContainerColor = Color.White.copy(alpha = 0.22f), focusedContentColor = Color.White,
+            disabledContainerColor = Color.Transparent, disabledContentColor = Color.White.copy(alpha = 0.4f),
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(28.dp))
+            Text(text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 18.dp))
+        }
+    }
 }

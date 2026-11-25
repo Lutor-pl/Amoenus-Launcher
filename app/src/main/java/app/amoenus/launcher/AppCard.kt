@@ -66,9 +66,7 @@ fun AppCard(
         onLongClick = onMenu,
         modifier = modifier
             .aspectRatio(16f / 9f)
-            .onPreviewKeyEvent {
-                if (it.key == Key.Menu && it.type == KeyEventType.KeyUp) { onMenu(); true } else false
-            },
+            .okKeys(onClick, onMenu),
         shape = CardDefaults.shape(RoundedCornerShape(14.dp)),
         colors = CardDefaults.colors(containerColor = Color(0x33FFFFFF)),
         scale = CardDefaults.scale(focusedScale = 1.1f),

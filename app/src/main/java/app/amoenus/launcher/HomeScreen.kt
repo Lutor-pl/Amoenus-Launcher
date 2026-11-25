@@ -89,6 +89,9 @@ fun HomeScreen(
     onOpenPlexSetup: () -> Unit,
     onOpenPlexItem: (PlexItem) -> Unit,
     onRefreshPlex: () -> Unit,
+    reorderPkg: String? = null,
+    onReorderMove: (Int) -> Unit = {},
+    onReorderDone: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val heroItems = if (state.showHero) plex.items else emptyList()
@@ -146,7 +149,7 @@ fun HomeScreen(
                 Spacer(Modifier.height(14.dp))
             }
 
-            Dock(state, dockFocus, onLaunch, onMenu, onOpenAllApps)
+            Dock(state, dockFocus, onLaunch, onMenu, onOpenAllApps, reorderPkg, onReorderMove, onReorderDone)
         }
     }
 }
@@ -381,9 +384,26 @@ private fun Dock(
     onLaunch: (AppEntry) -> Unit,
     onMenu: (AppEntry) -> Unit,
     onOpenAllApps: () -> Unit,
+    reorderPkg: String?,
+    onReorderMove: (Int) -> Unit,
+    onReorderDone: () -> Unit,
 ) {
     val favorites = state.favoriteApps()
     val slots = state.dockSlots
+    val requesters = remember(slots) { List(slots) { FocusRequester() } }
+    // Beim Verschieben wandert der Fokus mit der App mit
+    LaunchedEffect(reorderPkg, favorites) {
+        val i = favorites.indexOfFirst { it.packageName == reorderPkg }
+        if (i >= 0) runCatching { requesters[i].requestFocus() }
+    }
+    if (reorderPkg != null) {
+        Text(
+            "◀ ▶  verschieben      OK  fertig",
+            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+    }
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         // Kachelbreite so wählen, dass Plätze + „Alle Apps“ immer in eine Reihe passen (max. 150 dp)
         val gap = if (slots >= 7) 12.dp else 16.dp
@@ -391,15 +411,33 @@ private fun Dock(
         val tileWidth = ((maxWidth - 36.dp - gap * (tiles - 1)) / tiles).coerceAtMost(150.dp)
         Row(
             horizontalArrangement = Arrangement.spacedBy(gap),
-            modifier = Modifier.glass(RoundedCornerShape(28.dp), alpha = 0.55f).padding(horizontal = 18.dp, vertical = 16.dp),
+            modifier = Modifier
+                .glass(RoundedCornerShape(28.dp), alpha = 0.55f)
+                .padding(horizontal = 18.dp, vertical = 16.dp)
+                // Im Verschiebe-Modus gehören alle Tasten der Leiste
+                .onPreviewKeyEvent { e ->
+                    if (reorderPkg == null) return@onPreviewKeyEvent false
+                    when (e.key) {
+                        Key.DirectionLeft -> if (e.type == KeyEventType.KeyDown) onReorderMove(-1)
+                        Key.DirectionRight -> if (e.type == KeyEventType.KeyDown) onReorderMove(+1)
+                        Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.Back ->
+                            if (e.type == KeyEventType.KeyUp) onReorderDone()
+                        else -> Unit
+                    }
+                    true
+                },
         ) {
             for (slot in 0 until slots) {
-                val tile = Modifier.width(tileWidth).let { if (slot == 0) it.focusRequester(firstFocus) else it }
+                val tile = Modifier.width(tileWidth).focusRequester(requesters[slot]).let { if (slot == 0) it.focusRequester(firstFocus) else it }
                 val app = favorites.getOrNull(slot)
                 if (app != null) {
-                    AppCard(app = app, onClick = { onLaunch(app) }, onMenu = { onMenu(app) }, modifier = tile)
+                    val moving = app.packageName == reorderPkg
+                    AppCard(
+                        app = app, onClick = { onLaunch(app) }, onMenu = { onMenu(app) },
+                        modifier = if (moving) tile.border(4.dp, Color.White, TileShape) else tile,
+                    )
                 } else {
-                    DockTile(onClick = onOpenAllApps, modifier = tile) {
+                    DockTile(onClick = onOpenAllApps, onLongClick = onOpenAllApps, modifier = tile) {
                         Icon(Icons.Filled.Add, contentDescription = "App hinzufügen", tint = Color.White.copy(alpha = 0.6f))
                     }
                 }
@@ -416,10 +454,10 @@ private fun Dock(
 }
 
 @Composable
-private fun DockTile(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun DockTile(onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
     Card(
         onClick = onClick,
-        modifier = modifier.aspectRatio(16f / 9f),
+        modifier = modifier.aspectRatio(16f / 9f).okKeys(onClick, onLongClick),
         shape = CardDefaults.shape(TileShape),
         colors = CardDefaults.colors(containerColor = Color.White.copy(alpha = 0.12f)),
         scale = CardDefaults.scale(focusedScale = 1.1f),

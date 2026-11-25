@@ -98,8 +98,9 @@ class MainActivity : ComponentActivity() {
                     val isDefault = remember(state.refreshTick) { HomeIntegration.isDefaultLauncher(this) }
                     val serviceOn = remember(state.refreshTick) { HomeIntegration.isServiceEnabled(this) }
                     var menuApp by remember { mutableStateOf<AppEntry?>(null) }
+                    var reorderPkg by remember { mutableStateOf<String?>(null) }
 
-                    fun closeAll() { panel = Panel.None; menuApp = null; dockFocusTick++ }
+                    fun closeAll() { panel = Panel.None; menuApp = null; reorderPkg = null; dockFocusTick++ }
                     LaunchedEffect(state.homePressed) { closeAll() }
 
                     // Plex: beim Start und alle 30 Minuten aktualisieren, nach Rückkehr wenn älter als 10 Minuten
@@ -137,6 +138,9 @@ class MainActivity : ComponentActivity() {
                             onOpenPlexSetup = { panel = Panel.Plex },
                             onOpenPlexItem = ::openInPlex,
                             onRefreshPlex = { scope.launch { plex.refresh() } },
+                            reorderPkg = reorderPkg,
+                            onReorderMove = { d -> reorderPkg?.let { state.moveFavorite(it, d) } },
+                            onReorderDone = { reorderPkg = null },
                         )
                         when (panel) {
                             Panel.None -> Unit
@@ -169,6 +173,8 @@ class MainActivity : ComponentActivity() {
                             app = app,
                             state = state,
                             onDismiss = { menuApp = null },
+                            onOpen = { launch(app) },
+                            onReorder = { panel = Panel.None; reorderPkg = app.packageName },
                             onAppInfo = { openAppInfo(app.packageName) },
                             onUninstall = { uninstall(app.packageName) },
                         )
