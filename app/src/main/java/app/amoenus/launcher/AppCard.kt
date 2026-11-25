@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
@@ -66,12 +69,13 @@ fun AppCard(
             .onPreviewKeyEvent {
                 if (it.key == Key.Menu && it.type == KeyEventType.KeyUp) { onMenu(); true } else false
             },
-        shape = CardDefaults.shape(RoundedCornerShape(10.dp)),
+        shape = CardDefaults.shape(RoundedCornerShape(14.dp)),
         colors = CardDefaults.colors(containerColor = Color(0x33FFFFFF)),
         scale = CardDefaults.scale(focusedScale = 1.1f),
         border = CardDefaults.border(
-            focusedBorder = Border(BorderStroke(3.dp, Color.White), shape = RoundedCornerShape(10.dp)),
+            focusedBorder = Border(BorderStroke(3.dp, Glass.Accent), shape = RoundedCornerShape(14.dp)),
         ),
+        glow = CardDefaults.glow(focusedGlow = androidx.tv.material3.Glow(Glass.Accent.copy(alpha = 0.6f), 14.dp)),
     ) {
         val art = artwork
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -107,5 +111,27 @@ fun AppCard(
                 }
             }
         }
+    }
+}
+
+/** App-Icon für Listenzeilen (immer das quadratische Icon, nicht das Banner). */
+@Composable
+fun AppIcon(app: AppEntry, modifier: Modifier = Modifier) {
+    val enabled = LocalArtworkEnabled.current
+    val source = LocalArtworkSource.current
+    val key = "icon:" + app.packageName
+    val icon by produceState(if (enabled) source.cache.get(key) else null, key, enabled) {
+        value = if (!enabled) null else source.cache.get(key)
+            ?: withContext(Dispatchers.IO) { source.repo.loadIcon(app) }?.also { source.cache.put(key, it) }
+    }
+    val art = icon
+    if (art != null) {
+        Image(
+            bitmap = art.image,
+            contentDescription = null,
+            modifier = modifier.size(48.dp).clip(RoundedCornerShape(10.dp)),
+        )
+    } else {
+        Box(modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.12f)))
     }
 }

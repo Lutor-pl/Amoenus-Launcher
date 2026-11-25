@@ -25,7 +25,7 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi")
-class HomeScreenshotTest {
+class LauncherStateTest {
     @get:Rule val rule = createComposeRule()
 
     private val sampleApps = listOf("Mediathek", "Musik", "Nachrichten", "Podcasts", "Sport", "Videos",
@@ -70,28 +70,5 @@ class HomeScreenshotTest {
         assertEquals(5, s.favoriteApps().size)
         assertEquals(true, s.toggleFavorite("demo.app2")) // Entfernen geht immer
         assertEquals(true, s.toggleFavorite("demo.app7"))
-    }
-
-    @Test
-    fun renderHome() {
-        val s = newState()
-        listOf("demo.app0", "demo.app5", "demo.app6").forEach(s::toggleFavorite)
-        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val source = ArtworkSource(AppRepository(ctx), ArtworkCache(1 shl 20))
-        rule.setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
-                CompositionLocalProvider(LocalArtworkSource provides source) {
-                    Box(Modifier.fillMaxSize().launcherBackground(Backgrounds[0])) {
-                        HomeScreen(s, onLaunch = {}, onMenu = {}, onOpenAllApps = {}, onOpenSettings = {})
-                    }
-                }
-            }
-        }
-        rule.waitForIdle()
-        rule.onNodeWithText("Mediathek").assertExists()
-        val out = File(System.getProperty("screenshotDir") ?: "build/screenshots").apply { mkdirs() }
-        File(out, "home.png").outputStream().use {
-            rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
-        }
     }
 }

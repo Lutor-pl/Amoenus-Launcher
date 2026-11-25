@@ -67,6 +67,12 @@ class AppRepository(private val context: Context) {
         null
     }
 
+    fun loadIcon(app: AppEntry): Artwork? = try {
+        Artwork(pm.getActivityIcon(ComponentName(app.packageName, app.activityName)).render(ICON_SIZE, ICON_SIZE), isBanner = false)
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
+    }
+
     private fun Drawable.render(w: Int, h: Int): Bitmap {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         setBounds(0, 0, w, h)
@@ -78,6 +84,6 @@ class AppRepository(private val context: Context) {
         // Passt zu einer Kachel von ca. 160 dp Breite auf einem 1080p-Fernseher.
         const val BANNER_W = 320
         const val BANNER_H = 180
-        const val ICON_SIZE = 112
+        const val ICON_SIZE = 96
     }
 }

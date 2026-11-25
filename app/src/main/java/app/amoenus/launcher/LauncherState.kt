@@ -11,6 +11,7 @@ class LauncherState(private val prefs: LauncherPrefs) {
     var hidden by mutableStateOf(prefs.hidden); private set
     var showClock by mutableStateOf(prefs.showClock); private set
     var background by mutableIntStateOf(prefs.background); private set
+    var showHero by mutableStateOf(prefs.showHero); private set
 
     /** Wird erhöht, wenn Apps neu eingelesen werden sollen (Installation, Deinstallation, Rückkehr). */
     var refreshTick by mutableIntStateOf(0); private set
@@ -75,6 +76,11 @@ class LauncherState(private val prefs: LauncherPrefs) {
     fun toggleClock() {
         showClock = !showClock
         prefs.showClock = showClock
+    }
+
+    fun toggleHero() {
+        showHero = !showHero
+        prefs.showHero = showHero
     }
 
     fun nextBackground() {

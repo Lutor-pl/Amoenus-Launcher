@@ -1,8 +1,12 @@
 package app.amoenus.launcher
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,13 +19,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -32,93 +41,371 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Border
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.Glow
 import androidx.tv.material3.Icon
-import androidx.tv.material3.IconButton
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
 
-private val DockTileWidth = 124.dp
-private val DockGap = 16.dp
-private val TileShape = RoundedCornerShape(10.dp)
+private val DockTileWidth = 128.dp
+private val TileShape = RoundedCornerShape(14.dp)
 
-/** Startseite: Uhr oben, unten eine Leiste mit 6 Kacheln (5 Favoriten + „Alle Apps“). */
+/**
+ * Startseite: großes Plex-Hintergrundbild mit Infos, Uhr oben rechts, Zahnrad oben links
+ * und unten die Glasleiste mit Favoriten + „Alle Apps“.
+ */
 @Composable
 fun HomeScreen(
     state: LauncherState,
+    plex: PlexController,
+    homeButtonReady: Boolean,
+    focusTick: Int,
     onLaunch: (AppEntry) -> Unit,
     onMenu: (AppEntry) -> Unit,
     onOpenAllApps: () -> Unit,
     onOpenSettings: () -> Unit,
-    homeButtonReady: Boolean = true,
+    onOpenPlexSetup: () -> Unit,
+    onOpenPlexItem: (PlexItem) -> Unit,
+    onRefreshPlex: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val heroItems = if (state.showHero) plex.items else emptyList()
+    var index by remember { mutableIntStateOf(0) }
+    if (index >= heroItems.size) index = 0
+    val current = heroItems.getOrNull(index)
+    var heroFocused by remember { mutableStateOf(false) }
+    val dockFocus = remember { FocusRequester() }
+
+    LaunchedEffect(focusTick) { runCatching { dockFocus.requestFocus() } }
+
+    // Automatisch weiterblättern, solange die Vorschau nicht ausgewählt ist
+    LaunchedEffect(index, heroItems.size, heroFocused) {
+        if (heroItems.size < 2 || heroFocused) return@LaunchedEffect
+        delay(12_000)
+        index = (index + 1) % heroItems.size
+    }
+
+    Box(modifier.fillMaxSize().launcherBackground(Backgrounds[state.background])) {
+        if (current != null) HeroBackdrop(plex, current)
+
+        Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 26.dp)) {
+            TopBar(state.showClock, homeButtonReady, onOpenSettings)
+            Spacer(Modifier.weight(0.35f))
+
+            if (state.showHero) {
+                when {
+                    current != null -> HeroInfo(
+                        item = current,
+                        onOpen = { onOpenPlexItem(current) },
+                        onStep = { d -> if (heroItems.isNotEmpty()) index = (index + d + heroItems.size) % heroItems.size },
+                        onFocusChanged = { heroFocused = it },
+                    )
+                    !plex.isConnected -> ConnectPlexHint(onOpenPlexSetup)
+                    plex.status == PlexController.Status.Loading -> HeroMessage("Plex wird geladen …")
+                    else -> HeroMessage(plex.message ?: "Noch keine neuen Filme oder Serien.")
+                }
+            }
+            Spacer(Modifier.weight(0.65f))
+
+            if (state.showHero && plex.isConnected) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    PagerDots(count = heroItems.size, current = index)
+                    Spacer(Modifier.weight(1f))
+                    plex.lastUpdated?.let {
+                        Text(
+                            "Zuletzt aktualisiert: " + android.text.format.DateFormat.getTimeFormat(LocalContext.current).format(Date(it)),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Glass.TextDim,
+                            modifier = Modifier.padding(end = 16.dp),
+                        )
+                    }
+                    PillButton("Aktualisieren", onRefreshPlex)
+                }
+                Spacer(Modifier.height(14.dp))
+            }
+
+            Dock(state, dockFocus, onLaunch, onMenu, onOpenAllApps)
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Hintergrund
+
+@Composable
+private fun HeroBackdrop(plex: PlexController, item: PlexItem) {
+    val enabled = LocalArtworkEnabled.current
+    val bitmap by produceState(if (enabled) plex.cachedImage(item) else null, item.ratingKey, enabled) {
+        value = if (enabled) plex.loadImage(item) else null
+    }
+    Crossfade(targetState = bitmap, animationSpec = tween(700), label = "backdrop") { bmp ->
+        if (bmp != null) {
+            Box(Modifier.fillMaxSize()) {
+                Image(bmp.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                // Abdunkeln: links für die Schrift, unten für die Leiste
+                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.78f), 0.55f to Color.Black.copy(alpha = 0.25f), 1f to Color.Transparent)))
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.7f))))
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.45f), 0.2f to Color.Transparent)))
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Kopfzeile
+
+@Composable
+private fun TopBar(showClock: Boolean, homeButtonReady: Boolean, onOpenSettings: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Surface(
+            onClick = onOpenSettings,
+            shape = ClickableSurfaceDefaults.shape(CircleShape),
+            colors = ClickableSurfaceDefaults.colors(
+                containerColor = Color.Transparent, contentColor = Color.White,
+                focusedContainerColor = Color.White.copy(alpha = 0.25f), focusedContentColor = Color.White,
+            ),
+            border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, Glass.Accent), shape = CircleShape)),
+            modifier = Modifier.size(52.dp),
+        ) {
+            Icon(Icons.Outlined.Settings, contentDescription = "Einstellungen", modifier = Modifier.align(Alignment.Center).size(30.dp))
+        }
+        if (!homeButtonReady) {
+            Text(
+                "Home-Taste einrichten",
+                style = MaterialTheme.typography.titleSmall,
+                color = Color(0xFFFFC37A),
+                modifier = Modifier.padding(start = 12.dp),
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        if (showClock) Clock()
+    }
+}
+
+@Composable
+private fun Clock() {
+    val context = LocalContext.current
+    val timeFormat = remember { android.text.format.DateFormat.getTimeFormat(context) }
+    val dayFormat = remember { SimpleDateFormat("EEEE d", Locale.getDefault()) }
+    val now by produceState(Date()) {
+        while (true) {
+            value = Date()
+            delay(1000L - System.currentTimeMillis() % 1000L + 5L)
+        }
+    }
+    Row(verticalAlignment = Alignment.Bottom) {
+        Text(dayFormat.format(now), fontSize = 30.sp, color = Color.White)
+        Text(timeFormat.format(now), fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 22.dp))
+    }
+}
+
+// ---------------------------------------------------------------- Vorschau (Hero)
+
+@Composable
+private fun HeroInfo(item: PlexItem, onOpen: () -> Unit, onStep: (Int) -> Unit, onFocusChanged: (Boolean) -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    Surface(
+        onClick = onOpen,
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(24.dp)),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = Color.Transparent, contentColor = Color.White,
+            focusedContainerColor = Color.White.copy(alpha = 0.06f), focusedContentColor = Color.White,
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+        modifier = Modifier
+            .widthIn(max = 560.dp)
+            .onFocusChanged { focused = it.isFocused; onFocusChanged(it.isFocused) }
+            .onPreviewKeyEvent {
+                if (it.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                when (it.key) {
+                    Key.DirectionLeft -> { onStep(-1); true }
+                    Key.DirectionRight -> { onStep(+1); true }
+                    else -> false
+                }
+            },
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            // Etikett „● NEU BEI PLEX · FILM“
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .border(1.dp, if (focused) Glass.Accent else Color.White.copy(alpha = 0.5f), CircleShape)
+                    .background(if (focused) Glass.Accent.copy(alpha = 0.2f) else Color.Transparent, CircleShape)
+                    .padding(horizontal = 14.dp, vertical = 5.dp),
+            ) {
+                Box(Modifier.size(7.dp).background(Color.White, CircleShape))
+                Text(
+                    "NEU BEI PLEX · ${item.kind.uppercase()}",
+                    fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp,
+                    color = Color.White.copy(alpha = 0.9f), modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+            Text(
+                item.title,
+                fontSize = 40.sp, fontWeight = FontWeight.Bold, color = Color.White,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 14.dp),
+            )
+            MetaRow(item)
+            if (item.summary.isNotBlank()) {
+                Text(
+                    item.summary,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color.White.copy(alpha = 0.88f),
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            }
+            if (focused) {
+                Text(
+                    "OK: in Plex öffnen   ◀ ▶ blättern",
+                    style = MaterialTheme.typography.labelLarge, color = Glass.Accent,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MetaRow(item: PlexItem) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.padding(top = 10.dp),
+    ) {
+        val meta = MaterialTheme.typography.titleMedium
+        item.year?.let { Text("$it", style = meta, color = Color.White) }
+        item.contentRating?.let {
+            Text(
+                it, style = MaterialTheme.typography.labelLarge, color = Color.White,
+                modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.7f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 1.dp),
+            )
+        }
+        item.durationMs?.let { Text(formatDuration(it), style = meta, color = Color.White) }
+        item.rating?.let {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Star, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Text(String.format(Locale.getDefault(), " %.1f", it), style = meta, color = Color.White)
+            }
+        }
+        if (item.genres.isNotEmpty()) Text(item.genres.joinToString(" · "), style = meta, color = Color.White)
+    }
+}
+
+private fun formatDuration(ms: Long): String {
+    val h = ms / 3_600_000
+    val m = (ms / 60_000) % 60
+    return if (h > 0) "$h Std. $m Min." else "$m Min."
+}
+
+@Composable
+private fun PagerDots(count: Int, current: Int) {
+    if (count < 2) return
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        repeat(count) { i ->
+            Box(
+                Modifier
+                    .height(8.dp)
+                    .width(if (i == current) 30.dp else 8.dp)
+                    .background(Color.White.copy(alpha = if (i == current) 0.95f else 0.5f), CircleShape),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ConnectPlexHint(onOpenPlexSetup: () -> Unit) {
+    Column(Modifier.widthIn(max = 560.dp).padding(horizontal = 16.dp)) {
+        Text("Plex verbinden", fontSize = 40.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text(
+            "Hier erscheinen die neuesten Filme und Serien aus deiner Plex-Mediathek.",
+            style = MaterialTheme.typography.bodyLarge, color = Glass.TextDim, modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
+        )
+        PillButton("Jetzt verbinden", onOpenPlexSetup, icon = false)
+    }
+}
+
+@Composable
+private fun HeroMessage(text: String) {
+    Text(text, style = MaterialTheme.typography.headlineSmall, color = Glass.TextDim, modifier = Modifier.padding(horizontal = 16.dp))
+}
+
+@Composable
+private fun PillButton(text: String, onClick: () -> Unit, icon: Boolean = true) {
+    Surface(
+        onClick = onClick,
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(16.dp)),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = Color.White.copy(alpha = 0.08f), contentColor = Color.White,
+            focusedContainerColor = Color.White.copy(alpha = 0.28f), focusedContentColor = Color.White,
+        ),
+        border = ClickableSurfaceDefaults.border(
+            border = Border(BorderStroke(1.5.dp, Color.White.copy(alpha = 0.6f)), shape = RoundedCornerShape(16.dp)),
+            focusedBorder = Border(BorderStroke(2.dp, Glass.Accent), shape = RoundedCornerShape(16.dp)),
+        ),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp)) {
+            if (icon) Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(22.dp).padding(end = 2.dp))
+            Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = if (icon) 8.dp else 0.dp))
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Leiste
+
+@Composable
+private fun Dock(
+    state: LauncherState,
+    firstFocus: FocusRequester,
+    onLaunch: (AppEntry) -> Unit,
+    onMenu: (AppEntry) -> Unit,
+    onOpenAllApps: () -> Unit,
 ) {
     val favorites = state.favoriteApps()
-    val firstFocus = remember { FocusRequester() }
-    var focusedLabel by remember { mutableStateOf("") }
-
-    LaunchedEffect(state.homePressed) { runCatching { firstFocus.requestFocus() } }
-
-    Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 28.dp)) {
-        TopBar(showClock = state.showClock, homeButtonReady = homeButtonReady, onOpenSettings = onOpenSettings)
-        Spacer(Modifier.weight(1f))
-
-        // Name der fokussierten Kachel über der Leiste, wie ein Tooltip
-        Text(
-            focusedLabel,
-            style = MaterialTheme.typography.titleMedium,
-            color = Color.White,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
-        )
-
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(DockGap),
-                modifier = Modifier
-                    .background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(20.dp))
-                    .padding(16.dp),
-            ) {
-                for (slot in 0 until LauncherState.MAX_FAVORITES) {
-                    val tile = Modifier
-                        .width(DockTileWidth)
-                        .let { if (slot == 0) it.focusRequester(firstFocus) else it }
-                    val app = favorites.getOrNull(slot)
-                    if (app != null) {
-                        AppCard(
-                            app = app,
-                            onClick = { onLaunch(app) },
-                            onMenu = { onMenu(app) },
-                            modifier = tile.onFocusChanged { if (it.isFocused) focusedLabel = app.label },
-                        )
-                    } else {
-                        DockTile(
-                            onClick = onOpenAllApps,
-                            modifier = tile.onFocusChanged { if (it.isFocused) focusedLabel = "App hinzufügen" },
-                        ) {
-                            Icon(Icons.Filled.Add, contentDescription = "App hinzufügen", tint = Color.White.copy(alpha = 0.6f))
-                        }
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            modifier = Modifier.glass(RoundedCornerShape(28.dp), alpha = 0.55f).padding(horizontal = 20.dp, vertical = 16.dp),
+        ) {
+            for (slot in 0 until LauncherState.MAX_FAVORITES) {
+                val tile = Modifier.width(DockTileWidth).let { if (slot == 0) it.focusRequester(firstFocus) else it }
+                val app = favorites.getOrNull(slot)
+                if (app != null) {
+                    AppCard(app = app, onClick = { onLaunch(app) }, onMenu = { onMenu(app) }, modifier = tile)
+                } else {
+                    DockTile(onClick = onOpenAllApps, modifier = tile) {
+                        Icon(Icons.Filled.Add, contentDescription = "App hinzufügen", tint = Color.White.copy(alpha = 0.6f))
                     }
                 }
-                DockTile(
-                    onClick = onOpenAllApps,
-                    modifier = Modifier
-                        .width(DockTileWidth)
-                        .onFocusChanged { if (it.isFocused) focusedLabel = "Alle Apps" },
-                ) {
+            }
+            DockTile(onClick = onOpenAllApps, modifier = Modifier.width(DockTileWidth)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     AppsGridIcon()
+                    Text("Alle Apps", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(top = 6.dp))
                 }
             }
         }
-        Spacer(Modifier.height(12.dp))
     }
 }
 
@@ -128,58 +415,30 @@ private fun DockTile(onClick: () -> Unit, modifier: Modifier = Modifier, content
         onClick = onClick,
         modifier = modifier.aspectRatio(16f / 9f),
         shape = CardDefaults.shape(TileShape),
-        colors = CardDefaults.colors(containerColor = Color(0x22FFFFFF)),
+        colors = CardDefaults.colors(containerColor = Color.White.copy(alpha = 0.12f)),
         scale = CardDefaults.scale(focusedScale = 1.1f),
-        border = CardDefaults.border(focusedBorder = Border(BorderStroke(3.dp, Color.White), shape = TileShape)),
+        border = CardDefaults.border(
+            border = Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)), shape = TileShape),
+            focusedBorder = Border(BorderStroke(3.dp, Glass.Accent), shape = TileShape),
+        ),
+        glow = CardDefaults.glow(focusedGlow = Glow(Glass.Accent.copy(alpha = 0.6f), 14.dp)),
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content() }
     }
 }
 
-/** 3×3 Punkte, das übliche Symbol für „Alle Apps“. */
+/** 3×3 Quadrate, das Symbol für „Alle Apps“. */
 @Composable
-private fun AppsGridIcon() {
-    Canvas(Modifier.size(28.dp)) {
-        val step = size.width / 3f
-        val r = step * 0.22f
+fun AppsGridIcon(size: androidx.compose.ui.unit.Dp = 24.dp, color: Color = Color.White) {
+    Canvas(Modifier.size(size)) {
+        val step = this.size.width / 3f
+        val s = step * 0.72f
         for (row in 0..2) for (col in 0..2) {
-            drawCircle(Color.White, r, Offset(step * (col + 0.5f), step * (row + 0.5f)))
-        }
-    }
-}
-
-@Composable
-private fun TopBar(showClock: Boolean, homeButtonReady: Boolean, onOpenSettings: () -> Unit) {
-    Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
-        if (showClock) Clock()
-        Spacer(Modifier.weight(1f))
-        if (!homeButtonReady) {
-            Text(
-                "Home-Taste einrichten →",
-                style = MaterialTheme.typography.titleMedium,
-                color = Color(0xFFFFC37A),
-                modifier = Modifier.padding(top = 12.dp, end = 8.dp),
+            drawRoundRect(
+                color, topLeft = Offset(step * col + (step - s) / 2, step * row + (step - s) / 2),
+                size = androidx.compose.ui.geometry.Size(s, s),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(s * 0.2f),
             )
         }
-        IconButton(onClick = onOpenSettings) {
-            Icon(Icons.Filled.Settings, contentDescription = "Einstellungen")
-        }
-    }
-}
-
-@Composable
-private fun Clock() {
-    val context = LocalContext.current
-    val timeFormat = remember { android.text.format.DateFormat.getTimeFormat(context) }
-    val dateFormat = remember { android.text.format.DateFormat.getLongDateFormat(context) }
-    val now by produceState(Date()) {
-        while (true) {
-            value = Date()
-            delay(1000L - System.currentTimeMillis() % 1000L + 5L)
-        }
-    }
-    Column {
-        Text(timeFormat.format(now), style = MaterialTheme.typography.displayMedium, color = Color.White)
-        Text(dateFormat.format(now), style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.8f))
     }
 }

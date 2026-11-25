@@ -23,6 +23,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
@@ -31,13 +34,12 @@ import androidx.tv.material3.darkColorScheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private enum class Screen { Home, AllApps, Settings }
-
 class MainActivity : ComponentActivity() {
 
     private lateinit var repo: AppRepository
     private lateinit var cache: ArtworkCache
     private lateinit var state: LauncherState
+    private lateinit var plex: PlexController
 
     private val artworkEnabled = mutableStateOf(true)
     private val handler = Handler(Looper.getMainLooper())
@@ -56,6 +58,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         repo = AppRepository(this)
         state = LauncherState(LauncherPrefs(this))
+        plex = PlexController(this)
 
         val memoryClassMb = (getSystemService(ACTIVITY_SERVICE) as ActivityManager).memoryClass
         cache = ArtworkCache(minOf(memoryClassMb * 1024 * 1024 / 8, 16 * 1024 * 1024))
@@ -86,40 +89,74 @@ class MainActivity : ComponentActivity() {
                         state.onAppsLoaded(withContext(Dispatchers.IO) { repo.loadApps() })
                     }
 
-                    var screen by remember { mutableStateOf(Screen.Home) }
+                    var panel by remember { mutableStateOf(Panel.None) }
+                    var appsTab by remember { mutableStateOf(AppsTab.All) }
+                    // Nach dem Schließen eines Fensters den Fokus zurück in die Leiste holen
+                    var dockFocusTick by remember { mutableIntStateOf(0) }
+                    val scope = rememberCoroutineScope()
                     // Bei jeder Rückkehr neu prüfen (z. B. nach dem Einschalten der Bedienungshilfe)
                     val isDefault = remember(state.refreshTick) { HomeIntegration.isDefaultLauncher(this) }
                     val serviceOn = remember(state.refreshTick) { HomeIntegration.isServiceEnabled(this) }
                     var menuApp by remember { mutableStateOf<AppEntry?>(null) }
 
-                    LaunchedEffect(state.homePressed) { screen = Screen.Home; menuApp = null }
+                    fun closeAll() { panel = Panel.None; menuApp = null; dockFocusTick++ }
+                    LaunchedEffect(state.homePressed) { closeAll() }
 
-                    // Zurück führt zur Startseite. Auf der Startseite selbst passiert nichts.
-                    BackHandler { screen = Screen.Home }
+                    // Plex: beim Start und alle 30 Minuten aktualisieren, nach Rückkehr wenn älter als 10 Minuten
+                    LaunchedEffect(plex.isConnected) {
+                        while (plex.isConnected) {
+                            plex.refresh()
+                            kotlinx.coroutines.delay(30 * 60_000L)
+                        }
+                    }
+                    LaunchedEffect(state.refreshTick) {
+                        if (plex.isConnected && plex.status != PlexController.Status.Loading && plex.isStale(10 * 60_000L)) plex.refresh()
+                    }
 
-                    Box(Modifier.fillMaxSize().launcherBackground(Backgrounds[state.background])) {
-                        when (screen) {
-                            Screen.Home -> HomeScreen(
-                                state = state,
-                                onLaunch = ::launch,
-                                onMenu = { menuApp = it },
-                                onOpenAllApps = { screen = Screen.AllApps },
-                                onOpenSettings = { screen = Screen.Settings },
+                    // Zurück: Unterfenster → Einstellungen → Startseite. Auf der Startseite passiert nichts.
+                    BackHandler {
+                        when (panel) {
+                            Panel.Interface, Panel.Plex, Panel.HomeButton -> panel = Panel.Settings
+                            Panel.None -> Unit
+                            else -> closeAll()
+                        }
+                    }
+
+                    Box(Modifier.fillMaxSize()) {
+                        HomeScreen(
+                            state = state,
+                            plex = plex,
+                            homeButtonReady = isDefault || serviceOn,
+                            focusTick = dockFocusTick,
+                            onLaunch = ::launch,
+                            onMenu = { menuApp = it },
+                            onOpenAllApps = { appsTab = AppsTab.All; panel = Panel.Apps },
+                            onOpenSettings = { panel = Panel.Settings },
+                            onOpenPlexSetup = { panel = Panel.Plex },
+                            onOpenPlexItem = ::openInPlex,
+                            onRefreshPlex = { scope.launch { plex.refresh() } },
+                        )
+                        when (panel) {
+                            Panel.None -> Unit
+                            Panel.Settings -> SettingsPanel(
+                                plex = plex,
                                 homeButtonReady = isDefault || serviceOn,
+                                versionName = versionName,
+                                onOpen = { if (it == Panel.Apps) appsTab = AppsTab.All; panel = it },
+                                onLanguage = { openSettings(Settings.ACTION_LOCALE_SETTINGS) },
+                                onSystemSettings = { openSettings(Settings.ACTION_SETTINGS) },
                             )
-                            Screen.AllApps -> AllAppsScreen(
+                            Panel.Interface -> InterfacePanel(state)
+                            Panel.Plex -> PlexPanel(plex)
+                            Panel.HomeButton -> HomeButtonPanel(isDefault, serviceOn) {
+                                openSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                            }
+                            Panel.Apps -> AppsPanel(
                                 state = state,
+                                tab = appsTab,
+                                onTab = { appsTab = it },
                                 onLaunch = ::launch,
                                 onMenu = { menuApp = it },
-                            )
-                            Screen.Settings -> SettingsScreen(
-                                state = state,
-                                versionName = versionName,
-                                isDefaultLauncher = isDefault,
-                                isServiceEnabled = serviceOn,
-                                onOpenAccessibility = { openSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS) },
-                                onSetDefaultLauncher = { openSettings(Settings.ACTION_HOME_SETTINGS) },
-                                onOpenSystemSettings = { openSettings(Settings.ACTION_SETTINGS) },
                             )
                         }
                     }
@@ -173,9 +210,22 @@ class MainActivity : ComponentActivity() {
     private fun freeArtwork() {
         artworkEnabled.value = false // Kacheln lassen ihre Bitmaps los
         cache.clear()                // Cache gibt seine Referenzen frei
+        plex.clearImages()           // Plex-Hintergrundbilder ebenso
     }
 
     private fun launch(app: AppEntry) = safeStart(repo.launchIntent(app))
+
+    /** Titel direkt in der Plex-App öffnen; wenn das nicht geht, wenigstens Plex starten. */
+    private fun openInPlex(item: PlexItem) {
+        val key = Uri.encode("/library/metadata/${item.ratingKey}")
+        val deepLink = Intent(Intent.ACTION_VIEW, Uri.parse("plex://preplay/?metadataKey=$key&server=${plex.machineId.orEmpty()}"))
+            .setPackage(PLEX_PACKAGE)
+        if (safeStart(deepLink, toast = false)) return
+        val launch = packageManager.getLeanbackLaunchIntentForPackage(PLEX_PACKAGE)
+            ?: packageManager.getLaunchIntentForPackage(PLEX_PACKAGE)
+        if (launch != null) safeStart(launch)
+        else Toast.makeText(this, "Plex-App ist nicht installiert", Toast.LENGTH_SHORT).show()
+    }
 
     private fun openAppInfo(pkg: String) = safeStart(
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pkg, null))
@@ -203,5 +253,6 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val RELEASE_DELAY_MS = 30_000L
+        const val PLEX_PACKAGE = "com.plexapp.android"
     }
 }

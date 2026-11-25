@@ -21,6 +21,10 @@ class LauncherPrefs(context: Context) {
         get() = sp.getInt(KEY_BACKGROUND, 0)
         set(value) = sp.edit().putInt(KEY_BACKGROUND, value).apply()
 
+    var showHero: Boolean
+        get() = sp.getBoolean("show_hero", true)
+        set(value) = sp.edit().putBoolean("show_hero", value).apply()
+
     /** Wurden die Standard-Favoriten (YouTube) schon einmal eingetragen? */
     var defaultsApplied: Boolean
         get() = sp.getBoolean(KEY_DEFAULTS, false)
