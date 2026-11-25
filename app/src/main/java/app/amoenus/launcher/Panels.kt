@@ -57,13 +57,13 @@ enum class AppsTab(val title: String) { All("Alle Apps"), Favorites("Favoriten")
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun GlassPanel(title: String, content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.30f)), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
         Column(
             Modifier
                 .padding(vertical = 22.dp)
                 .width(540.dp)
                 .fillMaxHeight()
-                .glass(RoundedCornerShape(34.dp))
+                .glass(RoundedCornerShape(34.dp), alpha = 0.93f)
                 .padding(horizontal = 30.dp, vertical = 26.dp)
                 .focusGroup()
                 .focusProperties {
