@@ -1,0 +1,106 @@
+package app.tvlauncher
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Border
+import androidx.tv.material3.Card
+import androidx.tv.material3.CardDefaults
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** false, solange der Launcher im Hintergrund ist: Kacheln geben dann ihre Bilder frei. */
+val LocalArtworkEnabled = compositionLocalOf { true }
+
+class ArtworkSource(val repo: AppRepository, val cache: ArtworkCache)
+val LocalArtworkSource = compositionLocalOf<ArtworkSource> { error("ArtworkSource fehlt") }
+
+@Composable
+fun AppCard(
+    app: AppEntry,
+    onClick: () -> Unit,
+    onMenu: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val enabled = LocalArtworkEnabled.current
+    val source = LocalArtworkSource.current
+    val artwork by produceState(
+        initialValue = if (enabled) source.cache.get(app.packageName) else null,
+        app.packageName, enabled,
+    ) {
+        value = if (!enabled) null else source.cache.get(app.packageName)
+            ?: withContext(Dispatchers.IO) { source.repo.loadArtwork(app) }
+                ?.also { source.cache.put(app.packageName, it) }
+    }
+
+    Card(
+        onClick = onClick,
+        onLongClick = onMenu,
+        modifier = modifier
+            .aspectRatio(16f / 9f)
+            .onPreviewKeyEvent {
+                if (it.key == Key.Menu && it.type == KeyEventType.KeyUp) { onMenu(); true } else false
+            },
+        shape = CardDefaults.shape(RoundedCornerShape(10.dp)),
+        colors = CardDefaults.colors(containerColor = Color(0x33FFFFFF)),
+        scale = CardDefaults.scale(focusedScale = 1.1f),
+        border = CardDefaults.border(
+            focusedBorder = Border(BorderStroke(3.dp, Color.White), shape = RoundedCornerShape(10.dp)),
+        ),
+    ) {
+        val art = artwork
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            when {
+                art != null && art.isBanner -> Image(
+                    bitmap = art.image,
+                    contentDescription = app.label,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                else -> Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                    modifier = Modifier.padding(8.dp),
+                ) {
+                    if (art != null) {
+                        Image(bitmap = art.image, contentDescription = null, modifier = Modifier.size(48.dp))
+                    }
+                    Text(
+                        text = app.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+            }
+        }
+    }
+}

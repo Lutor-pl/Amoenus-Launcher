@@ -1,0 +1,30 @@
+package app.tvlauncher
+
+import android.content.Context
+
+class LauncherPrefs(context: Context) {
+    private val sp = context.getSharedPreferences("launcher", Context.MODE_PRIVATE)
+
+    var favorites: List<String>
+        get() = sp.getString(KEY_FAVORITES, "").orEmpty().split(',').filter { it.isNotEmpty() }
+        set(value) = sp.edit().putString(KEY_FAVORITES, value.joinToString(",")).apply()
+
+    var hidden: Set<String>
+        get() = sp.getStringSet(KEY_HIDDEN, emptySet()).orEmpty().toSet()
+        set(value) = sp.edit().putStringSet(KEY_HIDDEN, value).apply()
+
+    var showClock: Boolean
+        get() = sp.getBoolean(KEY_CLOCK, true)
+        set(value) = sp.edit().putBoolean(KEY_CLOCK, value).apply()
+
+    var background: Int
+        get() = sp.getInt(KEY_BACKGROUND, 0)
+        set(value) = sp.edit().putInt(KEY_BACKGROUND, value).apply()
+
+    private companion object {
+        const val KEY_FAVORITES = "favorites"
+        const val KEY_HIDDEN = "hidden"
+        const val KEY_CLOCK = "show_clock"
+        const val KEY_BACKGROUND = "background"
+    }
+}
