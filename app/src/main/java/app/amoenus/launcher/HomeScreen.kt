@@ -58,6 +58,7 @@ fun HomeScreen(
     onMenu: (AppEntry) -> Unit,
     onOpenAllApps: () -> Unit,
     onOpenSettings: () -> Unit,
+    homeButtonReady: Boolean = true,
 ) {
     val favorites = state.favoriteApps()
     val firstFocus = remember { FocusRequester() }
@@ -66,7 +67,7 @@ fun HomeScreen(
     LaunchedEffect(state.homePressed) { runCatching { firstFocus.requestFocus() } }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 28.dp)) {
-        TopBar(showClock = state.showClock, onOpenSettings = onOpenSettings)
+        TopBar(showClock = state.showClock, homeButtonReady = homeButtonReady, onOpenSettings = onOpenSettings)
         Spacer(Modifier.weight(1f))
 
         // Name der fokussierten Kachel über der Leiste, wie ein Tooltip
@@ -148,10 +149,18 @@ private fun AppsGridIcon() {
 }
 
 @Composable
-private fun TopBar(showClock: Boolean, onOpenSettings: () -> Unit) {
+private fun TopBar(showClock: Boolean, homeButtonReady: Boolean, onOpenSettings: () -> Unit) {
     Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
         if (showClock) Clock()
         Spacer(Modifier.weight(1f))
+        if (!homeButtonReady) {
+            Text(
+                "Home-Taste einrichten →",
+                style = MaterialTheme.typography.titleMedium,
+                color = Color(0xFFFFC37A),
+                modifier = Modifier.padding(top = 12.dp, end = 8.dp),
+            )
+        }
         IconButton(onClick = onOpenSettings) {
             Icon(Icons.Filled.Settings, contentDescription = "Einstellungen")
         }

@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
         repo = AppRepository(this)
         state = LauncherState(LauncherPrefs(this))
 
-        val memoryClassMb = getSystemService(ActivityManager::class.java).memoryClass
+        val memoryClassMb = (getSystemService(ACTIVITY_SERVICE) as ActivityManager).memoryClass
         cache = ArtworkCache(minOf(memoryClassMb * 1024 * 1024 / 8, 16 * 1024 * 1024))
         val source = ArtworkSource(repo, cache)
 
@@ -87,6 +87,9 @@ class MainActivity : ComponentActivity() {
                     }
 
                     var screen by remember { mutableStateOf(Screen.Home) }
+                    // Bei jeder Rückkehr neu prüfen (z. B. nach dem Einschalten der Bedienungshilfe)
+                    val isDefault = remember(state.refreshTick) { HomeIntegration.isDefaultLauncher(this) }
+                    val serviceOn = remember(state.refreshTick) { HomeIntegration.isServiceEnabled(this) }
                     var menuApp by remember { mutableStateOf<AppEntry?>(null) }
 
                     LaunchedEffect(state.homePressed) { screen = Screen.Home; menuApp = null }
@@ -102,6 +105,7 @@ class MainActivity : ComponentActivity() {
                                 onMenu = { menuApp = it },
                                 onOpenAllApps = { screen = Screen.AllApps },
                                 onOpenSettings = { screen = Screen.Settings },
+                                homeButtonReady = isDefault || serviceOn,
                             )
                             Screen.AllApps -> AllAppsScreen(
                                 state = state,
@@ -111,6 +115,9 @@ class MainActivity : ComponentActivity() {
                             Screen.Settings -> SettingsScreen(
                                 state = state,
                                 versionName = versionName,
+                                isDefaultLauncher = isDefault,
+                                isServiceEnabled = serviceOn,
+                                onOpenAccessibility = { openSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS) },
                                 onSetDefaultLauncher = { openSettings(Settings.ACTION_HOME_SETTINGS) },
                                 onOpenSystemSettings = { openSettings(Settings.ACTION_SETTINGS) },
                             )

@@ -24,6 +24,9 @@ import androidx.tv.material3.Text
 fun SettingsScreen(
     state: LauncherState,
     versionName: String,
+    isDefaultLauncher: Boolean,
+    isServiceEnabled: Boolean,
+    onOpenAccessibility: () -> Unit,
     onSetDefaultLauncher: () -> Unit,
     onOpenSystemSettings: () -> Unit,
 ) {
@@ -38,13 +41,50 @@ fun SettingsScreen(
     ) {
         item { Header("Einstellungen", MaterialTheme.typography.headlineMedium) }
 
+        item { Header("Home-Taste der Fernbedienung", MaterialTheme.typography.titleLarge) }
+        item {
+            Text(
+                when {
+                    isDefaultLauncher -> "✓ Eingerichtet: Amoenus ist der Standard-Launcher des Systems."
+                    isServiceEnabled -> "✓ Eingerichtet: Die Bedienungshilfe leitet die Home-Taste zu Amoenus."
+                    else -> "Noch nicht eingerichtet: Die Home-Taste öffnet noch den Original-Launcher. " +
+                        "Schalte unten die Bedienungshilfe ein oder nutze den ADB-Befehl."
+                },
+                color = if (isDefaultLauncher || isServiceEnabled) Color(0xFF8BE0B0) else Color(0xFFFFC37A),
+                modifier = Modifier.padding(bottom = 6.dp),
+            )
+        }
+        item {
+            ListItem(
+                selected = false,
+                onClick = onOpenAccessibility,
+                headlineContent = { Text("Bedienungshilfe „Amoenus Home-Taste“") },
+                supportingContent = {
+                    Text(
+                        if (isServiceEnabled) "Ein" else
+                            "Aus. Auswählen, dann unter Bedienungshilfen „Amoenus Home-Taste“ einschalten.",
+                    )
+                },
+                trailingContent = { Switch(checked = isServiceEnabled, onCheckedChange = null) },
+                modifier = Modifier.focusRequester(first),
+            )
+        }
+        item {
+            ListItem(
+                selected = false,
+                onClick = {},
+                headlineContent = { Text("Alternative: dauerhaft per ADB vom Computer") },
+                supportingContent = { Text(HomeIntegration.ADB_SET_HOME) },
+            )
+        }
+
+        item { Header("Darstellung", MaterialTheme.typography.titleLarge) }
         item {
             ListItem(
                 selected = false,
                 onClick = state::toggleClock,
                 headlineContent = { Text("Uhr anzeigen") },
                 trailingContent = { Switch(checked = state.showClock, onCheckedChange = null) },
-                modifier = Modifier.focusRequester(first),
             )
         }
         item {
@@ -59,7 +99,8 @@ fun SettingsScreen(
             ListItem(
                 selected = false,
                 onClick = onSetDefaultLauncher,
-                headlineContent = { Text("Als Standard-Launcher festlegen") },
+                headlineContent = { Text("Standard-Launcher im System wählen") },
+                supportingContent = { Text("Nicht auf allen Geräten vorhanden") },
             )
         }
         item {
