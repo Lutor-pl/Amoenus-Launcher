@@ -9,6 +9,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -34,10 +41,24 @@ fun AppMenu(
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
 
+    // Das Menü öffnet sich, während OK noch gedrückt ist (langer Druck). Das Loslassen darf hier
+    // keinen Knopf auslösen: OK zählt erst, wenn der Druck im Menü selbst begonnen hat.
+    val okArmed = remember { mutableStateOf(false) }
+
     Dialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
-            colors = SurfaceDefaults.colors(containerColor = Color(0xFF1E1E1E)),
+            shape = RoundedCornerShape(28.dp),
+            colors = SurfaceDefaults.colors(containerColor = Glass.Tint.copy(alpha = 0.97f)),
+            border = androidx.tv.material3.Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.3f)), shape = RoundedCornerShape(28.dp)),
+            modifier = Modifier.onPreviewKeyEvent { e ->
+                val ok = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
+                when {
+                    !ok -> false
+                    e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0 -> { okArmed.value = true; false }
+                    !okArmed.value -> true // Wiederholungen und Loslassen vom langen Druck schlucken
+                    else -> false
+                }
+            },
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
