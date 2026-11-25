@@ -27,6 +27,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.WbCloudy
+import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.Dehaze
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.AcUnit
+import androidx.compose.material.icons.outlined.Thunderstorm
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Input
 import androidx.compose.material.icons.filled.Wifi
@@ -86,6 +95,8 @@ private val TileShape = RoundedCornerShape(14.dp)
 fun HomeScreen(
     state: LauncherState,
     plex: PlexController,
+    weather: WeatherController,
+    wallpapers: Wallpapers,
     homeButtonReady: Boolean,
     focusTick: Int,
     onLaunch: (AppEntry) -> Unit,
@@ -102,7 +113,12 @@ fun HomeScreen(
     onReorderDone: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val showHero = state.showNewOnPlex.on || state.showContinueWatching.on
+    // Plex-Vorschau nur, wenn Plex verbunden ist und etwas zu zeigen hat; sonst ggf. Wetter
+    val showHero = plex.isConnected && (state.showNewOnPlex.on || state.showContinueWatching.on)
+    val showWeatherTiles = state.showWeather.on && !state.showNewOnPlex.on && weather.hasLocation
+    LaunchedEffect(showWeatherTiles, weather.provider, weather.imperial, weather.locationName, focusTick) {
+        if (showWeatherTiles) weather.refreshIfStale()
+    }
     val heroItems = plex.heroItems(state.showContinueWatching.on, state.showNewOnPlex.on)
     var index by remember { mutableIntStateOf(0) }
     if (index >= heroItems.size) index = 0
@@ -120,28 +136,26 @@ fun HomeScreen(
     }
 
     Box(modifier.fillMaxSize().launcherBackground(Backgrounds[state.background])) {
-        if (current != null) HeroBackdrop(plex, current)
+        state.customWallpaper?.let { CustomWallpaper(it, wallpapers) }
+        if (current != null && showHero) HeroBackdrop(plex, current)
 
         Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 26.dp)) {
             TopBar(state, homeButtonReady, onOpenSettings, onVoiceSearch, onOpenInputs)
             Spacer(Modifier.weight(0.35f))
 
-            if (showHero) {
-                when {
-                    current != null -> HeroInfo(
-                        item = current,
-                        onOpen = { onOpenPlexItem(current) },
-                        onStep = { d -> if (heroItems.isNotEmpty()) index = (index + d + heroItems.size) % heroItems.size },
-                        onFocusChanged = { heroFocused = it },
-                    )
-                    !plex.isConnected -> ConnectPlexHint(onOpenPlexSetup)
-                    plex.status == PlexController.Status.Loading -> HeroMessage("Plex wird geladen …")
-                    else -> HeroMessage(plex.message ?: "Noch keine neuen Filme oder Serien.")
-                }
+            if (showHero && current != null) {
+                HeroInfo(
+                    item = current,
+                    onOpen = { onOpenPlexItem(current) },
+                    onStep = { d -> if (heroItems.isNotEmpty()) index = (index + d + heroItems.size) % heroItems.size },
+                    onFocusChanged = { heroFocused = it },
+                )
+            } else if (showWeatherTiles) {
+                WeatherTiles(weather)
             }
             Spacer(Modifier.weight(0.65f))
 
-            if (showHero && plex.isConnected) {
+            if (showHero && heroItems.isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     PagerDots(count = heroItems.size, current = index)
                     Spacer(Modifier.weight(1f))
@@ -389,21 +403,61 @@ private fun PagerDots(count: Int, current: Int) {
     }
 }
 
+/** Eigenes Hintergrundbild; wird im Hintergrund (nach 30 s) wie alle Bilder freigegeben. */
 @Composable
-private fun ConnectPlexHint(onOpenPlexSetup: () -> Unit) {
-    Column(Modifier.widthIn(max = 560.dp).padding(horizontal = 16.dp)) {
-        Text("Plex verbinden", fontSize = 40.sp, fontWeight = FontWeight.Bold, color = Color.White)
-        Text(
-            "Hier erscheinen die neuesten Filme und Serien aus deiner Plex-Mediathek.",
-            style = MaterialTheme.typography.bodyLarge, color = Glass.TextDim, modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
-        )
-        PillButton("Jetzt verbinden", onOpenPlexSetup, icon = false)
+private fun CustomWallpaper(path: String, wallpapers: Wallpapers) {
+    val enabled = LocalArtworkEnabled.current
+    val bmp by produceState<android.graphics.Bitmap?>(null, path, enabled) {
+        value = if (enabled) withContext(Dispatchers.IO) { wallpapers.fullImage(path) } else null
+    }
+    bmp?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+}
+
+/** Zwei Glas-Kacheln „HEUTE“ und „MORGEN“ mit Symbol, Temperatur und Regenwahrscheinlichkeit. */
+@Composable
+private fun WeatherTiles(weather: WeatherController) {
+    val report = weather.report
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        weather.locationName?.let { Text(it, fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(bottom = 14.dp)) }
+        when {
+            report == null && weather.loading -> Text("Wetter wird geladen …", style = MaterialTheme.typography.titleMedium, color = Glass.TextDim)
+            report == null -> Text("Wetter nicht verfügbar", style = MaterialTheme.typography.titleMedium, color = Glass.TextDim)
+            else -> {
+                Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    report.days.forEach { d -> WeatherTile(d, weather.imperial) }
+                }
+                Text("Daten: ${report.source}", style = MaterialTheme.typography.bodySmall, color = Glass.TextDim, modifier = Modifier.padding(top = 10.dp))
+            }
+        }
     }
 }
 
 @Composable
-private fun HeroMessage(text: String) {
-    Text(text, style = MaterialTheme.typography.headlineSmall, color = Glass.TextDim, modifier = Modifier.padding(horizontal = 16.dp))
+private fun WeatherTile(d: WeatherDay, imperial: Boolean) {
+    val unit = if (imperial) "°F" else "°"
+    fun t(v: Double?) = v?.let { "%.0f".format(Locale.getDefault(), it) + unit } ?: "–"
+    Column(Modifier.width(250.dp).glass(RoundedCornerShape(24.dp), alpha = 0.6f).padding(18.dp)) {
+        Text(d.label, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, color = Color.White.copy(alpha = 0.85f))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+            Icon(weatherIcon(d.code), contentDescription = null, tint = Color.White, modifier = Modifier.size(44.dp))
+            Text(if (d.now != null) t(d.now) else t(d.max), fontSize = 40.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 12.dp))
+        }
+        Text(WeatherController.describe(d.code), style = MaterialTheme.typography.titleMedium, color = Color.White, modifier = Modifier.padding(top = 4.dp))
+        Text("${t(d.max)} / ${t(d.min)}", style = MaterialTheme.typography.bodyLarge, color = Glass.TextDim)
+        d.rainChance?.let { Text("Regen $it %", style = MaterialTheme.typography.bodyLarge, color = Glass.TextDim) }
+        d.wind?.let { Text("Wind %.0f %s".format(Locale.getDefault(), it, if (imperial) "mph" else "km/h"), style = MaterialTheme.typography.bodyLarge, color = Glass.TextDim) }
+    }
+}
+
+private fun weatherIcon(code: Int) = when (code) {
+    0 -> Icons.Outlined.WbSunny
+    1, 2 -> Icons.Outlined.WbCloudy
+    3 -> Icons.Outlined.Cloud
+    45, 48 -> Icons.Outlined.Dehaze
+    in 51..67, in 80..82 -> Icons.Outlined.WaterDrop
+    in 71..77, 85, 86 -> Icons.Outlined.AcUnit
+    in 95..99 -> Icons.Outlined.Thunderstorm
+    else -> Icons.Outlined.Cloud
 }
 
 @Composable

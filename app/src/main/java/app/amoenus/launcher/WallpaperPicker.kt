@@ -1,0 +1,266 @@
+package app.amoenus.launcher
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Usb
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Border
+import androidx.tv.material3.Card
+import androidx.tv.material3.CardDefaults
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.Icon
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+
+private enum class PickerTab(val title: String) { All("Alle"), Standard("Standard"), Own("Eigene"), Browse("Durchsuchen") }
+
+/** Ein Eintrag im Raster: eingebauter Verlauf oder eigenes Bild. */
+private sealed class PickItem(val key: String, val name: String) {
+    class BuiltIn(val index: Int) : PickItem("b$index", Backgrounds[index].name)
+    class Own(val file: File) : PickItem("f" + file.path, file.nameWithoutExtension)
+}
+
+/** „Bild auswählen“: großes Glasfenster mit Reitern und Bildraster wie im Plex Launcher. */
+@Composable
+fun WallpaperPicker(state: LauncherState, wallpapers: Wallpapers, onBack: () -> Unit, requestStorage: (() -> Unit) -> Unit) {
+    var tab by remember { mutableStateOf(PickerTab.All) }
+    var ownVersion by remember { mutableIntStateOf(0) } // nach Import/Löschen neu einlesen
+    var browseDir by remember { mutableStateOf<File?>(null) }
+    val first = rememberFirstFocus()
+
+    val own = remember(ownVersion) { wallpapers.ownImages() }
+    val items: List<PickItem> = when (tab) {
+        PickerTab.All -> Backgrounds.indices.map { PickItem.BuiltIn(it) } + own.map { PickItem.Own(it) }
+        PickerTab.Standard -> Backgrounds.indices.map { PickItem.BuiltIn(it) }
+        PickerTab.Own -> own.map { PickItem.Own(it) }
+        PickerTab.Browse -> emptyList()
+    }
+    fun isCurrent(i: PickItem) = when (i) {
+        is PickItem.BuiltIn -> state.customWallpaper == null && state.background == i.index
+        is PickItem.Own -> state.customWallpaper == i.file.path
+    }
+
+    // Zurück: im Ordner eine Ebene hoch, sonst Fenster schließen
+    val back = {
+        val dir = browseDir
+        when {
+            tab == PickerTab.Browse && dir != null ->
+                browseDir = if (wallpapers.storageRoots().any { it.second == dir }) null else dir.parentFile
+            tab == PickerTab.Browse -> tab = PickerTab.All
+            else -> onBack()
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)).padding(horizontal = 48.dp, vertical = 30.dp)) {
+        Column(
+            Modifier.fillMaxSize().glass(RoundedCornerShape(30.dp), alpha = 0.85f).padding(horizontal = 26.dp, vertical = 20.dp).panelKeys(back),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Image, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+                Text("Bild auswählen", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 18.dp))
+                Spacer(Modifier.weight(1f))
+                if (tab != PickerTab.Browse) Text("${items.size} Einträge", style = MaterialTheme.typography.titleMedium, color = Color.White)
+            }
+            GlassDivider(Modifier.padding(vertical = 8.dp))
+
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(bottom = 14.dp)) {
+                PickerTab.entries.forEach { t ->
+                    Chip(
+                        t.title, selected = t == tab, folder = t == PickerTab.Browse,
+                        modifier = if (t == PickerTab.All) Modifier.focusRequester(first) else Modifier,
+                    ) {
+                        if (t == PickerTab.Browse) requestStorage { tab = t; browseDir = null } else tab = t
+                    }
+                }
+            }
+
+            Box(Modifier.weight(1f)) {
+                if (tab == PickerTab.Browse) {
+                    Browser(wallpapers, browseDir, onOpenDir = { browseDir = it }, onPick = { f ->
+                        val copy = wallpapers.import(f)
+                        ownVersion++
+                        state.chooseCustomWallpaper(copy.path)
+                    })
+                } else if (items.isEmpty()) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text("Noch keine eigenen Bilder", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                        Text("Über „Durchsuchen“ Bilder vom Fernseher oder USB-Stick importieren – sie erscheinen dann hier.",
+                            style = MaterialTheme.typography.bodyLarge, color = Glass.TextDim, modifier = Modifier.padding(top = 6.dp))
+                    }
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(5),
+                        horizontalArrangement = Arrangement.spacedBy(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp),
+                        contentPadding = PaddingValues(6.dp),
+                    ) {
+                        items(items, key = { it.key }) { item ->
+                            PickTile(
+                                item, wallpapers, current = isCurrent(item),
+                                onClick = {
+                                    when (item) {
+                                        is PickItem.BuiltIn -> state.chooseBackground(item.index)
+                                        is PickItem.Own -> state.chooseCustomWallpaper(item.file.path)
+                                    }
+                                },
+                                // Eigene Bilder: OK lange drücken löscht
+                                onLongClick = (item as? PickItem.Own)?.let { o -> {
+                                    if (state.customWallpaper == o.file.path) state.chooseBackground(state.background)
+                                    wallpapers.delete(o.file); ownVersion++
+                                } },
+                            )
+                        }
+                    }
+                }
+            }
+
+            Text(
+                when (tab) {
+                    PickerTab.Browse -> "OK: Ordner öffnen / Bild importieren  •  Zurück: Ordner zurück"
+                    PickerTab.Own -> "OK: als Hintergrund festlegen  •  OK lange drücken: löschen  •  Zurück: abbrechen"
+                    else -> "Steuerkreuz: navigieren  •  OK: als Hintergrund festlegen  •  Zurück: abbrechen"
+                },
+                style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.85f),
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Chip(text: String, selected: Boolean, folder: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(24.dp)
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = ClickableSurfaceDefaults.shape(shape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = if (selected) Color.White.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.08f),
+            contentColor = Color.White,
+            focusedContainerColor = Color.White.copy(alpha = 0.4f), focusedContentColor = Color.White,
+        ),
+        border = ClickableSurfaceDefaults.border(
+            border = Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)), shape = shape),
+            focusedBorder = Border(BorderStroke(2.dp, Color.White), shape = shape),
+        ),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+            if (folder) Icon(Icons.Outlined.Folder, contentDescription = null, modifier = Modifier.size(22.dp).padding(end = 4.dp))
+            Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+        }
+    }
+}
+
+@Composable
+private fun PickTile(item: PickItem, wallpapers: Wallpapers, current: Boolean, onClick: () -> Unit, onLongClick: (() -> Unit)?) {
+    val shape = RoundedCornerShape(16.dp)
+    Card(
+        onClick = onClick,
+        modifier = Modifier.aspectRatio(1.45f).okKeys(onClick, onLongClick),
+        shape = CardDefaults.shape(shape),
+        colors = CardDefaults.colors(containerColor = Color(0xFF1B2430)),
+        scale = CardDefaults.scale(focusedScale = 1.06f),
+        border = CardDefaults.border(
+            border = if (current) Border(BorderStroke(3.dp, Color.White), shape = shape) else Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.15f)), shape = shape),
+            focusedBorder = Border(BorderStroke(3.dp, Glass.Accent), shape = shape),
+        ),
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                when (item) {
+                    is PickItem.BuiltIn -> Box(Modifier.fillMaxSize().launcherBackground(Backgrounds[item.index]))
+                    is PickItem.Own -> {
+                        val bmp by produceState<android.graphics.Bitmap?>(null, item.file) { value = withContext(Dispatchers.IO) { wallpapers.thumbnail(item.file) } }
+                        bmp?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+                    }
+                }
+                if (current) {
+                    Text(
+                        "Aktuell", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Color.White,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 3.dp),
+                    )
+                }
+            }
+            Text(
+                item.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Color.White,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 12.dp, vertical = 7.dp),
+            )
+        }
+    }
+}
+
+/** Speicher durchsuchen: Ordner öffnen, Bild importieren. */
+@Composable
+private fun Browser(wallpapers: Wallpapers, dir: File?, onOpenDir: (File) -> Unit, onPick: (File) -> Unit) {
+    val entries: List<Triple<String, File, Boolean>> = remember(dir) {
+        if (dir == null) wallpapers.storageRoots().map { Triple(it.first, it.second, true) }
+        else wallpapers.list(dir).map { Triple(it.name, it, it.isDirectory) }
+    }
+    val first = rememberFirstFocus()
+    if (entries.isEmpty()) {
+        GlassRow(if (dir == null) "Kein Speicher gefunden" else "Keine Bilder oder Ordner hier", {}, Modifier.focusRequester(first))
+        return
+    }
+    androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        dir?.let { item { Text(it.path, style = MaterialTheme.typography.bodyMedium, color = Glass.TextDim, modifier = Modifier.padding(4.dp)) } }
+        entries.forEachIndexed { i, (name, file, isDir) ->
+            item(key = file.path) {
+                GlassRow(
+                    name, { if (isDir) onOpenDir(file) else onPick(file) },
+                    if (i == 0) Modifier.focusRequester(first) else Modifier,
+                    icon = when {
+                        dir == null && name.startsWith("USB") -> Icons.Outlined.Usb
+                        isDir -> Icons.Outlined.FolderOpen
+                        else -> Icons.Outlined.Image
+                    },
+                    subtitle = if (isDir) null else "OK: in „Eigene“ importieren und als Hintergrund festlegen",
+                )
+            }
+        }
+    }
+}

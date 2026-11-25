@@ -2,6 +2,7 @@ package app.amoenus.launcher
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,47 +16,57 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.outlined.BlurOn
+import androidx.compose.material.icons.outlined.Brush
+import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.CenterFocusStrong
+import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.Contrast
+import androidx.compose.material.icons.outlined.CropFree
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Input
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Movie
+import androidx.compose.material.icons.outlined.PlayCircleOutline
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SpaceDashboard
-import androidx.compose.material.icons.outlined.Contrast
-import androidx.compose.material.icons.outlined.ViewWeek
-import androidx.compose.material.icons.outlined.Wallpaper
-import androidx.compose.material.icons.outlined.ViewDay
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.Input
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.focusable
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material.icons.outlined.Thermostat
+import androidx.compose.material.icons.outlined.TipsAndUpdates
+import androidx.compose.material.icons.outlined.ViewCarousel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.foundation.focusGroup
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,62 +75,87 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
-import androidx.tv.material3.Switch
 import androidx.tv.material3.Text
 import kotlinx.coroutines.launch
 import java.util.Locale
 
-/** Alle Glasfenster; `parent` ist das Fenster, zu dem Zurück führt. */
+/** Alle Fenster; `parentName` ist das Fenster, zu dem Zurück führt (null = Startseite). */
 enum class Panel(val parentName: String?) {
-    None(null), Settings(null), Interface("Settings"), InterfaceApps("Interface"), Wallpaper("Interface"),
-    StatusBar("Interface"), Appearance("Interface"), FocusThickness("Appearance"), Plex("InterfaceApps"),
-    HomeButton("Settings"), Apps(null), Inputs(null);
+    None(null), Settings(null), Interface("Settings"), InterfaceApps("Interface"), Weather("InterfaceApps"),
+    WeatherLocation("Weather"), WeatherProvider("Weather"), DockCount("Interface"), Wallpaper("Interface"),
+    StatusBar("Interface"), Appearance("Interface"), FocusThickness("Appearance"), Language("Settings"),
+    Plex("InterfaceApps"), HomeButton("Settings"), Apps("Settings"), AllApps(null), Inputs(null);
 
     val parent: Panel get() = parentName?.let { valueOf(it) } ?: None
 }
-
-/** Was die Zurück-Taste in einem Glasfenster tut (von der Activity gesetzt). */
-val LocalPanelBack = compositionLocalOf<() -> Unit> { {} }
 enum class AppsTab(val title: String) { All("Alle Apps"), Favorites("Favoriten"), Hidden("Ausgeblendete Apps") }
 
-/** Rahmen für alle Glasfenster: mittig, volle Höhe, Fokus bleibt im Fenster. */
+/** Was die Zurück-Taste in einem Fenster tut (von der Activity gesetzt). */
+val LocalPanelBack = compositionLocalOf<() -> Unit> { {} }
+
+/** Zurück abfangen, bevor Compose sie zum Verlassen des Fokus nutzt; Fokus bleibt im Fenster. */
 @OptIn(ExperimentalComposeUiApi::class)
+fun Modifier.panelKeys(back: () -> Unit): Modifier = this
+    .onPreviewKeyEvent {
+        if (it.key != Key.Back) return@onPreviewKeyEvent false
+        if (it.type == KeyEventType.KeyUp) back()
+        true
+    }
+    .focusGroup()
+    .focusProperties {
+        @Suppress("DEPRECATION")
+        exit = { FocusRequester.Cancel }
+    }
+
+/** Einstellungs-Fenster: links unter dem Zahnrad, schmal, mit Titel und Trennlinie. */
 @Composable
 fun GlassPanel(title: String, content: @Composable () -> Unit) {
     val back = LocalPanelBack.current
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f)), contentAlignment = Alignment.TopStart) {
         Column(
             Modifier
-                .padding(vertical = 22.dp)
-                .width(540.dp)
+                .padding(start = 36.dp, top = 76.dp, bottom = 24.dp)
+                .width(420.dp)
                 .fillMaxHeight()
-                .glass(RoundedCornerShape(34.dp), alpha = 0.93f)
-                .padding(horizontal = 30.dp, vertical = 26.dp)
-                // Zurück zuerst hier abfangen: Compose würde sie sonst nutzen, um den Fokus
-                // aus dem Fenster zu bewegen, was die Fokus-Sperre unten verhindert.
-                .onPreviewKeyEvent {
-                    if (it.key != Key.Back) return@onPreviewKeyEvent false
-                    if (it.type == KeyEventType.KeyUp) back()
-                    true
-                }
-                .focusGroup()
-                .focusProperties {
-                    @Suppress("DEPRECATION")
-                    exit = { FocusRequester.Cancel }
-                },
+                .glass(RoundedCornerShape(30.dp), alpha = 0.93f)
+                .padding(horizontal = 18.dp, vertical = 20.dp)
+                .panelKeys(back),
         ) {
-            Text(title, fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 6.dp))
-            GlassDivider(Modifier.padding(top = 6.dp, bottom = 6.dp))
+            Text(title, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 6.dp))
+            GlassDivider(Modifier.padding(top = 4.dp, bottom = 4.dp))
             content()
         }
     }
 }
 
 @Composable
-private fun rememberFirstFocus(): FocusRequester {
+fun rememberFirstFocus(): FocusRequester {
     val r = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { r.requestFocus() } }
     return r
+}
+
+/** Liste in einem Fenster: gleicher Abstand wie auf den Fotos. */
+@Composable
+private fun PanelList(content: LazyListScope.() -> Unit) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 8.dp), content = content)
+}
+
+@Composable
+private fun ToggleRow(title: String, toggle: LauncherState.Toggle, modifier: Modifier = Modifier, subtitle: String? = null, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
+    GlassRow(title, toggle::toggle, modifier, icon = icon, subtitle = subtitle, trailing = { GlassSwitch(toggle.on) })
+}
+
+@Composable
+private fun RadioRow(title: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, subtitle: String? = null) {
+    GlassRow(title, onClick, modifier, leading = { RadioDot(selected) }, subtitle = subtitle)
+}
+
+@Composable
+private fun AppsGridIconBox() {
+    Box(Modifier.size(40.dp).background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+        AppsGridIcon(20.dp)
+    }
 }
 
 // ---------------------------------------------------------------- Einstellungen
@@ -129,91 +165,74 @@ fun SettingsPanel(
     homeButtonReady: Boolean,
     versionName: String,
     onOpen: (Panel) -> Unit,
-    onLanguage: () -> Unit,
     onSystemSettings: () -> Unit,
 ) {
     val first = rememberFirstFocus()
     GlassPanel("Einstellungen") {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+        PanelList {
             item { GlassRow("Apps", { onOpen(Panel.Apps) }, Modifier.focusRequester(first), leading = { AppsGridIconBox() }, chevron = true) }
             item { GlassRow("Interface", { onOpen(Panel.Interface) }, icon = Icons.Outlined.SpaceDashboard, chevron = true) }
+            item { GlassRow("Sprache", { onOpen(Panel.Language) }, icon = Icons.Outlined.Language, value = "Deutsch") }
+            item { GlassDivider() }
+            item { GlassRow("Systemeinstellungen", onSystemSettings, icon = Icons.Outlined.Settings) }
             item {
                 GlassRow("Home-Taste", { onOpen(Panel.HomeButton) }, icon = Icons.Filled.Home, chevron = true,
                     value = if (homeButtonReady) "Eingerichtet" else "Einrichten")
             }
             item {
-                GlassRow("Sprache", onLanguage, icon = Icons.Outlined.Language,
-                    value = Locale.getDefault().getDisplayLanguage(Locale.getDefault()).replaceFirstChar { it.titlecase() })
-            }
-            item { GlassDivider() }
-            item { GlassRow("Systemeinstellungen", onSystemSettings, icon = Icons.Outlined.Settings) }
-            item {
-                Text("Amoenus Launcher $versionName", style = MaterialTheme.typography.bodySmall, color = Glass.TextDim, modifier = Modifier.padding(start = 8.dp, top = 8.dp))
+                Text("Amoenus Launcher $versionName", style = MaterialTheme.typography.bodySmall, color = Glass.TextDim, modifier = Modifier.padding(start = 8.dp, top = 6.dp))
             }
         }
     }
 }
 
 @Composable
-private fun AppsGridIconBox() {
-    Box(Modifier.size(48.dp).background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-        AppsGridIcon(22.dp)
+fun LanguagePanel() {
+    val first = rememberFirstFocus()
+    // Die Oberfläche ist bisher deutsch; die Übersetzungen folgen in einem eigenen Schritt.
+    val languages = listOf("Deutsch" to "German", "English" to "English", "Polski" to "Polish", "Italiano" to "Italian", "Français" to "French", "Español" to "Spanish")
+    GlassPanel("Sprache") {
+        PanelList {
+            languages.forEachIndexed { i, (name, en) ->
+                item {
+                    RadioRow(name, selected = i == 0, onClick = {}, modifier = if (i == 0) Modifier.focusRequester(first) else Modifier,
+                        subtitle = if (i == 0) en else "$en · Übersetzung folgt")
+                }
+            }
+        }
     }
 }
 
-@Composable
-private fun ToggleRow(title: String, toggle: LauncherState.Toggle, modifier: Modifier = Modifier, subtitle: String? = null, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
-    GlassRow(title, toggle::toggle, modifier, icon = icon, subtitle = subtitle, trailing = { Switch(checked = toggle.on, onCheckedChange = null) })
-}
-
-@Composable
-private fun CheckMark(on: Boolean) {
-    if (on) Icon(Icons.Filled.Check, contentDescription = "ausgewählt", tint = Glass.Accent)
-}
+// ---------------------------------------------------------------- Interface
 
 @Composable
 fun InterfacePanel(state: LauncherState, onOpen: (Panel) -> Unit) {
     val first = rememberFirstFocus()
     GlassPanel("Interface") {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
-            item { GlassRow("Apps", { onOpen(Panel.InterfaceApps) }, Modifier.focusRequester(first), icon = Icons.Outlined.Movie, subtitle = "Plex auf der Startseite", chevron = true) }
-            item { ToggleRow("Monochrome Apps", state.monochrome, subtitle = "Favoritenleiste & Menüs", icon = Icons.Outlined.Contrast) }
-            item { GlassRow("Favoriten-Anzahl", state::nextDockSlots, icon = Icons.Outlined.ViewWeek, subtitle = "${state.dockSlots} Apps in der Favoritenleiste", value = "${state.dockSlots} Apps") }
-            item { GlassRow("Hintergrundbild", { onOpen(Panel.Wallpaper) }, icon = Icons.Outlined.Wallpaper, value = Backgrounds[state.background].name, chevron = true) }
-            item { GlassRow("Statusleiste", { onOpen(Panel.StatusBar) }, icon = Icons.Outlined.ViewDay, chevron = true) }
-            item { GlassRow("Darstellung", { onOpen(Panel.Appearance) }, icon = Icons.Outlined.Palette, chevron = true) }
-        }
-    }
-}
-
-@Composable
-fun InterfaceAppsPanel(state: LauncherState, plex: PlexController, onOpen: (Panel) -> Unit) {
-    val first = rememberFirstFocus()
-    GlassPanel("Apps") {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+        PanelList {
+            item { GlassRow("Apps", { onOpen(Panel.InterfaceApps) }, Modifier.focusRequester(first), leading = { AppsGridIconBox() }, chevron = true) }
+            item { ToggleRow("Monochrome Apps", state.monochrome, icon = Icons.Outlined.Contrast) }
             item {
-                GlassRow("Plex-Integration", { onOpen(Panel.Plex) }, Modifier.focusRequester(first), icon = Icons.Outlined.Movie, chevron = true,
-                    value = if (plex.isConnected) "Verbunden" else "Einrichten")
+                GlassRow("Favoriten-Anzahl", { onOpen(Panel.DockCount) }, icon = Icons.Outlined.StarBorder,
+                    subtitle = "${state.dockSlots} Apps in der Favoritenleiste", chevron = true)
             }
-            item { ToggleRow("Neu bei Plex anzeigen", state.showNewOnPlex, subtitle = "Neue Filme und Serien als großes Bild") }
-            item { ToggleRow("Weiterschauen anzeigen", state.showContinueWatching, subtitle = "Angefangene Filme und Folgen zuerst") }
+            item { GlassRow("Hintergrundbild", { onOpen(Panel.Wallpaper) }, icon = Icons.Outlined.Image, chevron = true) }
+            item { GlassRow("Statusleiste", { onOpen(Panel.StatusBar) }, icon = Icons.Outlined.TipsAndUpdates, chevron = true) }
+            item { GlassRow("Darstellung", { onOpen(Panel.Appearance) }, icon = Icons.Outlined.Brush, chevron = true) }
         }
     }
 }
 
 @Composable
-fun WallpaperPanel(state: LauncherState) {
+fun DockCountPanel(state: LauncherState) {
     val first = rememberFirstFocus()
-    GlassPanel("Hintergrundbild") {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
-            Backgrounds.forEachIndexed { i, bg ->
-                item(key = bg.name) {
-                    GlassRow(
-                        bg.name, { state.chooseBackground(i) },
-                        if (i == state.background) Modifier.focusRequester(first) else Modifier,
-                        leading = { Box(Modifier.size(width = 64.dp, height = 40.dp).clip(RoundedCornerShape(10.dp)).launcherBackground(bg)) },
-                        trailing = { CheckMark(i == state.background) },
-                    )
+    GlassPanel("Favoriten-Anzahl") {
+        PanelList {
+            for (n in LauncherState.MIN_SLOTS..LauncherState.MAX_SLOTS) {
+                item {
+                    RadioRow("$n Apps", n == state.dockSlots, { state.chooseDockSlots(n) },
+                        if (n == state.dockSlots) Modifier.focusRequester(first) else Modifier,
+                        subtitle = if (n == 5) "Standard" else null)
                 }
             }
         }
@@ -221,10 +240,88 @@ fun WallpaperPanel(state: LauncherState) {
 }
 
 @Composable
+fun InterfaceAppsPanel(state: LauncherState, onOpen: (Panel) -> Unit) {
+    val first = rememberFirstFocus()
+    GlassPanel("Apps") {
+        PanelList {
+            item { ToggleRow("Neu bei Plex anzeigen", state.showNewOnPlex, Modifier.focusRequester(first), icon = Icons.Outlined.ViewCarousel) }
+            item { ToggleRow("Plex-Integration", state.showContinueWatching, icon = Icons.Outlined.PlayCircleOutline) }
+            item { GlassRow("Wetter", { onOpen(Panel.Weather) }, icon = Icons.Outlined.Cloud, chevron = true) }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Wetter
+
+@Composable
+fun WeatherPanel(state: LauncherState, weather: WeatherController, onOpen: (Panel) -> Unit) {
+    val first = rememberFirstFocus()
+    GlassPanel("Wetter") {
+        PanelList {
+            item {
+                ToggleRow("Wetter anzeigen", state.showWeather, Modifier.focusRequester(first), icon = Icons.Outlined.Cloud,
+                    subtitle = "Erscheint auf der Startseite, wenn Neu bei Plex aus ist")
+            }
+            item { GlassRow("Ort", { onOpen(Panel.WeatherLocation) }, icon = Icons.Outlined.Place, value = weather.locationName ?: "Nicht festgelegt") }
+            item { GlassRow("Anbieter", { onOpen(Panel.WeatherProvider) }, icon = Icons.Outlined.Cloud, value = weather.provider.title) }
+            item { GlassRow("Einheit", weather::toggleUnits, icon = Icons.Outlined.Thermostat, value = if (weather.imperial) "°F · mph" else "°C · km/h") }
+        }
+    }
+}
+
+@Composable
+fun WeatherProviderPanel(weather: WeatherController) {
+    val first = rememberFirstFocus()
+    GlassPanel("Anbieter") {
+        PanelList {
+            WeatherProvider.entries.forEach { p ->
+                item {
+                    RadioRow(p.title, p == weather.provider, { weather.chooseProvider(p) },
+                        if (p == weather.provider) Modifier.focusRequester(first) else Modifier, subtitle = p.description)
+                }
+            }
+        }
+    }
+}
+
+/** Ort suchen: Stadt oder Postleitzahl eingeben (Bildschirmtastatur), Treffer auswählen. */
+@Composable
+fun WeatherLocationPanel(weather: WeatherController, onDone: () -> Unit) {
+    val first = rememberFirstFocus()
+    val scope = rememberCoroutineScope()
+    var query by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<WeatherPlace>>(emptyList()) }
+    var message by remember { mutableStateOf<String?>(null) }
+    fun search() = scope.launch {
+        if (query.isBlank()) return@launch
+        message = "Suche …"
+        val r = weather.search(query)
+        results = r.getOrDefault(emptyList())
+        message = when {
+            r.isFailure -> "Suche fehlgeschlagen. Bitte Verbindung prüfen."
+            results.isEmpty() -> "Keine Orte gefunden"
+            else -> null
+        }
+    }
+    GlassPanel("Ort") {
+        GlassTextField(query, { query = it }, "Stadt oder Postleitzahl", onSearch = { search() }, modifier = Modifier.focusRequester(first))
+        GlassRow("Suchen", { search() }, Modifier.padding(top = 10.dp), icon = Icons.Outlined.Place)
+        message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Glass.TextDim, modifier = Modifier.padding(8.dp)) }
+        PanelList {
+            items(results, key = { "${it.lat},${it.lon}" }) { place ->
+                GlassRow(place.name, { weather.choosePlace(place); onDone() }, subtitle = place.region)
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- Statusleiste & Darstellung
+
+@Composable
 fun StatusBarPanel(state: LauncherState) {
     val first = rememberFirstFocus()
     GlassPanel("Statusleiste") {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+        PanelList {
             item { ToggleRow("Sprachsuche anzeigen", state.showVoiceSearch, Modifier.focusRequester(first), icon = Icons.Outlined.Mic) }
             item { ToggleRow("Eingänge anzeigen", state.showInputs, icon = Icons.Outlined.Input) }
             item { ToggleRow("Datum", state.showDate, icon = Icons.Outlined.CalendarToday) }
@@ -237,31 +334,33 @@ fun StatusBarPanel(state: LauncherState) {
 @Composable
 fun AppearancePanel(state: LauncherState, onOpen: (Panel) -> Unit) {
     val first = rememberFirstFocus()
+    val both = "Favoritenleiste & Menüs"
     GlassPanel("Darstellung") {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
-            item { ToggleRow("Unschärfe", state.dockFrosted, Modifier.focusRequester(first), subtitle = "Favoritenleiste & Menüs") }
-            item { ToggleRow("Schatten", state.dockShadow) }
-            item { ToggleRow("Dunkler Hintergrund", state.dockDark) }
-            item { ToggleRow("Fokusrahmen anzeigen", state.focusBorders) }
+        PanelList {
+            item { ToggleRow("Unschärfe", state.dockFrosted, Modifier.focusRequester(first), subtitle = both, icon = Icons.Outlined.BlurOn) }
+            item { ToggleRow("Schatten", state.dockShadow, subtitle = both, icon = Icons.Outlined.Layers) }
+            item { ToggleRow("Dunkler Hintergrund", state.dockDark, subtitle = both, icon = Icons.Outlined.DarkMode) }
+            item { ToggleRow("Fokusrahmen anzeigen", state.focusBorders, icon = Icons.Outlined.CenterFocusStrong) }
             item {
-                GlassRow("Stärke des Fokusrahmens", { onOpen(Panel.FocusThickness) }, chevron = true,
-                    value = LauncherState.FOCUS_NAMES[state.focusThickness])
+                GlassRow("Stärke des Fokusrahmens", { onOpen(Panel.FocusThickness) }, icon = Icons.Outlined.CropFree, chevron = true,
+                    subtitle = focusLabel(state.focusThickness))
             }
         }
     }
 }
 
+private fun focusLabel(i: Int) =
+    "${LauncherState.FOCUS_NAMES[i]} (${LauncherState.FOCUS_WIDTHS[i].toString().replace('.', ',')} dp)"
+
 @Composable
 fun FocusThicknessPanel(state: LauncherState) {
     val first = rememberFirstFocus()
     GlassPanel("Stärke des Fokusrahmens") {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
-            LauncherState.FOCUS_NAMES.forEachIndexed { i, name ->
+        PanelList {
+            LauncherState.FOCUS_NAMES.indices.forEach { i ->
                 item {
-                    val w = LauncherState.FOCUS_WIDTHS[i].toString().replace('.', ',')
-                    GlassRow("$name ($w dp)", { state.chooseFocusThickness(i) },
-                        if (i == state.focusThickness) Modifier.focusRequester(first) else Modifier,
-                        trailing = { CheckMark(i == state.focusThickness) })
+                    RadioRow(focusLabel(i), i == state.focusThickness, { state.chooseFocusThickness(i) },
+                        if (i == state.focusThickness) Modifier.focusRequester(first) else Modifier)
                 }
             }
         }
@@ -281,13 +380,11 @@ fun InputsPanel(onOpenInput: (String) -> Unit) {
     }
     GlassPanel("Eingänge") {
         if (inputs.isEmpty()) {
-            Text("Keine Eingänge gefunden", style = MaterialTheme.typography.titleMedium, color = Glass.TextDim, modifier = Modifier.padding(8.dp).focusRequester(first).focusable())
+            GlassRow("Keine Eingänge gefunden", {}, Modifier.focusRequester(first), icon = Icons.Outlined.Input)
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+        PanelList {
             inputs.forEachIndexed { i, (id, label) ->
-                item(key = id) {
-                    GlassRow(label, { onOpenInput(id) }, if (i == 0) Modifier.focusRequester(first) else Modifier, icon = Icons.Outlined.Input)
-                }
+                item(key = id) { GlassRow(label, { onOpenInput(id) }, if (i == 0) Modifier.focusRequester(first) else Modifier, icon = Icons.Outlined.Input) }
             }
         }
     }
@@ -355,7 +452,7 @@ fun HomeButtonPanel(isDefault: Boolean, serviceOn: Boolean, onOpenAccessibility:
             GlassRow(
                 "Bedienungshilfe „Amoenus Home-Taste“", onOpenAccessibility, Modifier.focusRequester(first),
                 subtitle = if (serviceOn) "Ein" else "Aus. Auswählen öffnet die Bedienungshilfen (falls vorhanden).",
-                trailing = { Switch(checked = serviceOn, onCheckedChange = null) },
+                trailing = { GlassSwitch(serviceOn) },
             )
             Text(
                 "Manche Boxen (z. B. Xiaomi Mi Box) haben keine Seite für Bedienungshilfen. " +

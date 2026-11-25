@@ -36,6 +36,8 @@ class LauncherPrefs(context: Context) {
 
     fun bool(key: String, default: Boolean) = sp.getBoolean(key, default)
     fun setBool(key: String, value: Boolean) = sp.edit().putBoolean(key, value).apply()
+    fun string(key: String): String? = sp.getString(key, null)
+    fun setString(key: String, value: String?) = sp.edit().putString(key, value).apply()
     fun int(key: String, default: Int) = sp.getInt(key, default)
     fun setInt(key: String, value: Int) = sp.edit().putInt(key, value).apply()
 

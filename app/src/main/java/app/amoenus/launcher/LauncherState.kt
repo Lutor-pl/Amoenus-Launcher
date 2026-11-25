@@ -31,6 +31,11 @@ class LauncherState(private val prefs: LauncherPrefs) {
 
     // Apps auf der Startseite
     val showNewOnPlex = Toggle("show_hero", true)
+    val showWeather = Toggle("show_weather", false)
+
+    /** Eigenes Hintergrundbild (Pfad) oder null für einen eingebauten Verlauf. */
+    var customWallpaper by mutableStateOf(prefs.string("custom_wallpaper")?.takeIf { java.io.File(it).exists() }); private set
+    fun chooseCustomWallpaper(path: String) { customWallpaper = path; prefs.setString("custom_wallpaper", path) }
     val showContinueWatching = Toggle("show_continue", true)
 
     var apps by mutableStateOf<List<AppEntry>>(emptyList())
@@ -106,6 +111,11 @@ class LauncherState(private val prefs: LauncherPrefs) {
     }
 
 
+    fun chooseDockSlots(n: Int) {
+        dockSlots = n.coerceIn(MIN_SLOTS, MAX_SLOTS)
+        prefs.dockSlots = dockSlots
+    }
+
     /** 3 → 4 → … → 8 → 3. Favoriten über der Grenze bleiben gespeichert und kommen beim Vergrößern zurück. */
     fun nextDockSlots() {
         dockSlots = if (dockSlots >= MAX_SLOTS) MIN_SLOTS else dockSlots + 1
@@ -116,6 +126,8 @@ class LauncherState(private val prefs: LauncherPrefs) {
     fun chooseBackground(i: Int) {
         background = i.coerceIn(0, Backgrounds.lastIndex)
         prefs.background = background
+        customWallpaper = null
+        prefs.setString("custom_wallpaper", null)
     }
 
     fun nextBackground() {

@@ -40,6 +40,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var cache: ArtworkCache
     private lateinit var state: LauncherState
     private lateinit var plex: PlexController
+    private lateinit var weather: WeatherController
+    private lateinit var wallpapers: Wallpapers
+    private var afterStoragePermission: (() -> Unit)? = null
 
     private val artworkEnabled = mutableStateOf(true)
     private val handler = Handler(Looper.getMainLooper())
@@ -59,6 +62,8 @@ class MainActivity : ComponentActivity() {
         repo = AppRepository(this)
         state = LauncherState(LauncherPrefs(this))
         plex = PlexController(this)
+        weather = WeatherController(this)
+        wallpapers = Wallpapers(this)
         if (intent?.getBooleanExtra(HomeIntegration.EXTRA_OPEN_ALL_APPS, false) == true) state.requestAllApps()
 
         val memoryClassMb = (getSystemService(ACTIVITY_SERVICE) as ActivityManager).memoryClass
@@ -104,7 +109,7 @@ class MainActivity : ComponentActivity() {
                     fun closeAll() { panel = Panel.None; menuApp = null; reorderPkg = null; dockFocusTick++ }
                     LaunchedEffect(state.homePressed) { closeAll() }
                     LaunchedEffect(state.allAppsRequested) {
-                        if (state.allAppsRequested > 0) { menuApp = null; reorderPkg = null; appsTab = AppsTab.All; panel = Panel.Apps }
+                        if (state.allAppsRequested > 0) { menuApp = null; reorderPkg = null; panel = Panel.AllApps }
                     }
 
                     // Plex: beim Start und alle 30 Minuten aktualisieren, nach Rückkehr wenn älter als 10 Minuten
@@ -132,11 +137,13 @@ class MainActivity : ComponentActivity() {
                         HomeScreen(
                             state = state,
                             plex = plex,
+                            weather = weather,
+                            wallpapers = wallpapers,
                             homeButtonReady = isDefault || serviceOn,
                             focusTick = dockFocusTick,
                             onLaunch = ::launch,
                             onMenu = { menuApp = it },
-                            onOpenAllApps = { appsTab = AppsTab.All; panel = Panel.Apps },
+                            onOpenAllApps = { panel = Panel.AllApps },
                             onOpenSettings = { panel = Panel.Settings },
                             onOpenPlexSetup = { panel = Panel.Plex },
                             onOpenPlexItem = ::openInPlex,
@@ -153,15 +160,31 @@ class MainActivity : ComponentActivity() {
                                 homeButtonReady = isDefault || serviceOn,
                                 versionName = versionName,
                                 onOpen = { if (it == Panel.Apps) appsTab = AppsTab.All; panel = it },
-                                onLanguage = { openSettings(Settings.ACTION_LOCALE_SETTINGS) },
                                 onSystemSettings = { openSettings(Settings.ACTION_SETTINGS) },
                             )
+                            Panel.Language -> LanguagePanel()
                             Panel.Interface -> InterfacePanel(state) { panel = it }
-                            Panel.InterfaceApps -> InterfaceAppsPanel(state, plex) { panel = it }
-                            Panel.Wallpaper -> WallpaperPanel(state)
+                            Panel.InterfaceApps -> InterfaceAppsPanel(state) { panel = it }
+                            Panel.Weather -> WeatherPanel(state, weather) { panel = it }
+                            Panel.WeatherProvider -> WeatherProviderPanel(weather)
+                            Panel.WeatherLocation -> WeatherLocationPanel(weather) { panel = Panel.Weather }
+                            Panel.DockCount -> DockCountPanel(state)
+                            Panel.Wallpaper -> WallpaperPicker(state, wallpapers, onBack = goBack, requestStorage = ::withStoragePermission)
                             Panel.StatusBar -> StatusBarPanel(state)
                             Panel.Appearance -> AppearancePanel(state) { panel = it }
                             Panel.FocusThickness -> FocusThicknessPanel(state)
+                            Panel.Plex -> PlexPanel(plex)
+                            Panel.HomeButton -> HomeButtonPanel(isDefault, serviceOn) {
+                                openSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                            }
+                            Panel.Apps -> AppsPanel(
+                                state = state,
+                                tab = appsTab,
+                                onTab = { appsTab = it },
+                                onLaunch = ::launch,
+                                onMenu = { menuApp = it },
+                            )
+                            Panel.AllApps -> AllAppsScreen(state, onLaunch = ::launch, onMenu = { menuApp = it }, onBack = goBack)
                             Panel.Inputs -> InputsPanel(::openInput)
                             Panel.Plex -> PlexPanel(plex)
                             Panel.HomeButton -> HomeButtonPanel(isDefault, serviceOn) {
@@ -231,9 +254,26 @@ class MainActivity : ComponentActivity() {
         artworkEnabled.value = false // Kacheln lassen ihre Bitmaps los
         cache.clear()                // Cache gibt seine Referenzen frei
         plex.clearImages()           // Plex-Hintergrundbilder ebenso
+        wallpapers.clearThumbs()     // Vorschaubilder eigener Hintergründe
     }
 
     private fun launch(app: AppEntry) = safeStart(repo.launchIntent(app))
+
+    /** Zum Durchsuchen von TV-Speicher und USB-Stick braucht es die Leseberechtigung. */
+    private fun withStoragePermission(then: () -> Unit) {
+        val perm = if (android.os.Build.VERSION.SDK_INT >= 33) "android.permission.READ_MEDIA_IMAGES" else android.Manifest.permission.READ_EXTERNAL_STORAGE
+        if (android.os.Build.VERSION.SDK_INT < 23 || checkSelfPermission(perm) == android.content.pm.PackageManager.PERMISSION_GRANTED) { then(); return }
+        afterStoragePermission = then
+        requestPermissions(arrayOf(perm), REQUEST_STORAGE)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQUEST_STORAGE) return
+        if (grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) afterStoragePermission?.invoke()
+        else Toast.makeText(this, "Zugriff auf Medien erforderlich", Toast.LENGTH_SHORT).show()
+        afterStoragePermission = null
+    }
 
     /** Sprachsuche: Google Assistant bzw. Sprachsuche des Systems. */
     private fun voiceSearch() {
@@ -285,6 +325,7 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val RELEASE_DELAY_MS = 30_000L
+        const val REQUEST_STORAGE = 7
         const val PLEX_PACKAGE = "com.plexapp.android"
     }
 }
