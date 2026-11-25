@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
@@ -85,10 +85,15 @@ fun AppCard(
                 else -> Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
-                    modifier = Modifier.padding(8.dp),
+                    modifier = Modifier.fillMaxSize().padding(6.dp),
                 ) {
                     if (art != null) {
-                        Image(bitmap = art.image, contentDescription = null, modifier = Modifier.size(48.dp))
+                        // Icon wächst mit der Kachel: passt in die kleine Leiste und ins große Raster
+                        Image(
+                            bitmap = art.image,
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxHeight(0.55f).aspectRatio(1f),
+                        )
                     }
                     Text(
                         text = app.label,

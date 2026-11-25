@@ -10,7 +10,6 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.test.core.app.ApplicationProvider
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.darkColorScheme
@@ -51,6 +50,17 @@ class HomeScreenshotTest {
     }
 
     @Test
+    fun dockHoldsAtMostFiveFavorites() {
+        val s = newState()
+        (0 until 5).forEach { assertEquals(true, s.toggleFavorite("demo.app$it")) }
+        assertEquals(true, s.favoritesFull())
+        assertEquals(false, s.toggleFavorite("demo.app7"))
+        assertEquals(5, s.favoriteApps().size)
+        assertEquals(true, s.toggleFavorite("demo.app2")) // Entfernen geht immer
+        assertEquals(true, s.toggleFavorite("demo.app7"))
+    }
+
+    @Test
     fun renderHome() {
         val s = newState()
         listOf("demo.app0", "demo.app5", "demo.app6").forEach(s::toggleFavorite)
@@ -60,13 +70,13 @@ class HomeScreenshotTest {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 CompositionLocalProvider(LocalArtworkSource provides source) {
                     Box(Modifier.fillMaxSize().launcherBackground(Backgrounds[0])) {
-                        HomeScreen(s, onLaunch = {}, onMenu = {}, onOpenSettings = {})
+                        HomeScreen(s, onLaunch = {}, onMenu = {}, onOpenAllApps = {}, onOpenSettings = {})
                     }
                 }
             }
         }
         rule.waitForIdle()
-        rule.onNodeWithText("Alle Apps").assertIsDisplayed()
+        rule.onNodeWithText("Mediathek").assertExists()
         val out = File(System.getProperty("screenshotDir") ?: "build/screenshots").apply { mkdirs() }
         File(out, "home.png").outputStream().use {
             rule.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)

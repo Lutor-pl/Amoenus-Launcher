@@ -23,21 +23,30 @@ class LauncherState(private val prefs: LauncherPrefs) {
 
     fun favoriteApps(): List<AppEntry> {
         val byPkg = apps.associateBy { it.packageName }
-        return favorites.mapNotNull { byPkg[it] }
+        return favorites.mapNotNull { byPkg[it] }.take(MAX_FAVORITES)
     }
+
+    /** Leiste voll? Nicht mehr installierte Favoriten zählen nicht mit. */
+    fun favoritesFull(): Boolean = favoriteApps().size >= MAX_FAVORITES
 
     fun visibleApps(): List<AppEntry> = apps.filter { it.packageName !in hidden }
     fun hiddenApps(): List<AppEntry> = apps.filter { it.packageName in hidden }
 
     fun isFavorite(pkg: String) = pkg in favorites
 
-    fun toggleFavorite(pkg: String) {
-        favorites = if (pkg in favorites) favorites - pkg else favorites + pkg
+    /** Gibt false zurück, wenn die Leiste schon voll ist. */
+    fun toggleFavorite(pkg: String): Boolean {
+        if (pkg !in favorites && favoritesFull()) return false
+        // Einträge deinstallierter Apps dabei aufräumen
+        val installed = apps.mapTo(HashSet()) { it.packageName }
+        val current = if (installed.isEmpty()) favorites else favorites.filter { it in installed }
+        favorites = if (pkg in current) current - pkg else current + pkg
         prefs.favorites = favorites
+        return true
     }
 
     fun moveFavorite(pkg: String, delta: Int) {
-        val list = favorites.toMutableList()
+        val list = favoriteApps().map { it.packageName }.toMutableList()
         val from = list.indexOf(pkg)
         if (from < 0) return
         val to = (from + delta).coerceIn(0, list.lastIndex)
@@ -59,5 +68,10 @@ class LauncherState(private val prefs: LauncherPrefs) {
     fun nextBackground() {
         background = (background + 1) % Backgrounds.size
         prefs.background = background
+    }
+
+    companion object {
+        /** 5 Favoriten + 1 Kachel „Alle Apps“ = 6 Kacheln in der Leiste. */
+        const val MAX_FAVORITES = 5
     }
 }

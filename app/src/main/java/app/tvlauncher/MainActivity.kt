@@ -31,6 +31,8 @@ import androidx.tv.material3.darkColorScheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+private enum class Screen { Home, AllApps, Settings }
+
 class MainActivity : ComponentActivity() {
 
     private lateinit var repo: AppRepository
@@ -84,28 +86,33 @@ class MainActivity : ComponentActivity() {
                         state.apps = withContext(Dispatchers.IO) { repo.loadApps() }
                     }
 
-                    var showSettings by remember { mutableStateOf(false) }
+                    var screen by remember { mutableStateOf(Screen.Home) }
                     var menuApp by remember { mutableStateOf<AppEntry?>(null) }
 
-                    LaunchedEffect(state.homePressed) { showSettings = false; menuApp = null }
+                    LaunchedEffect(state.homePressed) { screen = Screen.Home; menuApp = null }
 
-                    // Zurück auf der Startseite macht nichts: Ein Launcher wird nicht beendet.
-                    BackHandler { showSettings = false }
+                    // Zurück führt zur Startseite. Auf der Startseite selbst passiert nichts.
+                    BackHandler { screen = Screen.Home }
 
                     Box(Modifier.fillMaxSize().launcherBackground(Backgrounds[state.background])) {
-                        if (showSettings) {
-                            SettingsScreen(
+                        when (screen) {
+                            Screen.Home -> HomeScreen(
+                                state = state,
+                                onLaunch = ::launch,
+                                onMenu = { menuApp = it },
+                                onOpenAllApps = { screen = Screen.AllApps },
+                                onOpenSettings = { screen = Screen.Settings },
+                            )
+                            Screen.AllApps -> AllAppsScreen(
+                                state = state,
+                                onLaunch = ::launch,
+                                onMenu = { menuApp = it },
+                            )
+                            Screen.Settings -> SettingsScreen(
                                 state = state,
                                 versionName = versionName,
                                 onSetDefaultLauncher = { openSettings(Settings.ACTION_HOME_SETTINGS) },
                                 onOpenSystemSettings = { openSettings(Settings.ACTION_SETTINGS) },
-                            )
-                        } else {
-                            HomeScreen(
-                                state = state,
-                                onLaunch = ::launch,
-                                onMenu = { menuApp = it },
-                                onOpenSettings = { showSettings = true },
                             )
                         }
                     }

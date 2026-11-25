@@ -46,15 +46,21 @@ fun AppMenu(
                 Text(app.label, style = MaterialTheme.typography.headlineSmall, color = Color.White)
                 Text(app.packageName, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.6f))
 
+                val full = !isFavorite && state.favoritesFull()
                 MenuButton(
-                    if (isFavorite) "Aus Favoriten entfernen" else "Zu Favoriten hinzufügen",
+                    when {
+                        isFavorite -> "Aus Favoritenleiste entfernen"
+                        full -> "Favoritenleiste voll (max. ${LauncherState.MAX_FAVORITES})"
+                        else -> "In Favoritenleiste legen"
+                    },
                     Modifier.focusRequester(first),
+                    enabled = !full,
                 ) { state.toggleFavorite(app.packageName); onDismiss() }
 
                 if (isFavorite) {
                     // Menü bleibt offen, damit man mehrmals verschieben kann.
-                    MenuButton("In Favoriten nach links") { state.moveFavorite(app.packageName, -1) }
-                    MenuButton("In Favoriten nach rechts") { state.moveFavorite(app.packageName, +1) }
+                    MenuButton("In der Leiste nach links") { state.moveFavorite(app.packageName, -1) }
+                    MenuButton("In der Leiste nach rechts") { state.moveFavorite(app.packageName, +1) }
                 }
                 MenuButton(if (isHidden) "Wieder einblenden" else "Ausblenden") {
                     state.setHidden(app.packageName, !isHidden); onDismiss()
@@ -67,6 +73,6 @@ fun AppMenu(
 }
 
 @Composable
-private fun MenuButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Button(onClick = onClick, modifier = modifier.fillMaxWidth()) { Text(text) }
+private fun MenuButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    Button(onClick = onClick, modifier = modifier.fillMaxWidth(), enabled = enabled) { Text(text) }
 }
