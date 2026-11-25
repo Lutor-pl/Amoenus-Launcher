@@ -59,6 +59,7 @@ class MainActivity : ComponentActivity() {
         repo = AppRepository(this)
         state = LauncherState(LauncherPrefs(this))
         plex = PlexController(this)
+        if (intent?.getBooleanExtra(HomeIntegration.EXTRA_OPEN_ALL_APPS, false) == true) state.requestAllApps()
 
         val memoryClassMb = (getSystemService(ACTIVITY_SERVICE) as ActivityManager).memoryClass
         cache = ArtworkCache(minOf(memoryClassMb * 1024 * 1024 / 8, 16 * 1024 * 1024))
@@ -102,6 +103,9 @@ class MainActivity : ComponentActivity() {
 
                     fun closeAll() { panel = Panel.None; menuApp = null; reorderPkg = null; dockFocusTick++ }
                     LaunchedEffect(state.homePressed) { closeAll() }
+                    LaunchedEffect(state.allAppsRequested) {
+                        if (state.allAppsRequested > 0) { menuApp = null; reorderPkg = null; appsTab = AppsTab.All; panel = Panel.Apps }
+                    }
 
                     // Plex: beim Start und alle 30 Minuten aktualisieren, nach Rückkehr wenn älter als 10 Minuten
                     LaunchedEffect(plex.isConnected) {
@@ -186,7 +190,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (Intent.ACTION_MAIN == intent.action) state.onHomePressed()
+        if (intent.getBooleanExtra(HomeIntegration.EXTRA_OPEN_ALL_APPS, false)) state.requestAllApps()
+        else if (Intent.ACTION_MAIN == intent.action) state.onHomePressed()
     }
 
     override fun onStart() {

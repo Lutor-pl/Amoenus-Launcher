@@ -37,6 +37,10 @@ class LauncherState(private val prefs: LauncherPrefs) {
     }
     fun onHomePressed() { homePressed++ }
 
+    /** Wird erhöht, wenn „Alle Apps“ von außen geöffnet werden soll (mi-Taste). */
+    var allAppsRequested by mutableIntStateOf(0); private set
+    fun requestAllApps() { allAppsRequested++ }
+
     fun favoriteApps(): List<AppEntry> {
         val byPkg = apps.associateBy { it.packageName }
         return favorites.mapNotNull { byPkg[it] }.take(dockSlots)

@@ -24,6 +24,11 @@ object HomeIntegration {
             .addCategory(Intent.CATEGORY_HOME)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
 
+    const val EXTRA_OPEN_ALL_APPS = "app.amoenus.launcher.OPEN_ALL_APPS"
+
+    fun allAppsIntent(context: Context): Intent =
+        homeIntent(context).putExtra(EXTRA_OPEN_ALL_APPS, true)
+
     /** Leitet das System die Home-Taste von sich aus zu uns? (z. B. nach dem ADB-Befehl) */
     fun isDefaultLauncher(context: Context): Boolean {
         val ri = context.packageManager.resolveActivity(

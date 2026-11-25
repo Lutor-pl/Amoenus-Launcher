@@ -20,8 +20,13 @@ class HomeButtonService : AccessibilityService() {
     private var pausedUntil = 0L
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
-        if (event.keyCode != KeyEvent.KEYCODE_HOME) return false
-        if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) openLauncher()
+        val intent = when (event.keyCode) {
+            KeyEvent.KEYCODE_HOME -> HomeIntegration.homeIntent(this)
+            // „mi“-Taste der Xiaomi-Fernbedienung (Code 284): „Alle Apps“ in Amoenus statt im Original-Launcher
+            KeyEvent.KEYCODE_ALL_APPS -> HomeIntegration.allAppsIntent(this)
+            else -> return false
+        }
+        if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) runCatching { startActivity(intent) }
         return true // Taste verbrauchen, damit der Original-Launcher nicht startet
     }
 
