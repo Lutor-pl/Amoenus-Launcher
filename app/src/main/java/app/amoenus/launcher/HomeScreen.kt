@@ -69,7 +69,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val DockTileWidth = 128.dp
+private val DockTileWidth = 120.dp
 private val TileShape = RoundedCornerShape(14.dp)
 
 /**
@@ -385,8 +385,9 @@ private fun Dock(
     val favorites = state.favoriteApps()
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
-            modifier = Modifier.glass(RoundedCornerShape(28.dp), alpha = 0.55f).padding(horizontal = 20.dp, vertical = 16.dp),
+            // 6 × 120 dp + 5 × 16 dp + Rand passt in die 864 dp breite Fläche eines 1080p-Fernsehers
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.glass(RoundedCornerShape(28.dp), alpha = 0.55f).padding(horizontal = 18.dp, vertical = 16.dp),
         ) {
             for (slot in 0 until LauncherState.MAX_FAVORITES) {
                 val tile = Modifier.width(DockTileWidth).let { if (slot == 0) it.focusRequester(firstFocus) else it }
