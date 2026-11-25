@@ -6,12 +6,37 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 class LauncherState(private val prefs: LauncherPrefs) {
+
+    /** Eine Ein/Aus-Einstellung, die sich selbst speichert. */
+    inner class Toggle(private val key: String, default: Boolean) {
+        var on by mutableStateOf(prefs.bool(key, default)); private set
+        fun toggle() { on = !on; prefs.setBool(key, on) }
+    }
+
+    // Statusleiste
+    val showVoiceSearch = Toggle("show_voice", true)
+    val showInputs = Toggle("show_inputs", false)
+    val showDate = Toggle("show_date", true)
+    val showTime = Toggle("show_clock", true)
+    val showNetwork = Toggle("show_network", true)
+
+    // Darstellung
+    val dockFrosted = Toggle("dock_frosted", true)
+    val dockShadow = Toggle("dock_shadow", true)
+    val dockDark = Toggle("dock_dark", false)
+    val focusBorders = Toggle("focus_borders", true)
+    var focusThickness by mutableIntStateOf(prefs.int("focus_thickness", 3).coerceIn(0, 3)); private set
+    fun chooseFocusThickness(i: Int) { focusThickness = i; prefs.setInt("focus_thickness", i) }
+    val monochrome = Toggle("monochrome", false)
+
+    // Apps auf der Startseite
+    val showNewOnPlex = Toggle("show_hero", true)
+    val showContinueWatching = Toggle("show_continue", true)
+
     var apps by mutableStateOf<List<AppEntry>>(emptyList())
     var favorites by mutableStateOf(prefs.favorites); private set
     var hidden by mutableStateOf(prefs.hidden); private set
-    var showClock by mutableStateOf(prefs.showClock); private set
-    var background by mutableIntStateOf(prefs.background); private set
-    var showHero by mutableStateOf(prefs.showHero); private set
+    var background by mutableIntStateOf(prefs.background.coerceIn(0, Backgrounds.lastIndex)); private set
 
     /** Wie viele App-Plätze die Leiste hat (ohne die Kachel „Alle Apps“). */
     var dockSlots by mutableIntStateOf(prefs.dockSlots.coerceIn(MIN_SLOTS, MAX_SLOTS)); private set
@@ -80,10 +105,6 @@ class LauncherState(private val prefs: LauncherPrefs) {
         prefs.hidden = hidden
     }
 
-    fun toggleClock() {
-        showClock = !showClock
-        prefs.showClock = showClock
-    }
 
     /** 3 → 4 → … → 8 → 3. Favoriten über der Grenze bleiben gespeichert und kommen beim Vergrößern zurück. */
     fun nextDockSlots() {
@@ -91,9 +112,10 @@ class LauncherState(private val prefs: LauncherPrefs) {
         prefs.dockSlots = dockSlots
     }
 
-    fun toggleHero() {
-        showHero = !showHero
-        prefs.showHero = showHero
+
+    fun chooseBackground(i: Int) {
+        background = i.coerceIn(0, Backgrounds.lastIndex)
+        prefs.background = background
     }
 
     fun nextBackground() {
@@ -102,6 +124,10 @@ class LauncherState(private val prefs: LauncherPrefs) {
     }
 
     companion object {
+        /** Fokusrahmen-Stärken wie im Plex Launcher: Dezent, Standard, Mittel, Kräftig. */
+        val FOCUS_WIDTHS = listOf(1.0f, 1.5f, 2.0f, 3.0f)
+        val FOCUS_NAMES = listOf("Dezent", "Standard", "Mittel", "Kräftig")
+
         /** Einstellbare Zahl der App-Plätze in der Leiste; dazu kommt immer „Alle Apps“. */
         const val MIN_SLOTS = 3
         const val MAX_SLOTS = 8

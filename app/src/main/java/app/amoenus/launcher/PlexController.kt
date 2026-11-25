@@ -22,7 +22,10 @@ class PlexController(context: Context) {
 
     private var server: PlexServer? = loadServer()
 
+    /** „Neu bei Plex“ */
     var items by mutableStateOf<List<PlexItem>>(emptyList()); private set
+    /** „Weiterschauen“ */
+    var continueItems by mutableStateOf<List<PlexItem>>(emptyList()); private set
     var status by mutableStateOf(if (server == null) Status.NotConnected else Status.Loading); private set
     var message by mutableStateOf<String?>(null); private set
     var lastUpdated by mutableStateOf<Long?>(null); private set
@@ -31,6 +34,13 @@ class PlexController(context: Context) {
 
     val isConnected get() = server != null
     val machineId get() = server?.machineId
+
+    /** Liste für die große Vorschau: erst Weiterschauen, dann Neu bei Plex (ohne Doppelte). */
+    fun heroItems(showContinue: Boolean, showNew: Boolean): List<PlexItem> {
+        val list = (if (showContinue) continueItems else emptyList()) + (if (showNew) items else emptyList())
+        val seenTitles = HashSet<String>()
+        return list.filter { seenTitles.add(it.title) }
+    }
 
     /** Höchstens 3 Hintergrundbilder (je ca. 1,8 MB) im Speicher. */
     private val images = object : LruCache<String, Bitmap>(3) {}
@@ -41,6 +51,7 @@ class PlexController(context: Context) {
         message = null
         try {
             items = withContext(Dispatchers.IO) { client.recentlyAdded(s) }
+            continueItems = withContext(Dispatchers.IO) { runCatching { client.onDeck(s) }.getOrDefault(emptyList()) }
             lastUpdated = System.currentTimeMillis()
             status = Status.Ready
         } catch (e: Exception) {
@@ -88,16 +99,17 @@ class PlexController(context: Context) {
         server = null
         serverName = null
         items = emptyList()
+        continueItems = emptyList()
         images.evictAll()
         status = Status.NotConnected
     }
 
-    fun cachedImage(item: PlexItem): Bitmap? = images.get(item.ratingKey)
+    fun cachedImage(item: PlexItem): Bitmap? = images.get(item.art)
 
     suspend fun loadImage(item: PlexItem): Bitmap? {
-        images.get(item.ratingKey)?.let { return it }
+        images.get(item.art)?.let { return it }
         val s = server ?: return null
-        return withContext(Dispatchers.IO) { client.loadImage(s, item.art) }?.also { images.put(item.ratingKey, it) }
+        return withContext(Dispatchers.IO) { client.loadImage(s, item.art) }?.also { images.put(item.art, it) }
     }
 
     fun clearImages() = images.evictAll()

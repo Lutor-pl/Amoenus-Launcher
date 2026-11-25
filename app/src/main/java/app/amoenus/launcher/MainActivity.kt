@@ -118,18 +118,17 @@ class MainActivity : ComponentActivity() {
                         if (plex.isConnected && plex.status != PlexController.Status.Loading && plex.isStale(10 * 60_000L)) plex.refresh()
                     }
 
-                    // Zurück: Unterfenster → Einstellungen → Startseite. Auf der Startseite passiert nichts.
+                    // Zurück: jeweils eine Ebene höher, ganz oben zur Startseite. Auf der Startseite passiert nichts.
                     val goBack: () -> Unit = {
                         when (panel) {
-                            Panel.Interface, Panel.Plex, Panel.HomeButton -> panel = Panel.Settings
                             Panel.None -> Unit
-                            else -> closeAll()
+                            else -> if (panel.parent == Panel.None) closeAll() else panel = panel.parent
                         }
                     }
                     BackHandler(onBack = goBack)
 
                     Box(Modifier.fillMaxSize()) {
-                      CompositionLocalProvider(LocalPanelBack provides goBack) {
+                      CompositionLocalProvider(LocalPanelBack provides goBack, LocalLook provides state.look()) {
                         HomeScreen(
                             state = state,
                             plex = plex,
@@ -142,6 +141,8 @@ class MainActivity : ComponentActivity() {
                             onOpenPlexSetup = { panel = Panel.Plex },
                             onOpenPlexItem = ::openInPlex,
                             onRefreshPlex = { scope.launch { plex.refresh() } },
+                            onVoiceSearch = ::voiceSearch,
+                            onOpenInputs = { panel = Panel.Inputs },
                             reorderPkg = reorderPkg,
                             onReorderMove = { d -> reorderPkg?.let { state.moveFavorite(it, d) } },
                             onReorderDone = { reorderPkg = null },
@@ -149,14 +150,19 @@ class MainActivity : ComponentActivity() {
                         when (panel) {
                             Panel.None -> Unit
                             Panel.Settings -> SettingsPanel(
-                                plex = plex,
                                 homeButtonReady = isDefault || serviceOn,
                                 versionName = versionName,
                                 onOpen = { if (it == Panel.Apps) appsTab = AppsTab.All; panel = it },
                                 onLanguage = { openSettings(Settings.ACTION_LOCALE_SETTINGS) },
                                 onSystemSettings = { openSettings(Settings.ACTION_SETTINGS) },
                             )
-                            Panel.Interface -> InterfacePanel(state)
+                            Panel.Interface -> InterfacePanel(state) { panel = it }
+                            Panel.InterfaceApps -> InterfaceAppsPanel(state, plex) { panel = it }
+                            Panel.Wallpaper -> WallpaperPanel(state)
+                            Panel.StatusBar -> StatusBarPanel(state)
+                            Panel.Appearance -> AppearancePanel(state) { panel = it }
+                            Panel.FocusThickness -> FocusThicknessPanel(state)
+                            Panel.Inputs -> InputsPanel(::openInput)
                             Panel.Plex -> PlexPanel(plex)
                             Panel.HomeButton -> HomeButtonPanel(isDefault, serviceOn) {
                                 openSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS)
@@ -229,9 +235,21 @@ class MainActivity : ComponentActivity() {
 
     private fun launch(app: AppEntry) = safeStart(repo.launchIntent(app))
 
+    /** Sprachsuche: Google Assistant bzw. Sprachsuche des Systems. */
+    private fun voiceSearch() {
+        if (safeStart(Intent(Intent.ACTION_ASSIST), toast = false)) return
+        if (safeStart(Intent(Intent.ACTION_VOICE_COMMAND), toast = false)) return
+        safeStart(Intent(android.speech.RecognizerIntent.ACTION_WEB_SEARCH))
+    }
+
+    /** TV-Eingang (HDMI, Antenne …) über das System öffnen. */
+    private fun openInput(inputId: String) {
+        safeStart(Intent(Intent.ACTION_VIEW, android.media.tv.TvContract.buildChannelUriForPassthroughInput(inputId)))
+    }
+
     /** Titel direkt in der Plex-App öffnen; wenn das nicht geht, wenigstens Plex starten. */
     private fun openInPlex(item: PlexItem) {
-        val key = Uri.encode("/library/metadata/${item.ratingKey}")
+        val key = Uri.encode("/library/metadata/${item.openKey}")
         val deepLink = Intent(Intent.ACTION_VIEW, Uri.parse("plex://preplay/?metadataKey=$key&server=${plex.machineId.orEmpty()}"))
             .setPackage(PLEX_PACKAGE)
         if (safeStart(deepLink, toast = false)) return

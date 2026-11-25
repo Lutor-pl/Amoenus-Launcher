@@ -52,6 +52,7 @@ fun AppCard(
 ) {
     val enabled = LocalArtworkEnabled.current
     val source = LocalArtworkSource.current
+    val look = LocalLook.current
     val artwork by produceState(
         initialValue = if (enabled) source.cache.get(app.packageName) else null,
         app.packageName, enabled,
@@ -71,7 +72,7 @@ fun AppCard(
         colors = CardDefaults.colors(containerColor = Color(0x33FFFFFF)),
         scale = CardDefaults.scale(focusedScale = 1.1f),
         border = CardDefaults.border(
-            focusedBorder = Border(BorderStroke(3.dp, Glass.Accent), shape = RoundedCornerShape(14.dp)),
+            focusedBorder = if (look.focusBorder > 0.dp) Border(BorderStroke(look.focusBorder, Glass.Accent), shape = RoundedCornerShape(14.dp)) else Border.None,
         ),
         glow = CardDefaults.glow(focusedGlow = androidx.tv.material3.Glow(Glass.Accent.copy(alpha = 0.6f), 14.dp)),
     ) {
@@ -82,6 +83,7 @@ fun AppCard(
                     bitmap = art.image,
                     contentDescription = app.label,
                     contentScale = ContentScale.Crop,
+                    colorFilter = look.iconFilter,
                     modifier = Modifier.fillMaxSize(),
                 )
                 else -> Column(
@@ -94,6 +96,7 @@ fun AppCard(
                         Image(
                             bitmap = art.image,
                             contentDescription = null,
+                            colorFilter = look.iconFilter,
                             modifier = Modifier.fillMaxHeight(0.55f).aspectRatio(1f),
                         )
                     }
@@ -127,6 +130,7 @@ fun AppIcon(app: AppEntry, modifier: Modifier = Modifier) {
         Image(
             bitmap = art.image,
             contentDescription = null,
+            colorFilter = LocalLook.current.iconFilter,
             modifier = modifier.size(48.dp).clip(RoundedCornerShape(10.dp)),
         )
     } else {

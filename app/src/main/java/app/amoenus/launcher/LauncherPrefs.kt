@@ -34,6 +34,11 @@ class LauncherPrefs(context: Context) {
         get() = sp.getBoolean(KEY_DEFAULTS, false)
         set(value) = sp.edit().putBoolean(KEY_DEFAULTS, value).apply()
 
+    fun bool(key: String, default: Boolean) = sp.getBoolean(key, default)
+    fun setBool(key: String, value: Boolean) = sp.edit().putBoolean(key, value).apply()
+    fun int(key: String, default: Int) = sp.getInt(key, default)
+    fun setInt(key: String, value: Int) = sp.edit().putInt(key, value).apply()
+
     private companion object {
         const val KEY_DEFAULTS = "defaults_applied"
 

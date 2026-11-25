@@ -13,7 +13,7 @@ import java.util.Locale
 /** Ein Film oder eine Serie für die große Vorschau auf der Startseite. */
 data class PlexItem(
     val ratingKey: String,
-    val kind: String, // „Film“ oder „Serie“
+    val kind: String, // „Film“, „Serie“ oder „Folge“
     val title: String,
     val year: Int?,
     val contentRating: String?,
@@ -22,7 +22,19 @@ data class PlexItem(
     val genres: List<String>,
     val summary: String,
     val art: String,
+    val continueWatching: Boolean = false,
+    val remainingMs: Long? = null,
+    val episodeLabel: String? = null, // z. B. „S2 · F5 · Der Plan“
+    val openKey: String = ratingKey,  // was in Plex geöffnet wird (bei Folgen die Folge selbst)
 )
+
+/** Altersfreigabe lesbar machen: „de/12“ → „FSK 12“, sonst unverändert (z. B. „PG-13“). */
+fun formatRating(raw: String?): String? {
+    val r = raw?.trim().orEmpty()
+    if (r.isEmpty()) return null
+    val de = r.removePrefix("de/").removePrefix("DE/")
+    return if (de != r || de.all { it.isDigit() }) "FSK $de" else r.substringAfterLast('/')
+}
 
 data class PlexServer(val uri: String, val token: String, val machineId: String, val name: String)
 data class PlexPin(val id: Long, val code: String)
@@ -136,13 +148,42 @@ class PlexClient(private val clientId: String) {
             kind = kind,
             title = m.optString("title"),
             year = m.optInt("year").takeIf { it > 0 },
-            contentRating = m.optString("contentRating").takeIf { it.isNotBlank() }?.substringAfterLast('/'),
+            contentRating = formatRating(m.optString("contentRating")),
             durationMs = m.optLong("duration").takeIf { it > 0 },
             rating = rating,
             genres = genres.filter { it.isNotBlank() }.take(3),
             summary = m.optString("summary"),
             art = m.optString("art"),
         )
+    }
+
+    /** „Weiterschauen“: angefangene Filme und Folgen. */
+    fun onDeck(s: PlexServer, limit: Int = 10): List<PlexItem> {
+        val o = JSONObject(read(open("${s.uri}/library/onDeck?X-Plex-Container-Start=0&X-Plex-Container-Size=$limit", s.token)))
+        val md = o.optJSONObject("MediaContainer")?.optJSONArray("Metadata") ?: return emptyList()
+        return List(md.length()) { md.getJSONObject(it) }.mapNotNull { m ->
+            val duration = m.optLong("duration").takeIf { it > 0 }
+            val remaining = duration?.let { d -> (d - m.optLong("viewOffset")).coerceAtLeast(0) }
+            when (m.optString("type")) {
+                "movie" -> parse(m, m.optString("ratingKey"), "Film").copy(continueWatching = true, remainingMs = remaining)
+                "episode" -> {
+                    val label = buildString {
+                        if (m.has("parentIndex")) append("S").append(m.optInt("parentIndex")).append(" · ")
+                        if (m.has("index")) append("F").append(m.optInt("index")).append(" · ")
+                        append(m.optString("title"))
+                    }
+                    parse(m, m.optString("ratingKey"), "Folge").copy(
+                        title = m.optString("grandparentTitle").ifBlank { m.optString("title") },
+                        art = m.optString("grandparentArt").ifBlank { m.optString("art") },
+                        continueWatching = true,
+                        remainingMs = remaining,
+                        episodeLabel = label,
+                        year = m.optInt("year").takeIf { it > 0 },
+                    )
+                }
+                else -> null
+            }?.takeIf { it.art.isNotBlank() }
+        }
     }
 
     /** Hintergrundbild vom Server bereits verkleinert holen; RGB_565 halbiert den Speicherbedarf. */

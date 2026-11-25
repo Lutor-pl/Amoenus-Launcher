@@ -27,6 +27,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.Input
+import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material.icons.filled.SettingsEthernet
+import androidx.compose.ui.draw.shadow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -89,12 +95,15 @@ fun HomeScreen(
     onOpenPlexSetup: () -> Unit,
     onOpenPlexItem: (PlexItem) -> Unit,
     onRefreshPlex: () -> Unit,
+    onVoiceSearch: () -> Unit = {},
+    onOpenInputs: () -> Unit = {},
     reorderPkg: String? = null,
     onReorderMove: (Int) -> Unit = {},
     onReorderDone: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val heroItems = if (state.showHero) plex.items else emptyList()
+    val showHero = state.showNewOnPlex.on || state.showContinueWatching.on
+    val heroItems = plex.heroItems(state.showContinueWatching.on, state.showNewOnPlex.on)
     var index by remember { mutableIntStateOf(0) }
     if (index >= heroItems.size) index = 0
     val current = heroItems.getOrNull(index)
@@ -114,10 +123,10 @@ fun HomeScreen(
         if (current != null) HeroBackdrop(plex, current)
 
         Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 26.dp)) {
-            TopBar(state.showClock, homeButtonReady, onOpenSettings)
+            TopBar(state, homeButtonReady, onOpenSettings, onVoiceSearch, onOpenInputs)
             Spacer(Modifier.weight(0.35f))
 
-            if (state.showHero) {
+            if (showHero) {
                 when {
                     current != null -> HeroInfo(
                         item = current,
@@ -132,7 +141,7 @@ fun HomeScreen(
             }
             Spacer(Modifier.weight(0.65f))
 
-            if (state.showHero && plex.isConnected) {
+            if (showHero && plex.isConnected) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     PagerDots(count = heroItems.size, current = index)
                     Spacer(Modifier.weight(1f))
@@ -159,7 +168,7 @@ fun HomeScreen(
 @Composable
 private fun HeroBackdrop(plex: PlexController, item: PlexItem) {
     val enabled = LocalArtworkEnabled.current
-    val bitmap by produceState(if (enabled) plex.cachedImage(item) else null, item.ratingKey, enabled) {
+    val bitmap by produceState(if (enabled) plex.cachedImage(item) else null, item.art, enabled) {
         value = if (enabled) plex.loadImage(item) else null
     }
     Crossfade(targetState = bitmap, animationSpec = tween(700), label = "backdrop") { bmp ->
@@ -178,20 +187,17 @@ private fun HeroBackdrop(plex: PlexController, item: PlexItem) {
 // ---------------------------------------------------------------- Kopfzeile
 
 @Composable
-private fun TopBar(showClock: Boolean, homeButtonReady: Boolean, onOpenSettings: () -> Unit) {
+private fun TopBar(
+    state: LauncherState,
+    homeButtonReady: Boolean,
+    onOpenSettings: () -> Unit,
+    onVoiceSearch: () -> Unit,
+    onOpenInputs: () -> Unit,
+) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Surface(
-            onClick = onOpenSettings,
-            shape = ClickableSurfaceDefaults.shape(CircleShape),
-            colors = ClickableSurfaceDefaults.colors(
-                containerColor = Color.Transparent, contentColor = Color.White,
-                focusedContainerColor = Color.White.copy(alpha = 0.25f), focusedContentColor = Color.White,
-            ),
-            border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, Glass.Accent), shape = CircleShape)),
-            modifier = Modifier.size(52.dp),
-        ) {
-            Icon(Icons.Outlined.Settings, contentDescription = "Einstellungen", modifier = Modifier.align(Alignment.Center).size(30.dp))
-        }
+        RoundIconButton(Icons.Outlined.Settings, "Einstellungen", onOpenSettings)
+        if (state.showVoiceSearch.on) RoundIconButton(Icons.Outlined.Mic, "Sprachsuche", onVoiceSearch, Modifier.padding(start = 8.dp))
+        if (state.showInputs.on) RoundIconButton(Icons.Outlined.Input, "Eingänge", onOpenInputs, Modifier.padding(start = 8.dp))
         if (!homeButtonReady) {
             Text(
                 "Home-Taste einrichten",
@@ -201,12 +207,53 @@ private fun TopBar(showClock: Boolean, homeButtonReady: Boolean, onOpenSettings:
             )
         }
         Spacer(Modifier.weight(1f))
-        if (showClock) Clock()
+        if (state.showNetwork.on) NetworkIndicator(Modifier.padding(end = 22.dp))
+        Clock(showDate = state.showDate.on, showTime = state.showTime.on)
     }
 }
 
 @Composable
-private fun Clock() {
+private fun RoundIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onClick,
+        shape = ClickableSurfaceDefaults.shape(CircleShape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = Color.Transparent, contentColor = Color.White,
+            focusedContainerColor = Color.White.copy(alpha = 0.25f), focusedContentColor = Color.White,
+        ),
+        border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, Glass.Accent), shape = CircleShape)),
+        modifier = modifier.size(52.dp),
+    ) {
+        Icon(icon, contentDescription = label, modifier = Modifier.align(Alignment.Center).size(30.dp))
+    }
+}
+
+/** WLAN, LAN oder offline; wird alle 10 Sekunden geprüft. */
+@Composable
+private fun NetworkIndicator(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val kind by produceState(networkKind(context)) {
+        while (true) { value = networkKind(context); delay(10_000) }
+    }
+    val icon = when (kind) {
+        1 -> Icons.Filled.Wifi
+        2 -> Icons.Filled.SettingsEthernet
+        else -> Icons.Filled.WifiOff
+    }
+    Icon(icon, contentDescription = null, tint = Color.White, modifier = modifier.size(30.dp))
+}
+
+@Suppress("DEPRECATION")
+private fun networkKind(context: android.content.Context): Int {
+    val cm = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+    val info = cm.activeNetworkInfo ?: return 0
+    if (!info.isConnected) return 0
+    return if (info.type == android.net.ConnectivityManager.TYPE_ETHERNET) 2 else 1
+}
+
+@Composable
+private fun Clock(showDate: Boolean, showTime: Boolean) {
+    if (!showDate && !showTime) return
     val context = LocalContext.current
     val timeFormat = remember { android.text.format.DateFormat.getTimeFormat(context) }
     val dayFormat = remember { SimpleDateFormat("EEEE d", Locale.getDefault()) }
@@ -217,8 +264,8 @@ private fun Clock() {
         }
     }
     Row(verticalAlignment = Alignment.Bottom) {
-        Text(dayFormat.format(now), fontSize = 30.sp, color = Color.White)
-        Text(timeFormat.format(now), fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 22.dp))
+        if (showDate) Text(dayFormat.format(now), fontSize = 30.sp, color = Color.White)
+        if (showTime) Text(timeFormat.format(now), fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = if (showDate) 22.dp else 0.dp))
     }
 }
 
@@ -258,7 +305,7 @@ private fun HeroInfo(item: PlexItem, onOpen: () -> Unit, onStep: (Int) -> Unit, 
             ) {
                 Box(Modifier.size(7.dp).background(Color.White, CircleShape))
                 Text(
-                    "NEU BEI PLEX · ${item.kind.uppercase()}",
+                    (if (item.continueWatching) "WEITERSCHAUEN · " else "NEU BEI PLEX · ") + item.kind.uppercase(),
                     fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp,
                     color = Color.White.copy(alpha = 0.9f), modifier = Modifier.padding(start = 8.dp),
                 )
@@ -269,6 +316,9 @@ private fun HeroInfo(item: PlexItem, onOpen: () -> Unit, onStep: (Int) -> Unit, 
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 14.dp),
             )
+            item.episodeLabel?.let {
+                Text(it, style = MaterialTheme.typography.titleLarge, color = Color.White.copy(alpha = 0.92f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+            }
             MetaRow(item)
             if (item.summary.isNotBlank()) {
                 Text(
@@ -305,7 +355,9 @@ private fun MetaRow(item: PlexItem) {
                 modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.7f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 1.dp),
             )
         }
-        item.durationMs?.let { Text(formatDuration(it), style = meta, color = Color.White) }
+        val remaining = item.remainingMs
+        if (remaining != null) Text("noch " + formatDuration(remaining), style = meta, color = Glass.Accent)
+        else item.durationMs?.let { Text(formatDuration(it), style = meta, color = Color.White) }
         item.rating?.let {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Star, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
@@ -412,7 +464,10 @@ private fun Dock(
         Row(
             horizontalArrangement = Arrangement.spacedBy(gap),
             modifier = Modifier
-                .glass(RoundedCornerShape(28.dp), alpha = 0.55f)
+                .let { if (state.dockShadow.on) it.shadow(18.dp, RoundedCornerShape(28.dp), ambientColor = Color.Black, spotColor = Color.Black) else it }
+                .let { if (state.dockDark.on) it.background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(28.dp)) else it }
+                // „Unschärfe“: echte Weichzeichnung gibt es unter Android 9 nicht, eine dichtere Glasfläche wirkt ähnlich
+                .glass(RoundedCornerShape(28.dp), alpha = if (state.dockFrosted.on) 0.72f else 0.35f)
                 .padding(horizontal = 18.dp, vertical = 16.dp)
                 // Im Verschiebe-Modus gehören alle Tasten der Leiste
                 .onPreviewKeyEvent { e ->
@@ -463,7 +518,7 @@ private fun DockTile(onClick: () -> Unit, modifier: Modifier = Modifier, onLongC
         scale = CardDefaults.scale(focusedScale = 1.1f),
         border = CardDefaults.border(
             border = Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)), shape = TileShape),
-            focusedBorder = Border(BorderStroke(3.dp, Glass.Accent), shape = TileShape),
+            focusedBorder = LocalLook.current.focusBorder.let { w -> if (w > 0.dp) Border(BorderStroke(w, Glass.Accent), shape = TileShape) else Border.None },
         ),
         glow = CardDefaults.glow(focusedGlow = Glow(Glass.Accent.copy(alpha = 0.6f), 14.dp)),
     ) {
