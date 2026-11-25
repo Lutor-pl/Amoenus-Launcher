@@ -114,15 +114,17 @@ class MainActivity : ComponentActivity() {
                     }
 
                     // Zurück: Unterfenster → Einstellungen → Startseite. Auf der Startseite passiert nichts.
-                    BackHandler {
+                    val goBack: () -> Unit = {
                         when (panel) {
                             Panel.Interface, Panel.Plex, Panel.HomeButton -> panel = Panel.Settings
                             Panel.None -> Unit
                             else -> closeAll()
                         }
                     }
+                    BackHandler(onBack = goBack)
 
                     Box(Modifier.fillMaxSize()) {
+                      CompositionLocalProvider(LocalPanelBack provides goBack) {
                         HomeScreen(
                             state = state,
                             plex = plex,
@@ -159,6 +161,7 @@ class MainActivity : ComponentActivity() {
                                 onMenu = { menuApp = it },
                             )
                         }
+                      }
                     }
 
                     menuApp?.let { app ->

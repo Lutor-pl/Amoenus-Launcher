@@ -28,6 +28,12 @@ import androidx.compose.material.icons.outlined.SpaceDashboard
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -51,12 +57,16 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 enum class Panel { None, Settings, Interface, Plex, HomeButton, Apps }
+
+/** Was die Zurück-Taste in einem Glasfenster tut (von der Activity gesetzt). */
+val LocalPanelBack = compositionLocalOf<() -> Unit> { {} }
 enum class AppsTab(val title: String) { All("Alle Apps"), Favorites("Favoriten"), Hidden("Ausgeblendete Apps") }
 
 /** Rahmen für alle Glasfenster: mittig, volle Höhe, Fokus bleibt im Fenster. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun GlassPanel(title: String, content: @Composable () -> Unit) {
+    val back = LocalPanelBack.current
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
         Column(
             Modifier
@@ -65,6 +75,13 @@ fun GlassPanel(title: String, content: @Composable () -> Unit) {
                 .fillMaxHeight()
                 .glass(RoundedCornerShape(34.dp), alpha = 0.93f)
                 .padding(horizontal = 30.dp, vertical = 26.dp)
+                // Zurück zuerst hier abfangen: Compose würde sie sonst nutzen, um den Fokus
+                // aus dem Fenster zu bewegen, was die Fokus-Sperre unten verhindert.
+                .onPreviewKeyEvent {
+                    if (it.key != Key.Back) return@onPreviewKeyEvent false
+                    if (it.type == KeyEventType.KeyUp) back()
+                    true
+                }
                 .focusGroup()
                 .focusProperties {
                     @Suppress("DEPRECATION")
