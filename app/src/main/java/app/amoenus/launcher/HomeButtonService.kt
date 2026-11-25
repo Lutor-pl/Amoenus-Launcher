@@ -33,7 +33,12 @@ class HomeButtonService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
-        if (pkg in HomeIntegration.STOCK_LAUNCHERS && allowRedirect()) openLauncher()
+        if (pkg !in HomeIntegration.STOCK_LAUNCHERS) return
+        // Nur den Startbildschirm des Original-Launchers ersetzen, nicht seine Einstellungen
+        // (z. B. „Startbildschirm → Kanäle“), sonst wären diese nicht mehr erreichbar.
+        val cls = event.className?.toString().orEmpty()
+        if (cls.contains("setting", ignoreCase = true) || cls.contains("Channel", ignoreCase = false)) return
+        if (allowRedirect()) openLauncher()
     }
 
     /**
