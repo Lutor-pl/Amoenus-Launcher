@@ -1,7 +1,6 @@
 package app.tvlauncher
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
@@ -60,7 +59,7 @@ class HomeScreenshotTest {
         rule.setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 CompositionLocalProvider(LocalArtworkSource provides source) {
-                    Box(Modifier.fillMaxSize().background(Backgrounds[0].brush)) {
+                    Box(Modifier.fillMaxSize().launcherBackground(Backgrounds[0])) {
                         HomeScreen(s, onLaunch = {}, onMenu = {}, onOpenSettings = {})
                     }
                 }

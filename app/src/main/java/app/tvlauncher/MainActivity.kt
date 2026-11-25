@@ -16,7 +16,6 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
@@ -93,7 +92,7 @@ class MainActivity : ComponentActivity() {
                     // Zurück auf der Startseite macht nichts: Ein Launcher wird nicht beendet.
                     BackHandler { showSettings = false }
 
-                    Box(Modifier.fillMaxSize().background(Backgrounds[state.background].brush)) {
+                    Box(Modifier.fillMaxSize().launcherBackground(Backgrounds[state.background])) {
                         if (showSettings) {
                             SettingsScreen(
                                 state = state,
