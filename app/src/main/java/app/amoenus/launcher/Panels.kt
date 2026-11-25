@@ -82,8 +82,8 @@ import java.util.Locale
 /** Alle Fenster; `parentName` ist das Fenster, zu dem Zurück führt (null = Startseite). */
 enum class Panel(val parentName: String?) {
     None(null), Settings(null), Interface("Settings"), InterfaceApps("Interface"), Weather("InterfaceApps"),
-    WeatherLocation("Weather"), WeatherProvider("Weather"), DockCount("Interface"), Wallpaper("Interface"),
-    StatusBar("Interface"), Appearance("Interface"), FocusThickness("Appearance"), Language("Settings"),
+    WeatherLocation("Weather"), WeatherProvider("Weather"), DockCount(tr("Interface")), Wallpaper(tr("Interface")),
+    StatusBar(tr("Interface")), Appearance(tr("Interface")), FocusThickness("Appearance"), Language("Settings"),
     Plex("InterfaceApps"), HomeButton("Settings"), Apps("Settings"), AllApps(null), Inputs(null);
 
     val parent: Panel get() = parentName?.let { valueOf(it) } ?: None
@@ -168,16 +168,16 @@ fun SettingsPanel(
     onSystemSettings: () -> Unit,
 ) {
     val first = rememberFirstFocus()
-    GlassPanel("Einstellungen") {
+    GlassPanel(tr("Einstellungen")) {
         PanelList {
-            item { GlassRow("Apps", { onOpen(Panel.Apps) }, Modifier.focusRequester(first), leading = { AppsGridIconBox() }, chevron = true) }
-            item { GlassRow("Interface", { onOpen(Panel.Interface) }, icon = Icons.Outlined.SpaceDashboard, chevron = true) }
-            item { GlassRow("Sprache", { onOpen(Panel.Language) }, icon = Icons.Outlined.Language, value = "Deutsch") }
+            item { GlassRow(tr("Apps"), { onOpen(Panel.Apps) }, Modifier.focusRequester(first), leading = { AppsGridIconBox() }, chevron = true) }
+            item { GlassRow(tr("Interface"), { onOpen(Panel.Interface) }, icon = Icons.Outlined.SpaceDashboard, chevron = true) }
+            item { GlassRow(tr("Sprache"), { onOpen(Panel.Language) }, icon = Icons.Outlined.Language, value = I18n.name()) }
             item { GlassDivider() }
-            item { GlassRow("Systemeinstellungen", onSystemSettings, icon = Icons.Outlined.Settings) }
+            item { GlassRow(tr("Systemeinstellungen"), onSystemSettings, icon = Icons.Outlined.Settings) }
             item {
-                GlassRow("Home-Taste", { onOpen(Panel.HomeButton) }, icon = Icons.Filled.Home, chevron = true,
-                    value = if (homeButtonReady) "Eingerichtet" else "Einrichten")
+                GlassRow(tr("Home-Taste"), { onOpen(Panel.HomeButton) }, icon = Icons.Filled.Home, chevron = true,
+                    value = if (homeButtonReady) tr("Eingerichtet") else tr("Einrichten"))
             }
             item {
                 Text("Amoenus Launcher $versionName", style = MaterialTheme.typography.bodySmall, color = Glass.TextDim, modifier = Modifier.padding(start = 8.dp, top = 6.dp))
@@ -189,14 +189,12 @@ fun SettingsPanel(
 @Composable
 fun LanguagePanel() {
     val first = rememberFirstFocus()
-    // Die Oberfläche ist bisher deutsch; die Übersetzungen folgen in einem eigenen Schritt.
-    val languages = listOf("Deutsch" to "German", "English" to "English", "Polski" to "Polish", "Italiano" to "Italian", "Français" to "French", "Español" to "Spanish")
-    GlassPanel("Sprache") {
+    GlassPanel(tr("Sprache")) {
         PanelList {
-            languages.forEachIndexed { i, (name, en) ->
+            I18n.LANGUAGES.forEach { (code, name, en) ->
                 item {
-                    RadioRow(name, selected = i == 0, onClick = {}, modifier = if (i == 0) Modifier.focusRequester(first) else Modifier,
-                        subtitle = if (i == 0) en else "$en · Übersetzung folgt")
+                    RadioRow(name, selected = code == I18n.lang, onClick = { I18n.choose(code) },
+                        modifier = if (code == I18n.lang) Modifier.focusRequester(first) else Modifier, subtitle = en)
                 }
             }
         }
@@ -208,17 +206,17 @@ fun LanguagePanel() {
 @Composable
 fun InterfacePanel(state: LauncherState, onOpen: (Panel) -> Unit) {
     val first = rememberFirstFocus()
-    GlassPanel("Interface") {
+    GlassPanel(tr("Interface")) {
         PanelList {
-            item { GlassRow("Apps", { onOpen(Panel.InterfaceApps) }, Modifier.focusRequester(first), leading = { AppsGridIconBox() }, chevron = true) }
-            item { ToggleRow("Monochrome Apps", state.monochrome, icon = Icons.Outlined.Contrast) }
+            item { GlassRow(tr("Apps"), { onOpen(Panel.InterfaceApps) }, Modifier.focusRequester(first), leading = { AppsGridIconBox() }, chevron = true) }
+            item { ToggleRow(tr("Monochrome Apps"), state.monochrome, icon = Icons.Outlined.Contrast) }
             item {
-                GlassRow("Favoriten-Anzahl", { onOpen(Panel.DockCount) }, icon = Icons.Outlined.StarBorder,
-                    subtitle = "${state.dockSlots} Apps in der Favoritenleiste", chevron = true)
+                GlassRow(tr("Favoriten-Anzahl"), { onOpen(Panel.DockCount) }, icon = Icons.Outlined.StarBorder,
+                    subtitle = tr("%d Apps in der Favoritenleiste").format(state.dockSlots), chevron = true)
             }
-            item { GlassRow("Hintergrundbild", { onOpen(Panel.Wallpaper) }, icon = Icons.Outlined.Image, chevron = true) }
-            item { GlassRow("Statusleiste", { onOpen(Panel.StatusBar) }, icon = Icons.Outlined.TipsAndUpdates, chevron = true) }
-            item { GlassRow("Darstellung", { onOpen(Panel.Appearance) }, icon = Icons.Outlined.Brush, chevron = true) }
+            item { GlassRow(tr("Hintergrundbild"), { onOpen(Panel.Wallpaper) }, icon = Icons.Outlined.Image, chevron = true) }
+            item { GlassRow(tr("Statusleiste"), { onOpen(Panel.StatusBar) }, icon = Icons.Outlined.TipsAndUpdates, chevron = true) }
+            item { GlassRow(tr("Darstellung"), { onOpen(Panel.Appearance) }, icon = Icons.Outlined.Brush, chevron = true) }
         }
     }
 }
@@ -226,13 +224,13 @@ fun InterfacePanel(state: LauncherState, onOpen: (Panel) -> Unit) {
 @Composable
 fun DockCountPanel(state: LauncherState) {
     val first = rememberFirstFocus()
-    GlassPanel("Favoriten-Anzahl") {
+    GlassPanel(tr("Favoriten-Anzahl")) {
         PanelList {
             for (n in LauncherState.MIN_SLOTS..LauncherState.MAX_SLOTS) {
                 item {
-                    RadioRow("$n Apps", n == state.dockSlots, { state.chooseDockSlots(n) },
+                    RadioRow(tr("%d Apps").format(n), n == state.dockSlots, { state.chooseDockSlots(n) },
                         if (n == state.dockSlots) Modifier.focusRequester(first) else Modifier,
-                        subtitle = if (n == 5) "Standard" else null)
+                        subtitle = if (n == 5) tr("Standard") else null)
                 }
             }
         }
@@ -242,11 +240,11 @@ fun DockCountPanel(state: LauncherState) {
 @Composable
 fun InterfaceAppsPanel(state: LauncherState, onOpen: (Panel) -> Unit) {
     val first = rememberFirstFocus()
-    GlassPanel("Apps") {
+    GlassPanel(tr("Apps")) {
         PanelList {
-            item { ToggleRow("Neu bei Plex anzeigen", state.showNewOnPlex, Modifier.focusRequester(first), icon = Icons.Outlined.ViewCarousel) }
-            item { ToggleRow("Plex-Integration", state.showContinueWatching, icon = Icons.Outlined.PlayCircleOutline) }
-            item { GlassRow("Wetter", { onOpen(Panel.Weather) }, icon = Icons.Outlined.Cloud, chevron = true) }
+            item { ToggleRow(tr("Neu bei Plex anzeigen"), state.showNewOnPlex, Modifier.focusRequester(first), icon = Icons.Outlined.ViewCarousel) }
+            item { ToggleRow(tr("Plex-Integration"), state.showContinueWatching, icon = Icons.Outlined.PlayCircleOutline) }
+            item { GlassRow(tr("Wetter"), { onOpen(Panel.Weather) }, icon = Icons.Outlined.Cloud, chevron = true) }
         }
     }
 }
@@ -256,15 +254,15 @@ fun InterfaceAppsPanel(state: LauncherState, onOpen: (Panel) -> Unit) {
 @Composable
 fun WeatherPanel(state: LauncherState, weather: WeatherController, onOpen: (Panel) -> Unit) {
     val first = rememberFirstFocus()
-    GlassPanel("Wetter") {
+    GlassPanel(tr("Wetter")) {
         PanelList {
             item {
-                ToggleRow("Wetter anzeigen", state.showWeather, Modifier.focusRequester(first), icon = Icons.Outlined.Cloud,
-                    subtitle = "Erscheint auf der Startseite, wenn Neu bei Plex aus ist")
+                ToggleRow(tr("Wetter anzeigen"), state.showWeather, Modifier.focusRequester(first), icon = Icons.Outlined.Cloud,
+                    subtitle = tr("Erscheint auf der Startseite, wenn Neu bei Plex aus ist"))
             }
-            item { GlassRow("Ort", { onOpen(Panel.WeatherLocation) }, icon = Icons.Outlined.Place, value = weather.locationName ?: "Nicht festgelegt") }
-            item { GlassRow("Anbieter", { onOpen(Panel.WeatherProvider) }, icon = Icons.Outlined.Cloud, value = weather.provider.title) }
-            item { GlassRow("Einheit", weather::toggleUnits, icon = Icons.Outlined.Thermostat, value = if (weather.imperial) "°F · mph" else "°C · km/h") }
+            item { GlassRow(tr("Ort"), { onOpen(Panel.WeatherLocation) }, icon = Icons.Outlined.Place, value = weather.locationName ?: tr("Nicht festgelegt")) }
+            item { GlassRow(tr("Anbieter"), { onOpen(Panel.WeatherProvider) }, icon = Icons.Outlined.Cloud, value = tr(weather.provider.title)) }
+            item { GlassRow(tr("Einheit"), weather::toggleUnits, icon = Icons.Outlined.Thermostat, value = if (weather.imperial) "°F · mph" else "°C · km/h") }
         }
     }
 }
@@ -272,12 +270,12 @@ fun WeatherPanel(state: LauncherState, weather: WeatherController, onOpen: (Pane
 @Composable
 fun WeatherProviderPanel(weather: WeatherController) {
     val first = rememberFirstFocus()
-    GlassPanel("Anbieter") {
+    GlassPanel(tr("Anbieter")) {
         PanelList {
             WeatherProvider.entries.forEach { p ->
                 item {
-                    RadioRow(p.title, p == weather.provider, { weather.chooseProvider(p) },
-                        if (p == weather.provider) Modifier.focusRequester(first) else Modifier, subtitle = p.description)
+                    RadioRow(tr(p.title), p == weather.provider, { weather.chooseProvider(p) },
+                        if (p == weather.provider) Modifier.focusRequester(first) else Modifier, subtitle = tr(p.description))
                 }
             }
         }
@@ -294,18 +292,18 @@ fun WeatherLocationPanel(weather: WeatherController, onDone: () -> Unit) {
     var message by remember { mutableStateOf<String?>(null) }
     fun search() = scope.launch {
         if (query.isBlank()) return@launch
-        message = "Suche …"
+        message = tr("Suche …")
         val r = weather.search(query)
         results = r.getOrDefault(emptyList())
         message = when {
-            r.isFailure -> "Suche fehlgeschlagen. Bitte Verbindung prüfen."
-            results.isEmpty() -> "Keine Orte gefunden"
+            r.isFailure -> tr("Suche fehlgeschlagen. Bitte Verbindung prüfen.")
+            results.isEmpty() -> tr("Keine Orte gefunden")
             else -> null
         }
     }
-    GlassPanel("Ort") {
-        GlassTextField(query, { query = it }, "Stadt oder Postleitzahl", onSearch = { search() }, modifier = Modifier.focusRequester(first))
-        GlassRow("Suchen", { search() }, Modifier.padding(top = 10.dp), icon = Icons.Outlined.Place)
+    GlassPanel(tr("Ort")) {
+        GlassTextField(query, { query = it }, tr("Stadt oder Postleitzahl"), onSearch = { search() }, modifier = Modifier.focusRequester(first))
+        GlassRow(tr("Suchen"), { search() }, Modifier.padding(top = 10.dp), icon = Icons.Outlined.Place)
         message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Glass.TextDim, modifier = Modifier.padding(8.dp)) }
         PanelList {
             items(results, key = { "${it.lat},${it.lon}" }) { place ->
@@ -320,13 +318,13 @@ fun WeatherLocationPanel(weather: WeatherController, onDone: () -> Unit) {
 @Composable
 fun StatusBarPanel(state: LauncherState) {
     val first = rememberFirstFocus()
-    GlassPanel("Statusleiste") {
+    GlassPanel(tr("Statusleiste")) {
         PanelList {
-            item { ToggleRow("Sprachsuche anzeigen", state.showVoiceSearch, Modifier.focusRequester(first), icon = Icons.Outlined.Mic) }
-            item { ToggleRow("Eingänge anzeigen", state.showInputs, icon = Icons.Outlined.Input) }
-            item { ToggleRow("Datum", state.showDate, icon = Icons.Outlined.CalendarToday) }
-            item { ToggleRow("Uhrzeit", state.showTime, icon = Icons.Outlined.Schedule) }
-            item { ToggleRow("Netzwerkanzeige", state.showNetwork, icon = Icons.Filled.Wifi) }
+            item { ToggleRow(tr("Sprachsuche anzeigen"), state.showVoiceSearch, Modifier.focusRequester(first), icon = Icons.Outlined.Mic) }
+            item { ToggleRow(tr("Eingänge anzeigen"), state.showInputs, icon = Icons.Outlined.Input) }
+            item { ToggleRow(tr("Datum"), state.showDate, icon = Icons.Outlined.CalendarToday) }
+            item { ToggleRow(tr("Uhrzeit"), state.showTime, icon = Icons.Outlined.Schedule) }
+            item { ToggleRow(tr("Netzwerkanzeige"), state.showNetwork, icon = Icons.Filled.Wifi) }
         }
     }
 }
@@ -334,15 +332,15 @@ fun StatusBarPanel(state: LauncherState) {
 @Composable
 fun AppearancePanel(state: LauncherState, onOpen: (Panel) -> Unit) {
     val first = rememberFirstFocus()
-    val both = "Favoritenleiste & Menüs"
-    GlassPanel("Darstellung") {
+    val both = tr("Favoritenleiste & Menüs")
+    GlassPanel(tr("Darstellung")) {
         PanelList {
-            item { ToggleRow("Unschärfe", state.dockFrosted, Modifier.focusRequester(first), subtitle = both, icon = Icons.Outlined.BlurOn) }
-            item { ToggleRow("Schatten", state.dockShadow, subtitle = both, icon = Icons.Outlined.Layers) }
-            item { ToggleRow("Dunkler Hintergrund", state.dockDark, subtitle = both, icon = Icons.Outlined.DarkMode) }
-            item { ToggleRow("Fokusrahmen anzeigen", state.focusBorders, icon = Icons.Outlined.CenterFocusStrong) }
+            item { ToggleRow(tr("Unschärfe"), state.dockFrosted, Modifier.focusRequester(first), subtitle = both, icon = Icons.Outlined.BlurOn) }
+            item { ToggleRow(tr("Schatten"), state.dockShadow, subtitle = both, icon = Icons.Outlined.Layers) }
+            item { ToggleRow(tr("Dunkler Hintergrund"), state.dockDark, subtitle = both, icon = Icons.Outlined.DarkMode) }
+            item { ToggleRow(tr("Fokusrahmen anzeigen"), state.focusBorders, icon = Icons.Outlined.CenterFocusStrong) }
             item {
-                GlassRow("Stärke des Fokusrahmens", { onOpen(Panel.FocusThickness) }, icon = Icons.Outlined.CropFree, chevron = true,
+                GlassRow(tr("Stärke des Fokusrahmens"), { onOpen(Panel.FocusThickness) }, icon = Icons.Outlined.CropFree, chevron = true,
                     subtitle = focusLabel(state.focusThickness))
             }
         }
@@ -350,12 +348,12 @@ fun AppearancePanel(state: LauncherState, onOpen: (Panel) -> Unit) {
 }
 
 private fun focusLabel(i: Int) =
-    "${LauncherState.FOCUS_NAMES[i]} (${LauncherState.FOCUS_WIDTHS[i].toString().replace('.', ',')} dp)"
+    "${tr(LauncherState.FOCUS_NAMES[i])} (${LauncherState.FOCUS_WIDTHS[i].toString().replace('.', ',')} dp)"
 
 @Composable
 fun FocusThicknessPanel(state: LauncherState) {
     val first = rememberFirstFocus()
-    GlassPanel("Stärke des Fokusrahmens") {
+    GlassPanel(tr("Stärke des Fokusrahmens")) {
         PanelList {
             LauncherState.FOCUS_NAMES.indices.forEach { i ->
                 item {
@@ -378,9 +376,9 @@ fun InputsPanel(onOpenInput: (String) -> Unit) {
                 .tvInputList.map { it.id to (it.loadLabel(context)?.toString() ?: it.id) }
         }.getOrDefault(emptyList())
     }
-    GlassPanel("Eingänge") {
+    GlassPanel(tr("Eingänge")) {
         if (inputs.isEmpty()) {
-            GlassRow("Keine Eingänge gefunden", {}, Modifier.focusRequester(first), icon = Icons.Outlined.Input)
+            GlassRow(tr("Keine Eingänge gefunden"), {}, Modifier.focusRequester(first), icon = Icons.Outlined.Input)
         }
         PanelList {
             inputs.forEachIndexed { i, (id, label) ->
@@ -438,25 +436,25 @@ fun PlexPanel(plex: PlexController) {
 @Composable
 fun HomeButtonPanel(isDefault: Boolean, serviceOn: Boolean, onOpenAccessibility: () -> Unit) {
     val first = rememberFirstFocus()
-    GlassPanel("Home-Taste") {
+    GlassPanel(tr("Home-Taste")) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
             Text(
                 when {
-                    isDefault -> "✓ Eingerichtet: Amoenus ist der Standard-Launcher."
-                    serviceOn -> "✓ Eingerichtet: Die Bedienungshilfe leitet die Home-Taste zu Amoenus."
-                    else -> "Die Home-Taste öffnet noch den Original-Launcher."
+                    isDefault -> tr("✓ Eingerichtet: Amoenus ist der Standard-Launcher.")
+                    serviceOn -> tr("✓ Eingerichtet: Die Bedienungshilfe leitet die Home-Taste zu Amoenus.")
+                    else -> tr("Die Home-Taste öffnet noch den Original-Launcher.")
                 },
                 style = MaterialTheme.typography.titleMedium,
                 color = if (isDefault || serviceOn) Color(0xFF8BE0B0) else Color(0xFFFFC37A),
             )
             GlassRow(
-                "Bedienungshilfe „Amoenus Home-Taste“", onOpenAccessibility, Modifier.focusRequester(first),
-                subtitle = if (serviceOn) "Ein" else "Aus. Auswählen öffnet die Bedienungshilfen (falls vorhanden).",
+                tr("Bedienungshilfe „Amoenus Home-Taste“"), onOpenAccessibility, Modifier.focusRequester(first),
+                subtitle = if (serviceOn) tr("Ein") else tr("Aus. Auswählen öffnet die Bedienungshilfen (falls vorhanden)."),
                 trailing = { GlassSwitch(serviceOn) },
             )
             Text(
-                "Manche Boxen (z. B. Xiaomi Mi Box) haben keine Seite für Bedienungshilfen. " +
-                    "Dann einmalig vom Computer per ADB einschalten:",
+                tr("Manche Boxen (z. B. Xiaomi Mi Box) haben keine Seite für Bedienungshilfen. ") +
+                    tr("Dann einmalig vom Computer per ADB einschalten:"),
                 style = MaterialTheme.typography.bodyMedium, color = Glass.TextDim, modifier = Modifier.padding(top = 6.dp),
             )
             Text(
@@ -480,7 +478,7 @@ fun AppsPanel(
     onMenu: (AppEntry) -> Unit,
 ) {
     val first = rememberFirstFocus()
-    GlassPanel(tab.title) {
+    GlassPanel(tr(tab.title)) {
         // Reiter: Alle / Favoriten / Ausgeblendet
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -494,8 +492,8 @@ fun AppsPanel(
                 TabButton(selected = t == tab, onClick = { onTab(t) }, modifier = Modifier.weight(1f).let { if (t == tab) it.focusRequester(first) else it }) {
                     when (t) {
                         AppsTab.All -> AppsGridIcon(22.dp)
-                        AppsTab.Favorites -> Icon(Icons.Filled.Star, contentDescription = t.title)
-                        AppsTab.Hidden -> Icon(Icons.Filled.VisibilityOff, contentDescription = t.title)
+                        AppsTab.Favorites -> Icon(Icons.Filled.Star, contentDescription = tr(t.title))
+                        AppsTab.Hidden -> Icon(Icons.Filled.VisibilityOff, contentDescription = tr(t.title))
                     }
                 }
             }
@@ -509,9 +507,9 @@ fun AppsPanel(
         if (apps.isEmpty()) {
             Text(
                 when (tab) {
-                    AppsTab.Favorites -> "Noch keine Favoriten. Halte OK auf einer App gedrückt, um sie anzuheften."
-                    AppsTab.Hidden -> "Keine ausgeblendeten Apps."
-                    AppsTab.All -> "Apps werden geladen …"
+                    AppsTab.Favorites -> tr("Noch keine Favoriten. Halte OK auf einer App gedrückt, um sie anzuheften.")
+                    AppsTab.Hidden -> tr("Keine ausgeblendeten Apps.")
+                    AppsTab.All -> tr("Apps werden geladen …")
                 },
                 style = MaterialTheme.typography.bodyLarge, color = Glass.TextDim, modifier = Modifier.padding(8.dp),
             )

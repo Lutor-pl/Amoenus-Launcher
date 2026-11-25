@@ -59,8 +59,9 @@ private enum class PickerTab(val title: String) { All("Alle"), Standard("Standar
 
 /** Ein Eintrag im Raster: eingebauter Verlauf oder eigenes Bild. */
 private sealed class PickItem(val key: String, val name: String) {
-    class BuiltIn(val index: Int) : PickItem("b$index", Backgrounds[index].name)
-    class Own(val file: File) : PickItem("f" + file.path, file.nameWithoutExtension)
+    abstract val shown: String
+    class BuiltIn(val index: Int) : PickItem("b$index", Backgrounds[index].name) { override val shown get() = tr(name) }
+    class Own(val file: File) : PickItem("f" + file.path, file.nameWithoutExtension) { override val shown get() = name }
 }
 
 /** „Bild auswählen“: großes Glasfenster mit Reitern und Bildraster wie im Plex Launcher. */
@@ -100,16 +101,16 @@ fun WallpaperPicker(state: LauncherState, wallpapers: Wallpapers, onBack: () -> 
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Image, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
-                Text("Bild auswählen", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 18.dp))
+                Text(tr("Bild auswählen"), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 18.dp))
                 Spacer(Modifier.weight(1f))
-                if (tab != PickerTab.Browse) Text("${items.size} Einträge", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                if (tab != PickerTab.Browse) Text(tr("%d Einträge").format(items.size), style = MaterialTheme.typography.titleMedium, color = Color.White)
             }
             GlassDivider(Modifier.padding(vertical = 8.dp))
 
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(bottom = 14.dp)) {
                 PickerTab.entries.forEach { t ->
                     Chip(
-                        t.title, selected = t == tab, folder = t == PickerTab.Browse,
+                        tr(t.title), selected = t == tab, folder = t == PickerTab.Browse,
                         modifier = if (t == PickerTab.All) Modifier.focusRequester(first) else Modifier,
                     ) {
                         if (t == PickerTab.Browse) requestStorage { tab = t; browseDir = null } else tab = t
@@ -126,8 +127,8 @@ fun WallpaperPicker(state: LauncherState, wallpapers: Wallpapers, onBack: () -> 
                     })
                 } else if (items.isEmpty()) {
                     Column(Modifier.padding(12.dp)) {
-                        Text("Noch keine eigenen Bilder", style = MaterialTheme.typography.titleLarge, color = Color.White)
-                        Text("Über „Durchsuchen“ Bilder vom Fernseher oder USB-Stick importieren – sie erscheinen dann hier.",
+                        Text(tr("Noch keine eigenen Bilder"), style = MaterialTheme.typography.titleLarge, color = Color.White)
+                        Text(tr("Über „Durchsuchen“ Bilder vom Fernseher oder USB-Stick importieren – sie erscheinen dann hier."),
                             style = MaterialTheme.typography.bodyLarge, color = Glass.TextDim, modifier = Modifier.padding(top = 6.dp))
                     }
                 } else {
@@ -159,9 +160,9 @@ fun WallpaperPicker(state: LauncherState, wallpapers: Wallpapers, onBack: () -> 
 
             Text(
                 when (tab) {
-                    PickerTab.Browse -> "OK: Ordner öffnen / Bild importieren  •  Zurück: Ordner zurück"
-                    PickerTab.Own -> "OK: als Hintergrund festlegen  •  OK lange drücken: löschen  •  Zurück: abbrechen"
-                    else -> "Steuerkreuz: navigieren  •  OK: als Hintergrund festlegen  •  Zurück: abbrechen"
+                    PickerTab.Browse -> tr("OK: Ordner öffnen / Bild importieren  •  Zurück: Ordner zurück")
+                    PickerTab.Own -> tr("OK: als Hintergrund festlegen  •  OK lange drücken: löschen  •  Zurück: abbrechen")
+                    else -> tr("Steuerkreuz: navigieren  •  OK: als Hintergrund festlegen  •  Zurück: abbrechen")
                 },
                 style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.85f),
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
@@ -220,13 +221,13 @@ private fun PickTile(item: PickItem, wallpapers: Wallpapers, current: Boolean, o
                 }
                 if (current) {
                     Text(
-                        "Aktuell", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Color.White,
+                        tr("Aktuell"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Color.White,
                         modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 3.dp),
                     )
                 }
             }
             Text(
-                item.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Color.White,
+                item.shown, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Color.White,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 12.dp, vertical = 7.dp),
             )
@@ -238,12 +239,12 @@ private fun PickTile(item: PickItem, wallpapers: Wallpapers, current: Boolean, o
 @Composable
 private fun Browser(wallpapers: Wallpapers, dir: File?, onOpenDir: (File) -> Unit, onPick: (File) -> Unit) {
     val entries: List<Triple<String, File, Boolean>> = remember(dir) {
-        if (dir == null) wallpapers.storageRoots().map { Triple(it.first, it.second, true) }
+        if (dir == null) wallpapers.storageRoots().map { Triple(if (it.first.startsWith("TV")) tr(it.first) else it.first, it.second, true) }
         else wallpapers.list(dir).map { Triple(it.name, it, it.isDirectory) }
     }
     val first = rememberFirstFocus()
     if (entries.isEmpty()) {
-        GlassRow(if (dir == null) "Kein Speicher gefunden" else "Keine Bilder oder Ordner hier", {}, Modifier.focusRequester(first))
+        GlassRow(if (dir == null) tr("Kein Speicher gefunden") else tr("Keine Bilder oder Ordner hier"), {}, Modifier.focusRequester(first))
         return
     }
     androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -258,7 +259,7 @@ private fun Browser(wallpapers: Wallpapers, dir: File?, onOpenDir: (File) -> Uni
                         isDir -> Icons.Outlined.FolderOpen
                         else -> Icons.Outlined.Image
                     },
-                    subtitle = if (isDir) null else "OK: in „Eigene“ importieren und als Hintergrund festlegen",
+                    subtitle = if (isDir) null else tr("OK: in „Eigene“ importieren und als Hintergrund festlegen"),
                 )
             }
         }

@@ -61,6 +61,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         repo = AppRepository(this)
         state = LauncherState(LauncherPrefs(this))
+        I18n.init(this)
         plex = PlexController(this)
         weather = WeatherController(this)
         wallpapers = Wallpapers(this)
@@ -145,7 +146,7 @@ class MainActivity : ComponentActivity() {
                             onMenu = { menuApp = it },
                             onOpenAllApps = { panel = Panel.AllApps },
                             onOpenSettings = { panel = Panel.Settings },
-                            onOpenPlexSetup = { panel = Panel.Plex },
+                            onOpenPlexSetup = {}, // Einstellungen nur über das Zahnrad
                             onOpenPlexItem = ::openInPlex,
                             onRefreshPlex = { scope.launch { plex.refresh() } },
                             onVoiceSearch = ::voiceSearch,
@@ -271,7 +272,7 @@ class MainActivity : ComponentActivity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode != REQUEST_STORAGE) return
         if (grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) afterStoragePermission?.invoke()
-        else Toast.makeText(this, "Zugriff auf Medien erforderlich", Toast.LENGTH_SHORT).show()
+        else Toast.makeText(this, tr("Zugriff auf Medien erforderlich"), Toast.LENGTH_SHORT).show()
         afterStoragePermission = null
     }
 
@@ -296,7 +297,7 @@ class MainActivity : ComponentActivity() {
         val launch = packageManager.getLeanbackLaunchIntentForPackage(PLEX_PACKAGE)
             ?: packageManager.getLaunchIntentForPackage(PLEX_PACKAGE)
         if (launch != null) safeStart(launch)
-        else Toast.makeText(this, "Plex-App ist nicht installiert", Toast.LENGTH_SHORT).show()
+        else Toast.makeText(this, tr("Plex-App ist nicht installiert"), Toast.LENGTH_SHORT).show()
     }
 
     private fun openAppInfo(pkg: String) = safeStart(
@@ -316,10 +317,10 @@ class MainActivity : ComponentActivity() {
         startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         true
     } catch (_: ActivityNotFoundException) {
-        if (toast) Toast.makeText(this, "Kann nicht geöffnet werden", Toast.LENGTH_SHORT).show()
+        if (toast) Toast.makeText(this, tr("Kann nicht geöffnet werden"), Toast.LENGTH_SHORT).show()
         false
     } catch (_: SecurityException) {
-        if (toast) Toast.makeText(this, "Kann nicht geöffnet werden", Toast.LENGTH_SHORT).show()
+        if (toast) Toast.makeText(this, tr("Kann nicht geöffnet werden"), Toast.LENGTH_SHORT).show()
         false
     }
 

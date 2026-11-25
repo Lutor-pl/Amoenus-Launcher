@@ -51,10 +51,10 @@ fun AllAppsScreen(state: LauncherState, onLaunch: (AppEntry) -> Unit, onMenu: (A
                     ),
                     modifier = Modifier.size(48.dp),
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück", modifier = Modifier.align(Alignment.Center).size(30.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Zurück"), modifier = Modifier.align(Alignment.Center).size(30.dp))
                 }
-                Text("Alle Apps", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 40.dp))
-                Text("${apps.size} Einträge", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.85f), modifier = Modifier.padding(start = 16.dp, top = 6.dp))
+                Text(tr("Alle Apps"), fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 40.dp))
+                Text(tr("%d Einträge").format(apps.size), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.85f), modifier = Modifier.padding(start = 16.dp, top = 6.dp))
             }
             LazyVerticalGrid(
                 columns = GridCells.Fixed(6),

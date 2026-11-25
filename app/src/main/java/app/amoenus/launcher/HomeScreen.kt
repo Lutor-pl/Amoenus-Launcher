@@ -161,13 +161,13 @@ fun HomeScreen(
                     Spacer(Modifier.weight(1f))
                     plex.lastUpdated?.let {
                         Text(
-                            "Zuletzt aktualisiert: " + android.text.format.DateFormat.getTimeFormat(LocalContext.current).format(Date(it)),
+                            tr("Zuletzt aktualisiert: ") + android.text.format.DateFormat.getTimeFormat(LocalContext.current).format(Date(it)),
                             style = MaterialTheme.typography.bodyMedium,
                             color = Glass.TextDim,
                             modifier = Modifier.padding(end = 16.dp),
                         )
                     }
-                    PillButton("Aktualisieren", onRefreshPlex)
+                    PillButton(tr("Aktualisieren"), onRefreshPlex)
                 }
                 Spacer(Modifier.height(14.dp))
             }
@@ -209,12 +209,12 @@ private fun TopBar(
     onOpenInputs: () -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        RoundIconButton(Icons.Outlined.Settings, "Einstellungen", onOpenSettings)
-        if (state.showVoiceSearch.on) RoundIconButton(Icons.Outlined.Mic, "Sprachsuche", onVoiceSearch, Modifier.padding(start = 8.dp))
-        if (state.showInputs.on) RoundIconButton(Icons.Outlined.Input, "Eingänge", onOpenInputs, Modifier.padding(start = 8.dp))
+        RoundIconButton(Icons.Outlined.Settings, tr("Einstellungen"), onOpenSettings)
+        if (state.showVoiceSearch.on) RoundIconButton(Icons.Outlined.Mic, tr("Sprachsuche"), onVoiceSearch, Modifier.padding(start = 8.dp))
+        if (state.showInputs.on) RoundIconButton(Icons.Outlined.Input, tr("Eingänge"), onOpenInputs, Modifier.padding(start = 8.dp))
         if (!homeButtonReady) {
             Text(
-                "Home-Taste einrichten",
+                tr("Home-Taste einrichten"),
                 style = MaterialTheme.typography.titleSmall,
                 color = Color(0xFFFFC37A),
                 modifier = Modifier.padding(start = 12.dp),
@@ -270,7 +270,7 @@ private fun Clock(showDate: Boolean, showTime: Boolean) {
     if (!showDate && !showTime) return
     val context = LocalContext.current
     val timeFormat = remember { android.text.format.DateFormat.getTimeFormat(context) }
-    val dayFormat = remember { SimpleDateFormat("EEEE d", Locale.getDefault()) }
+    val dayFormat = remember(I18n.lang) { SimpleDateFormat("EEEE d", I18n.locale) }
     val now by produceState(Date()) {
         while (true) {
             value = Date()
@@ -319,7 +319,7 @@ private fun HeroInfo(item: PlexItem, onOpen: () -> Unit, onStep: (Int) -> Unit, 
             ) {
                 Box(Modifier.size(7.dp).background(Color.White, CircleShape))
                 Text(
-                    (if (item.continueWatching) "WEITERSCHAUEN · " else "NEU BEI PLEX · ") + item.kind.uppercase(),
+                    (if (item.continueWatching) tr("WEITERSCHAUEN · ") else tr("NEU BEI PLEX · ")) + tr(item.kind).uppercase(I18n.locale),
                     fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp,
                     color = Color.White.copy(alpha = 0.9f), modifier = Modifier.padding(start = 8.dp),
                 )
@@ -345,7 +345,7 @@ private fun HeroInfo(item: PlexItem, onOpen: () -> Unit, onStep: (Int) -> Unit, 
             }
             if (focused) {
                 Text(
-                    "OK: in Plex öffnen   ◀ ▶ blättern",
+                    tr("OK: in Plex öffnen   ◀ ▶ blättern"),
                     style = MaterialTheme.typography.labelLarge, color = Glass.Accent,
                     modifier = Modifier.padding(top = 10.dp),
                 )
@@ -370,7 +370,7 @@ private fun MetaRow(item: PlexItem) {
             )
         }
         val remaining = item.remainingMs
-        if (remaining != null) Text("noch " + formatDuration(remaining), style = meta, color = Glass.Accent)
+        if (remaining != null) Text(tr("noch ") + formatDuration(remaining), style = meta, color = Glass.Accent)
         else item.durationMs?.let { Text(formatDuration(it), style = meta, color = Color.White) }
         item.rating?.let {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -385,7 +385,7 @@ private fun MetaRow(item: PlexItem) {
 private fun formatDuration(ms: Long): String {
     val h = ms / 3_600_000
     val m = (ms / 60_000) % 60
-    return if (h > 0) "$h Std. $m Min." else "$m Min."
+    return if (h > 0) tr("%d Std. %d Min.").format(h, m) else tr("%d Min.").format(m)
 }
 
 @Composable
@@ -420,13 +420,13 @@ private fun WeatherTiles(weather: WeatherController) {
     Column(Modifier.padding(horizontal = 16.dp)) {
         weather.locationName?.let { Text(it, fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(bottom = 14.dp)) }
         when {
-            report == null && weather.loading -> Text("Wetter wird geladen …", style = MaterialTheme.typography.titleMedium, color = Glass.TextDim)
-            report == null -> Text("Wetter nicht verfügbar", style = MaterialTheme.typography.titleMedium, color = Glass.TextDim)
+            report == null && weather.loading -> Text(tr("Wetter wird geladen …"), style = MaterialTheme.typography.titleMedium, color = Glass.TextDim)
+            report == null -> Text(tr("Wetter nicht verfügbar"), style = MaterialTheme.typography.titleMedium, color = Glass.TextDim)
             else -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                     report.days.forEach { d -> WeatherTile(d, weather.imperial) }
                 }
-                Text("Daten: ${report.source}", style = MaterialTheme.typography.bodySmall, color = Glass.TextDim, modifier = Modifier.padding(top = 10.dp))
+                Text(tr("Daten: %s").format(report.source), style = MaterialTheme.typography.bodySmall, color = Glass.TextDim, modifier = Modifier.padding(top = 10.dp))
             }
         }
     }
@@ -437,15 +437,15 @@ private fun WeatherTile(d: WeatherDay, imperial: Boolean) {
     val unit = if (imperial) "°F" else "°"
     fun t(v: Double?) = v?.let { "%.0f".format(Locale.getDefault(), it) + unit } ?: "–"
     Column(Modifier.width(250.dp).glass(RoundedCornerShape(24.dp), alpha = 0.6f).padding(18.dp)) {
-        Text(d.label, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, color = Color.White.copy(alpha = 0.85f))
+        Text(tr(d.label), fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, color = Color.White.copy(alpha = 0.85f))
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
             Icon(weatherIcon(d.code), contentDescription = null, tint = Color.White, modifier = Modifier.size(44.dp))
             Text(if (d.now != null) t(d.now) else t(d.max), fontSize = 40.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 12.dp))
         }
-        Text(WeatherController.describe(d.code), style = MaterialTheme.typography.titleMedium, color = Color.White, modifier = Modifier.padding(top = 4.dp))
+        Text(tr(WeatherController.describe(d.code)), style = MaterialTheme.typography.titleMedium, color = Color.White, modifier = Modifier.padding(top = 4.dp))
         Text("${t(d.max)} / ${t(d.min)}", style = MaterialTheme.typography.bodyLarge, color = Glass.TextDim)
-        d.rainChance?.let { Text("Regen $it %", style = MaterialTheme.typography.bodyLarge, color = Glass.TextDim) }
-        d.wind?.let { Text("Wind %.0f %s".format(Locale.getDefault(), it, if (imperial) "mph" else "km/h"), style = MaterialTheme.typography.bodyLarge, color = Glass.TextDim) }
+        d.rainChance?.let { Text(tr("Regen %d %%").format(it), style = MaterialTheme.typography.bodyLarge, color = Glass.TextDim) }
+        d.wind?.let { Text(tr("Wind %.0f %s").format(Locale.getDefault(), it, if (imperial) "mph" else "km/h"), style = MaterialTheme.typography.bodyLarge, color = Glass.TextDim) }
     }
 }
 
@@ -504,7 +504,7 @@ private fun Dock(
     }
     if (reorderPkg != null) {
         Text(
-            "◀ ▶  verschieben      OK  fertig",
+            tr("◀ ▶  verschieben      OK  fertig"),
             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White,
             modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -547,7 +547,7 @@ private fun Dock(
                     )
                 } else {
                     DockTile(onClick = onOpenAllApps, onLongClick = onOpenAllApps, modifier = tile) {
-                        Icon(Icons.Filled.Add, contentDescription = "App hinzufügen", tint = Color.White.copy(alpha = 0.6f))
+                        Icon(Icons.Filled.Add, contentDescription = tr("App hinzufügen"), tint = Color.White.copy(alpha = 0.6f))
                     }
                 }
             }
@@ -555,7 +555,7 @@ private fun Dock(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     AppsGridIcon(if (tileWidth < 100.dp) 20.dp else 24.dp)
                     // Bei sehr schmalen Kacheln nur das Symbol
-                    if (tileWidth >= 100.dp) Text("Alle Apps", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(top = 6.dp))
+                    if (tileWidth >= 100.dp) Text(tr("Alle Apps"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(top = 6.dp))
                 }
             }
         }

@@ -103,25 +103,25 @@ fun AppMenu(
                 )
                 GlassDivider(Modifier.padding(vertical = 6.dp))
 
-                MenuItem(Icons.AutoMirrored.Filled.OpenInNew, "Öffnen", Modifier.focusRequester(first)) { onDismiss(); onOpen() }
-                if (isFavorite) MenuItem(Icons.Filled.OpenWith, "Neu anordnen") { onDismiss(); onReorder() }
+                MenuItem(Icons.AutoMirrored.Filled.OpenInNew, tr("Öffnen"), Modifier.focusRequester(first)) { onDismiss(); onOpen() }
+                if (isFavorite) MenuItem(Icons.Filled.OpenWith, tr("Neu anordnen")) { onDismiss(); onReorder() }
                 MenuItem(
                     if (isFavorite) Icons.Filled.Star else Icons.Filled.StarBorder,
                     when {
-                        isFavorite -> "Aus Favoriten entfernen"
-                        full -> "Leiste voll (${state.dockSlots} Plätze)"
-                        else -> "Zu Favoriten hinzufügen"
+                        isFavorite -> tr("Aus Favoriten entfernen")
+                        full -> tr("Leiste voll (%d Plätze)").format(state.dockSlots)
+                        else -> tr("Zu Favoriten hinzufügen")
                     },
                     enabled = !full,
                 ) { state.toggleFavorite(app.packageName); onDismiss() }
                 MenuItem(
                     if (isHidden) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
-                    if (isHidden) "Einblenden" else "Ausblenden",
+                    if (isHidden) tr("Einblenden") else tr("Ausblenden"),
                 ) { state.setHidden(app.packageName, !isHidden); onDismiss() }
 
                 GlassDivider(Modifier.padding(vertical = 6.dp))
-                MenuItem(Icons.Outlined.Info, "App-Info") { onDismiss(); onAppInfo() }
-                MenuItem(Icons.Outlined.Delete, "Deinstallieren") { onDismiss(); onUninstall() }
+                MenuItem(Icons.Outlined.Info, tr("App-Info")) { onDismiss(); onAppInfo() }
+                MenuItem(Icons.Outlined.Delete, tr("Deinstallieren")) { onDismiss(); onUninstall() }
             }
         }
     }
