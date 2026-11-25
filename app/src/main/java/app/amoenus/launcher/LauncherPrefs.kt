@@ -21,6 +21,10 @@ class LauncherPrefs(context: Context) {
         get() = sp.getInt(KEY_BACKGROUND, 0)
         set(value) = sp.edit().putInt(KEY_BACKGROUND, value).apply()
 
+    var dockSlots: Int
+        get() = sp.getInt("dock_slots", 5)
+        set(value) = sp.edit().putInt("dock_slots", value).apply()
+
     var showHero: Boolean
         get() = sp.getBoolean("show_hero", true)
         set(value) = sp.edit().putBoolean("show_hero", value).apply()

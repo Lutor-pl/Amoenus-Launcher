@@ -50,7 +50,7 @@ fun AppMenu(
                 MenuButton(
                     when {
                         isFavorite -> "Aus Favoritenleiste entfernen"
-                        full -> "Favoritenleiste voll (max. ${LauncherState.MAX_FAVORITES})"
+                        full -> "Leiste voll (${state.dockSlots} Plätze, mehr unter Interface)"
                         else -> "In Favoritenleiste legen"
                     },
                     Modifier.focusRequester(first),

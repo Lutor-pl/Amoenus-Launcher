@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -69,7 +70,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val DockTileWidth = 120.dp
 private val TileShape = RoundedCornerShape(14.dp)
 
 /**
@@ -383,14 +383,18 @@ private fun Dock(
     onOpenAllApps: () -> Unit,
 ) {
     val favorites = state.favoriteApps()
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    val slots = state.dockSlots
+    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        // Kachelbreite so wählen, dass Plätze + „Alle Apps“ immer in eine Reihe passen (max. 150 dp)
+        val gap = if (slots >= 7) 12.dp else 16.dp
+        val tiles = slots + 1
+        val tileWidth = ((maxWidth - 36.dp - gap * (tiles - 1)) / tiles).coerceAtMost(150.dp)
         Row(
-            // 6 × 120 dp + 5 × 16 dp + Rand passt in die 864 dp breite Fläche eines 1080p-Fernsehers
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(gap),
             modifier = Modifier.glass(RoundedCornerShape(28.dp), alpha = 0.55f).padding(horizontal = 18.dp, vertical = 16.dp),
         ) {
-            for (slot in 0 until LauncherState.MAX_FAVORITES) {
-                val tile = Modifier.width(DockTileWidth).let { if (slot == 0) it.focusRequester(firstFocus) else it }
+            for (slot in 0 until slots) {
+                val tile = Modifier.width(tileWidth).let { if (slot == 0) it.focusRequester(firstFocus) else it }
                 val app = favorites.getOrNull(slot)
                 if (app != null) {
                     AppCard(app = app, onClick = { onLaunch(app) }, onMenu = { onMenu(app) }, modifier = tile)
@@ -400,10 +404,11 @@ private fun Dock(
                     }
                 }
             }
-            DockTile(onClick = onOpenAllApps, modifier = Modifier.width(DockTileWidth)) {
+            DockTile(onClick = onOpenAllApps, modifier = Modifier.width(tileWidth)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    AppsGridIcon()
-                    Text("Alle Apps", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(top = 6.dp))
+                    AppsGridIcon(if (tileWidth < 100.dp) 20.dp else 24.dp)
+                    // Bei sehr schmalen Kacheln nur das Symbol
+                    if (tileWidth >= 100.dp) Text("Alle Apps", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(top = 6.dp))
                 }
             }
         }

@@ -13,6 +13,9 @@ class LauncherState(private val prefs: LauncherPrefs) {
     var background by mutableIntStateOf(prefs.background); private set
     var showHero by mutableStateOf(prefs.showHero); private set
 
+    /** Wie viele App-Plätze die Leiste hat (ohne die Kachel „Alle Apps“). */
+    var dockSlots by mutableIntStateOf(prefs.dockSlots.coerceIn(MIN_SLOTS, MAX_SLOTS)); private set
+
     /** Wird erhöht, wenn Apps neu eingelesen werden sollen (Installation, Deinstallation, Rückkehr). */
     var refreshTick by mutableIntStateOf(0); private set
 
@@ -28,7 +31,7 @@ class LauncherState(private val prefs: LauncherPrefs) {
         prefs.defaultsApplied = true
         val youtube = DEFAULT_FAVORITES.firstOrNull { pkg -> list.any { it.packageName == pkg } } ?: return
         if (youtube !in favorites) {
-            favorites = (listOf(youtube) + favorites).take(MAX_FAVORITES)
+            favorites = (listOf(youtube) + favorites).take(MAX_SLOTS)
             prefs.favorites = favorites
         }
     }
@@ -36,11 +39,11 @@ class LauncherState(private val prefs: LauncherPrefs) {
 
     fun favoriteApps(): List<AppEntry> {
         val byPkg = apps.associateBy { it.packageName }
-        return favorites.mapNotNull { byPkg[it] }.take(MAX_FAVORITES)
+        return favorites.mapNotNull { byPkg[it] }.take(dockSlots)
     }
 
     /** Leiste voll? Nicht mehr installierte Favoriten zählen nicht mit. */
-    fun favoritesFull(): Boolean = favoriteApps().size >= MAX_FAVORITES
+    fun favoritesFull(): Boolean = favoriteApps().size >= dockSlots
 
     fun visibleApps(): List<AppEntry> = apps.filter { it.packageName !in hidden }
     fun hiddenApps(): List<AppEntry> = apps.filter { it.packageName in hidden }
@@ -78,6 +81,12 @@ class LauncherState(private val prefs: LauncherPrefs) {
         prefs.showClock = showClock
     }
 
+    /** 3 → 4 → … → 8 → 3. Favoriten über der Grenze bleiben gespeichert und kommen beim Vergrößern zurück. */
+    fun nextDockSlots() {
+        dockSlots = if (dockSlots >= MAX_SLOTS) MIN_SLOTS else dockSlots + 1
+        prefs.dockSlots = dockSlots
+    }
+
     fun toggleHero() {
         showHero = !showHero
         prefs.showHero = showHero
@@ -89,8 +98,9 @@ class LauncherState(private val prefs: LauncherPrefs) {
     }
 
     companion object {
-        /** 5 Favoriten + 1 Kachel „Alle Apps“ = 6 Kacheln in der Leiste. */
-        const val MAX_FAVORITES = 5
+        /** Einstellbare Zahl der App-Plätze in der Leiste; dazu kommt immer „Alle Apps“. */
+        const val MIN_SLOTS = 3
+        const val MAX_SLOTS = 8
 
         /** YouTube für Android TV, sonst die Handy-Version (z. B. auf manchen Sticks). */
         val DEFAULT_FAVORITES = listOf("com.google.android.youtube.tv", "com.google.android.youtube")

@@ -142,6 +142,11 @@ fun InterfacePanel(state: LauncherState) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
             GlassRow("Plex-Vorschau anzeigen", state::toggleHero, Modifier.focusRequester(first), subtitle = "Großes Bild mit neuen Filmen und Serien",
                 trailing = { Switch(checked = state.showHero, onCheckedChange = null) })
+            GlassRow(
+                "Plätze in der Leiste", state::nextDockSlots,
+                subtitle = "Wie viele Apps neben „Alle Apps“ (3 bis 8)",
+                value = "${state.dockSlots} Apps",
+            )
             GlassRow("Uhr anzeigen", state::toggleClock, trailing = { Switch(checked = state.showClock, onCheckedChange = null) })
             GlassRow("Hintergrund", state::nextBackground, subtitle = "Wenn kein Plex-Bild angezeigt wird", value = Backgrounds[state.background].name)
         }
