@@ -1,4 +1,4 @@
-package app.tvlauncher
+package app.amoenus.launcher
 
 import androidx.compose.foundation.background
 import androidx.compose.ui.Modifier

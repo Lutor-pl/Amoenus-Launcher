@@ -1,4 +1,4 @@
-package app.tvlauncher
+package app.amoenus.launcher
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

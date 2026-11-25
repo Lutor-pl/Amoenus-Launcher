@@ -1,4 +1,4 @@
-package app.tvlauncher
+package app.amoenus.launcher
 
 import android.app.ActivityManager
 import android.content.ActivityNotFoundException

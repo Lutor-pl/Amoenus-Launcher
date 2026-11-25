@@ -1,4 +1,4 @@
-package app.tvlauncher
+package app.amoenus.launcher
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image

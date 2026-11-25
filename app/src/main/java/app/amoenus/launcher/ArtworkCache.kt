@@ -1,4 +1,4 @@
-package app.tvlauncher
+package app.amoenus.launcher
 
 import android.graphics.Bitmap
 import android.util.LruCache

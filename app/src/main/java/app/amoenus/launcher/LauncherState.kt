@@ -1,4 +1,4 @@
-package app.tvlauncher
+package app.amoenus.launcher
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
