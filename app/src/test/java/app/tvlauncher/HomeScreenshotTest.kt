@@ -50,6 +50,18 @@ class HomeScreenshotTest {
     }
 
     @Test
+    fun youtubeIsAddedFirstOnlyOnce() {
+        val s = newState()
+        s.toggleFavorite("demo.app3")
+        val yt = AppEntry("com.google.android.youtube.tv", "Main", "YouTube", isTvApp = true)
+        s.onAppsLoaded(sampleApps + yt)
+        assertEquals(listOf("YouTube", "Podcasts"), s.favoriteApps().map { it.label })
+        s.toggleFavorite(yt.packageName)  // Nutzer entfernt YouTube ...
+        s.onAppsLoaded(sampleApps + yt)   // ... und es kommt nicht zurück
+        assertEquals(listOf("Podcasts"), s.favoriteApps().map { it.label })
+    }
+
+    @Test
     fun dockHoldsAtMostFiveFavorites() {
         val s = newState()
         (0 until 5).forEach { assertEquals(true, s.toggleFavorite("demo.app$it")) }

@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
                     LocalArtworkSource provides source,
                 ) {
                     LaunchedEffect(state.refreshTick) {
-                        state.apps = withContext(Dispatchers.IO) { repo.loadApps() }
+                        state.onAppsLoaded(withContext(Dispatchers.IO) { repo.loadApps() })
                     }
 
                     var screen by remember { mutableStateOf(Screen.Home) }

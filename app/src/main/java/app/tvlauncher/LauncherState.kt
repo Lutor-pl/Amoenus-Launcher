@@ -19,6 +19,18 @@ class LauncherState(private val prefs: LauncherPrefs) {
     var homePressed by mutableIntStateOf(0); private set
 
     fun requestRefresh() { refreshTick++ }
+
+    /** Neue App-Liste übernehmen. Beim allerersten Laden wird YouTube vorne in die Leiste gelegt. */
+    fun onAppsLoaded(list: List<AppEntry>) {
+        apps = list
+        if (prefs.defaultsApplied || list.isEmpty()) return
+        prefs.defaultsApplied = true
+        val youtube = DEFAULT_FAVORITES.firstOrNull { pkg -> list.any { it.packageName == pkg } } ?: return
+        if (youtube !in favorites) {
+            favorites = (listOf(youtube) + favorites).take(MAX_FAVORITES)
+            prefs.favorites = favorites
+        }
+    }
     fun onHomePressed() { homePressed++ }
 
     fun favoriteApps(): List<AppEntry> {
@@ -73,5 +85,8 @@ class LauncherState(private val prefs: LauncherPrefs) {
     companion object {
         /** 5 Favoriten + 1 Kachel „Alle Apps“ = 6 Kacheln in der Leiste. */
         const val MAX_FAVORITES = 5
+
+        /** YouTube für Android TV, sonst die Handy-Version (z. B. auf manchen Sticks). */
+        val DEFAULT_FAVORITES = listOf("com.google.android.youtube.tv", "com.google.android.youtube")
     }
 }

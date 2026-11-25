@@ -21,7 +21,14 @@ class LauncherPrefs(context: Context) {
         get() = sp.getInt(KEY_BACKGROUND, 0)
         set(value) = sp.edit().putInt(KEY_BACKGROUND, value).apply()
 
+    /** Wurden die Standard-Favoriten (YouTube) schon einmal eingetragen? */
+    var defaultsApplied: Boolean
+        get() = sp.getBoolean(KEY_DEFAULTS, false)
+        set(value) = sp.edit().putBoolean(KEY_DEFAULTS, value).apply()
+
     private companion object {
+        const val KEY_DEFAULTS = "defaults_applied"
+
         const val KEY_FAVORITES = "favorites"
         const val KEY_HIDDEN = "hidden"
         const val KEY_CLOCK = "show_clock"
