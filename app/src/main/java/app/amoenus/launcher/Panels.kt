@@ -174,11 +174,7 @@ fun SettingsPanel(
             item { GlassRow(tr("Interface"), { onOpen(Panel.Interface) }, icon = Icons.Outlined.SpaceDashboard, chevron = true) }
             item { GlassRow(tr("Sprache"), { onOpen(Panel.Language) }, icon = Icons.Outlined.Language, value = I18n.name()) }
             item { GlassDivider() }
-            item { GlassRow(tr("Systemeinstellungen"), onSystemSettings, icon = Icons.Outlined.Settings) }
-            item {
-                GlassRow(tr("Home-Taste"), { onOpen(Panel.HomeButton) }, icon = Icons.Filled.Home, chevron = true,
-                    value = if (homeButtonReady) tr("Eingerichtet") else tr("Einrichten"))
-            }
+            item { GlassRow(tr("TV-Einstellungen"), onSystemSettings, icon = Icons.Outlined.Settings) }
             item {
                 Text("Amoenus Launcher $versionName", style = MaterialTheme.typography.bodySmall, color = Glass.TextDim, modifier = Modifier.padding(start = 8.dp, top = 6.dp))
             }

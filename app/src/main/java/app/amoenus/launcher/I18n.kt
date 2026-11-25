@@ -53,6 +53,7 @@ object I18n {
         "Apps" to t("Apps", "Aplikacje", "App", "Applications", "Aplicaciones"),
         "Interface" to t("Interface", "Interfejs", "Interfaccia", "Interface", "Interfaz"),
         "Sprache" to t("Language", "Język", "Lingua", "Langue", "Idioma"),
+        "TV-Einstellungen" to t("TV settings", "Ustawienia TV", "Impostazioni TV", "Paramètres TV", "Ajustes de TV"),
         "Systemeinstellungen" to t("System settings", "Ustawienia systemu", "Impostazioni di sistema", "Paramètres système", "Ajustes del sistema"),
         "Home-Taste" to t("Home button", "Przycisk Home", "Tasto Home", "Bouton Accueil", "Botón de inicio"),
         "Eingerichtet" to t("Set up", "Skonfigurowano", "Configurato", "Configuré", "Configurado"),
