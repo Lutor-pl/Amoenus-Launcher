@@ -109,7 +109,8 @@ import java.util.Date
 import java.util.Locale
 
 private val TileShape = RoundedCornerShape(14.dp)
-private val PlexShadow = Shadow(Color(0x73000000), Offset(0f, 1f), 10f)
+// kräftigerer Schatten, da die graue Fläche hinter der Schrift entfällt
+private val PlexShadow = Shadow(Color(0xBF000000), Offset(0f, 2f), 10f)
 private fun plexStyle(size: Float, weight: FontWeight = FontWeight.Normal, color: Color = Color.White, line: Float = 0f) =
     TextStyle(fontSize = size.sp, fontWeight = weight, color = color, shadow = PlexShadow, lineHeight = if (line > 0) (size * line).sp else androidx.compose.ui.unit.TextUnit.Unspecified)
 
@@ -296,39 +297,25 @@ private fun Clock(showDate: Boolean, showTime: Boolean) {
 /** Größe der Wetteranzeige (15 % kleiner als zuvor); die Quellenangabe bleibt gut lesbar bei 7 sp. */
 private const val WX = 0.85f
 
-/** Eine Anzeige für heute und morgen, ganz oben mittig; der Hintergrund läuft weich ins Bild aus. */
+/** Eine Anzeige für heute und morgen, ganz oben mittig; ohne grauen Hintergrund, Schrift mit Schatten. */
 @Composable
 private fun WeatherTop(weather: WeatherController, modifier: Modifier = Modifier) {
     val report = weather.report
     if (report == null) {
         Text(
             if (weather.loading || !weather.failed) tr("Wetter wird geladen …") else tr("Wetter nicht verfügbar"),
-            fontSize = 11.sp * WX, color = Color.White.copy(alpha = 0.75f), modifier = modifier.padding(top = 14.dp * WX),
+            fontSize = 11.sp * WX, color = Color.White.copy(alpha = 0.75f), style = TextStyle(shadow = PlexShadow), modifier = modifier.padding(top = 14.dp * WX),
         )
         return
     }
     Row(
         horizontalArrangement = Arrangement.spacedBy(31.dp * WX),
         modifier = modifier
-            .drawBehind {
-                // elliptischer Verlauf: oben mittig 60 % Graphit, nach außen ganz weich auf 0
-                val r = size.width / 2f
-                scale(scaleX = 1f, scaleY = size.height / r, pivot = Offset(size.width / 2f, 0f)) {
-                    drawCircle(
-                        Brush.radialGradient(
-                            0f to Glass.Graphite.copy(alpha = 0.6f), 0.45f to Glass.Graphite.copy(alpha = 0.6f),
-                            0.70f to Glass.Graphite.copy(alpha = 0.35f), 0.88f to Glass.Graphite.copy(alpha = 0.12f), 1f to Color.Transparent,
-                            center = Offset(size.width / 2f, 0f), radius = r,
-                        ),
-                        radius = r, center = Offset(size.width / 2f, 0f),
-                    )
-                }
-            }
             .padding(start = 55.dp * WX, end = 55.dp * WX, top = 5.dp * WX, bottom = 24.dp * WX),
     ) {
         report.days.forEach { d -> WeatherDayView(d, weather.imperial) }
     }
-    Text(tr("Daten: %s").format(tr(report.source)), fontSize = 7.sp, color = Color.White.copy(alpha = 0.55f),
+    Text(tr("Daten: %s").format(tr(report.source)), fontSize = 7.sp, color = Color.White.copy(alpha = 0.65f), style = TextStyle(shadow = PlexShadow),
         modifier = modifier.padding(top = 86.dp * WX))
 }
 
@@ -337,12 +324,12 @@ private fun WeatherDayView(d: WeatherDay, imperial: Boolean) {
     val unit = if (imperial) "°F" else "°"
     fun t(v: Double?) = v?.let { "%.0f".format(Locale.getDefault(), it) + unit } ?: "–"
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(tr(d.label), fontSize = 10.sp * WX, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp * WX, color = Color.White.copy(alpha = 0.75f))
+        Text(tr(d.label), fontSize = 10.sp * WX, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp * WX, color = Color.White.copy(alpha = 0.8f), style = TextStyle(shadow = PlexShadow))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(weatherIcon(d.condition), contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp * WX))
-            Text(if (d.now != null) t(d.now) else t(d.max), fontSize = 27.sp * WX, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 6.dp * WX))
+            Text(if (d.now != null) t(d.now) else t(d.max), fontSize = 27.sp * WX, fontWeight = FontWeight.Bold, color = Color.White, style = TextStyle(shadow = PlexShadow), modifier = Modifier.padding(start = 6.dp * WX))
         }
-        Text("${tr(d.condition.title)} · ${t(d.max)} / ${t(d.min)}", fontSize = 11.sp * WX, color = Color.White.copy(alpha = 0.78f))
+        Text("${tr(d.condition.title)} · ${t(d.max)} / ${t(d.min)}", fontSize = 11.sp * WX, color = Color.White.copy(alpha = 0.85f), style = TextStyle(shadow = PlexShadow))
     }
 }
 
@@ -476,12 +463,10 @@ private fun NewOnPlexBanner(
             }
             .focusable(),
     ) {
-        // Milchige Fläche + Bild + Glanz, zu allen Rändern weich ausgeblendet
-        // Blase „Neu bei Plex“ (Fläche + Bild) mit 75 % Deckkraft; Text bleibt voll sichtbar
+        // Blase „Neu bei Plex“: nur noch das Filmbild (ohne graue Fläche und Glanz), 75 % Deckkraft,
+        // zu allen Rändern weich ins Hintergrundbild ausgeblendet; die Schrift hat einen Schatten
         Box(Modifier.fillMaxSize().alpha(0.75f).feather(smoother = true)) {
-            Box(Modifier.fillMaxSize().background(Color(0xFF96A6B6).copy(alpha = (if (focused) 0.72f else 0.65f) * 0.7f)))
             Box(Modifier.fillMaxHeight().fillMaxWidth(0.6f).align(Alignment.CenterEnd).fadeLeft()) { PlexBackdrop(plex, item) }
-            Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0x2EFFFFFF), Color.Transparent), center = Offset(200f, 0f), radius = 1400f)))
         }
         Column(Modifier.fillMaxSize().padding(start = 100.dp, end = 100.dp, top = 44.dp, bottom = 12.dp)) {
             // Titeltext oben; unten links Punkte, Hinweis und „Aktualisieren“
