@@ -118,6 +118,7 @@ object I18n {
         "Erscheint auf der Startseite, wenn Neu bei Plex aus ist" to t("Appears on the home screen when New on Plex is off", "Pojawia się na ekranie głównym, gdy Nowe w Plex jest wyłączone", "Appare nella schermata iniziale quando Novità su Plex è disattivato", "Apparaît sur l'écran d'accueil lorsque Nouveau sur Plex est désactivé", "Aparece en la pantalla de inicio cuando Novedades en Plex está desactivado"),
         "Ort" to t("Location", "Miejsce", "Località", "Lieu", "Ubicación"),
         "Nicht festgelegt" to t("Not set", "Nie ustawiono", "Non impostata", "Non défini", "Sin definir"),
+        "Ortssuche: © OpenStreetMap-Mitwirkende" to t("Place search: © OpenStreetMap contributors", "Wyszukiwanie miejsc: © współtwórcy OpenStreetMap", "Ricerca luoghi: © contributori di OpenStreetMap", "Recherche de lieux : © contributeurs OpenStreetMap", "Búsqueda de lugares: © colaboradores de OpenStreetMap"),
         "Anbieter" to t("Provider", "Dostawca", "Fornitore", "Fournisseur", "Proveedor"),
         "Einheit" to t("Units", "Jednostki", "Unità", "Unités", "Unidades"),
         "Automatisch" to t("Automatic", "Automatycznie", "Automatico", "Automatique", "Automático"),

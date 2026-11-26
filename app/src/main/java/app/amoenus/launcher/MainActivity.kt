@@ -181,7 +181,6 @@ class MainActivity : ComponentActivity() {
                                 onCancel = { plexToggle = null; panel = Panel.InterfaceApps },
                             )
                             Panel.Weather -> WeatherPanel(state, weather) { panel = it }
-                            Panel.WeatherProvider -> WeatherProviderPanel(weather)
                             Panel.WeatherLocation -> WeatherLocationPanel(weather) { panel = Panel.Weather }
                             Panel.DockCount -> DockCountPanel(state)
                             Panel.Wallpaper -> WallpaperPicker(state, wallpapers, onBack = goBack, requestStorage = ::withStoragePermission)

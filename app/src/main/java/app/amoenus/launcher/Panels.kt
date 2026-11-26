@@ -86,7 +86,7 @@ import java.util.Locale
 /** Alle Fenster; `parentName` ist das Fenster, zu dem Zurück führt (null = Startseite). */
 enum class Panel(val parentName: String?) {
     None(null), Settings(null), Interface("Settings"), InterfaceApps("Interface"), Weather("InterfaceApps"),
-    WeatherLocation("Weather"), WeatherProvider("Weather"), DockCount("Interface"), Wallpaper("Interface"),
+    WeatherLocation("Weather"), DockCount("Interface"), Wallpaper("Interface"),
     StatusBar("Interface"), Appearance("Interface"), Language("Settings"),
     AppsDesign("Interface"), PlexConnect("InterfaceApps"), TokenHelp("PlexConnect"),
     HomeButton("Settings"), Apps("Settings"), AllApps(null), Inputs(null);
@@ -410,23 +410,7 @@ fun WeatherPanel(state: LauncherState, weather: WeatherController, onOpen: (Pane
                 ToggleRow(tr("Wetter anzeigen"), state.showWeather, Modifier.focusRequester(first), icon = Icons.Outlined.Cloud)
             }
             item { GlassRow(tr("Ort"), { onOpen(Panel.WeatherLocation) }, icon = Icons.Outlined.Place, value = weather.locationName ?: tr("Nicht festgelegt"), chevron = true) }
-            item { GlassRow(tr("Anbieter"), { onOpen(Panel.WeatherProvider) }, icon = Icons.Outlined.Cloud, value = tr(weather.provider.title), chevron = true) }
             item { GlassRow(tr("Einheit"), weather::toggleUnits, icon = Icons.Outlined.Thermostat, value = if (weather.imperial) "°F · mph" else "°C · km/h") }
-        }
-    }
-}
-
-@Composable
-fun WeatherProviderPanel(weather: WeatherController) {
-    val first = rememberFirstFocus()
-    GlassPanel(tr("Anbieter")) {
-        PanelList {
-            WeatherProvider.entries.forEach { p ->
-                item {
-                    RadioRow(tr(p.title), p == weather.provider, { weather.chooseProvider(p) },
-                        if (p == weather.provider) Modifier.focusRequester(first) else Modifier, subtitle = tr(p.description))
-                }
-            }
         }
     }
 }
@@ -459,6 +443,8 @@ fun WeatherLocationPanel(weather: WeatherController, onDone: () -> Unit) {
                 GlassRow(place.name, { weather.choosePlace(place); onDone() }, subtitle = place.region)
             }
         }
+        // Quellenangabe der Ortssuche (OpenStreetMap, ODbL)
+        Text(tr("Ortssuche: © OpenStreetMap-Mitwirkende"), fontSize = 8.sp, color = Glass.TextDim, modifier = Modifier.padding(top = 6.dp, start = 4.dp))
     }
 }
 
