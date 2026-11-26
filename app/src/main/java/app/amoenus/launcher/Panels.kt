@@ -156,35 +156,22 @@ fun Modifier.blockEnter(blocked: Boolean): Modifier = focusProperties {
 fun GlassPanel(title: String, content: @Composable () -> Unit) {
     val back = LocalPanelBack.current
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f)), contentAlignment = Alignment.TopStart) {
-        // Fenster ohne Rahmen: nur die Fläche, die zu allen Seiten weich in den Hintergrund verläuft.
-        // Der Rand ist um PanelFade größer, damit der Verlauf vor den Kacheln endet (Inhalt bleibt an derselben Stelle).
-        Box(
+        // Fenster ohne Rahmen: die Fläche läuft sehr weich in den Hintergrund aus (wie „Neu bei Plex“).
+        // Sie wird über den Fensterplatz hinaus gezeichnet; Inhalt bleibt an derselben Stelle.
+        Column(
             Modifier
-                .padding(start = PanelOuterStart, top = PanelOuterTop)
-                .width(PanelInnerStart + Glass.PanelWidth - 24.dp + 12.dp + PanelFade),
+                .padding(start = 26.dp, top = 50.dp, bottom = 20.dp)
+                .width(Glass.PanelWidth)
+                .softWindow()
+                .padding(horizontal = 12.dp, vertical = 14.dp)
+                .panelKeys(back),
         ) {
-            // Fläche nur so groß wie der Inhalt (Titel + Kacheln), nicht bis zum unteren Bildrand
-            Box(Modifier.matchParentSize().softWindow(PanelFade))
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = PanelInnerStart, end = 12.dp + PanelFade, top = 64.dp - PanelOuterTop, bottom = 14.dp + PanelFade)
-                    .panelKeys(back),
-            ) {
-                Text(title, fontSize = Glass.TitleSize, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 4.dp))
-                GlassDivider(Modifier.padding(top = 4.dp, bottom = 4.dp))
-                content()
-            }
+            Text(title, fontSize = Glass.TitleSize, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 4.dp))
+            GlassDivider(Modifier.padding(top = 4.dp, bottom = 4.dp))
+            content()
         }
     }
 }
-
-/** Breite des weichen Übergangs am Fensterrand. */
-private val PanelFade = 36.dp
-// Inhalt bleibt an derselben Stelle (links 38 dp, oben 64 dp); der Rand wächst nach außen, soweit Platz ist
-private val PanelOuterStart = (26.dp - PanelFade).coerceAtLeast(0.dp)
-private val PanelOuterTop = (50.dp - PanelFade).coerceAtLeast(0.dp)
-private val PanelInnerStart = 38.dp - PanelOuterStart
 
 @Composable
 fun rememberFirstFocus(): FocusRequester {

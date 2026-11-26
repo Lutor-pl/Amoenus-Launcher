@@ -112,25 +112,32 @@ fun Modifier.windowFill(opaque: Float = WindowOpacity): Modifier = composed {
 }
 
 /**
- * Fensterfläche ohne Rahmen, die zu allen Seiten weich ([fade]) in den Hintergrund ausläuft.
+ * Fensterfläche ohne Rahmen, die sehr weich in das Hintergrundbild ausläuft – wie die Blase „Neu bei Plex“.
+ * Die Fläche wird um [outset] über den eigentlichen Platz hinaus gezeichnet (auch über den Bildrand),
+ * der Verlauf ist [fade] breit; so liegt der Inhalt auf voller Fläche, der Rand wird trotzdem ganz weich.
  * Nur der Hintergrund wird ausgeblendet, der Inhalt bleibt voll sichtbar.
  */
-fun Modifier.softWindow(fade: Dp = 36.dp, corner: Dp = 28.dp, opaque: Float = WindowOpacity): Modifier = composed {
+fun Modifier.softWindow(fade: Dp = 96.dp, outset: Dp = 72.dp, corner: Dp = 28.dp, opaque: Float = WindowOpacity): Modifier = composed {
     val look = LocalLook.current
     val base = Glass.Graphite.copy(alpha = opaque)
     drawBehind {
-        val bounds = Rect(Offset.Zero, size)
+        val o = outset.toPx()
+        val w = size.width + o * 2
+        val h = size.height + o * 2
+        val bounds = Rect(-o, -o, size.width + o, size.height + o)
         drawIntoCanvas { c ->
             c.saveLayer(bounds, Paint())
             // Füllung nach „Darstellung“
-            drawRect(base)
-            if (look.darkBackground) drawRect(Color.Black.copy(alpha = 0.30f))
-            if (look.frosted) drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.03f))))
-            // Maske: ineinanderliegende abgerundete Flächen, von außen (fast unsichtbar) nach innen (voll) –
-            // so läuft das Fenster rundherum weich aus, auch in den Ecken (abgerundet statt eckig)
+            drawRect(base, topLeft = Offset(-o, -o), size = Size(w, h))
+            if (look.darkBackground) drawRect(Color.Black.copy(alpha = 0.30f), topLeft = Offset(-o, -o), size = Size(w, h))
+            if (look.frosted) drawRect(
+                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.03f)), startY = -o, endY = size.height + o),
+                topLeft = Offset(-o, -o), size = Size(w, h),
+            )
+            // Maske: ineinanderliegende abgerundete Flächen von außen (unsichtbar) nach innen (voll)
             c.saveLayer(bounds, Paint().apply { blendMode = BlendMode.DstIn })
-            val f = fade.toPx().coerceAtMost(minOf(size.width, size.height) / 2f)
-            val steps = 28
+            val f = fade.toPx().coerceAtMost(minOf(w, h) / 2f)
+            val steps = 40
             for (k in 1..steps) {
                 val t = k / steps.toFloat()
                 val a = t * t * t * (t * (t * 6 - 15) + 10) // smootherstep
@@ -138,8 +145,8 @@ fun Modifier.softWindow(fade: Dp = 36.dp, corner: Dp = 28.dp, opaque: Float = Wi
                 val r = corner.toPx() + (f - inset)
                 drawRoundRect(
                     color = Color.Black.copy(alpha = a),
-                    topLeft = Offset(inset, inset),
-                    size = Size(size.width - inset * 2, size.height - inset * 2),
+                    topLeft = Offset(-o + inset, -o + inset),
+                    size = Size(w - inset * 2, h - inset * 2),
                     cornerRadius = CornerRadius(r, r),
                     blendMode = BlendMode.Src,
                 )
