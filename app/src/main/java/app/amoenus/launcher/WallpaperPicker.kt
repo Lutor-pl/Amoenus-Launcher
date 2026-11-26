@@ -1,5 +1,7 @@
 package app.amoenus.launcher
 
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.filled.Check
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.BorderStroke
@@ -138,12 +140,12 @@ fun WallpaperPicker(state: LauncherState, wallpapers: Wallpapers, onBack: () -> 
                     // key: bei jedem Ordnerwechsel neu, damit die Auswahl im Fenster bleibt
                     val pickScope = rememberCoroutineScope()
                     key(browseDir) {
-                        Browser(wallpapers, browseDir, upTo = chipFocus.getValue(PickerTab.Browse), currentName = state.customWallpaper?.let { File(it).name }, onOpenDir = { browseDir = it }, onPick = { f ->
-                            // Kopieren im Hintergrund (große Fotos vom USB-Stick), dann als Hintergrund festlegen
+                        Browser(wallpapers, browseDir, upTo = chipFocus.getValue(PickerTab.Browse), onOpenDir = { browseDir = it }, onImport = { files ->
+                            // Kopieren im Hintergrund (große Fotos vom USB-Stick); danach Reiter „Eigene“ zeigen
                             pickScope.launch {
-                                val copy = runCatching { withContext(Dispatchers.IO) { wallpapers.import(f) } }.getOrNull() ?: return@launch
+                                withContext(Dispatchers.IO) { files.forEach { f -> runCatching { wallpapers.import(f) } } }
                                 ownVersion++
-                                state.chooseCustomWallpaper(copy.path)
+                                tab = PickerTab.Own; focusChip = PickerTab.Own; focusTick++
                             }
                         })
                     }
@@ -195,7 +197,7 @@ fun WallpaperPicker(state: LauncherState, wallpapers: Wallpapers, onBack: () -> 
 
             Text(
                 when (tab) {
-                    PickerTab.Browse -> tr("OK: Ordner öffnen / Bild importieren  •  Zurück: Ordner zurück")
+                    PickerTab.Browse -> tr("OK: Ordner öffnen / Foto auswählen  •  Zurück: Ordner zurück")
                     PickerTab.Own -> tr("OK: als Hintergrund festlegen  •  OK lange drücken: löschen  •  Zurück: abbrechen")
                     else -> tr("Steuerkreuz: navigieren  •  OK: als Hintergrund festlegen  •  Zurück: abbrechen")
                 },
@@ -232,7 +234,7 @@ private fun Chip(text: String, selected: Boolean, folder: Boolean, modifier: Mod
 }
 
 @Composable
-private fun PickTile(item: PickItem, wallpapers: Wallpapers, current: Boolean, onClick: () -> Unit, onLongClick: (() -> Unit)?, modifier: Modifier = Modifier) {
+private fun PickTile(item: PickItem, wallpapers: Wallpapers, current: Boolean, onClick: () -> Unit, onLongClick: (() -> Unit)?, modifier: Modifier = Modifier, checked: Boolean = false) {
     val shape = RoundedCornerShape(16.dp)
     Card(
         onClick = onClick,
@@ -241,7 +243,7 @@ private fun PickTile(item: PickItem, wallpapers: Wallpapers, current: Boolean, o
         colors = CardDefaults.colors(containerColor = Color(0xFF1B2430)),
         scale = CardDefaults.scale(focusedScale = 1.06f),
         border = CardDefaults.border(
-            border = if (current) Border(BorderStroke(3.dp, Color.White), shape = shape) else Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.15f)), shape = shape),
+            border = if (current || checked) Border(BorderStroke(3.dp, if (checked) Glass.Accent else Color.White), shape = shape) else Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.15f)), shape = shape),
             focusedBorder = Border(BorderStroke(3.dp, Glass.Accent), shape = shape),
         ),
     ) {
@@ -253,6 +255,13 @@ private fun PickTile(item: PickItem, wallpapers: Wallpapers, current: Boolean, o
                         val bmp by produceState<android.graphics.Bitmap?>(null, item.file) { value = withContext(Dispatchers.IO) { wallpapers.thumbnail(item.file) } }
                         bmp?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
                     }
+                }
+                if (checked) {
+                    // Haken: für den Import ausgewählt
+                    Box(
+                        Modifier.align(Alignment.TopStart).padding(8.dp).size(26.dp).background(Glass.Accent, androidx.compose.foundation.shape.CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(Icons.Filled.Check, contentDescription = null, tint = Color(0xFF0E1A22), modifier = Modifier.size(18.dp)) }
                 }
                 if (current) {
                     Text(
@@ -272,7 +281,7 @@ private fun PickTile(item: PickItem, wallpapers: Wallpapers, current: Boolean, o
 
 /** Speicher durchsuchen: Ordner öffnen, Bild importieren. */
 @Composable
-private fun Browser(wallpapers: Wallpapers, dir: File?, upTo: FocusRequester, currentName: String?, onOpenDir: (File) -> Unit, onPick: (File) -> Unit) {
+private fun Browser(wallpapers: Wallpapers, dir: File?, upTo: FocusRequester, onOpenDir: (File) -> Unit, onImport: (List<File>) -> Unit) {
     val entries: List<Triple<String, File, Boolean>> = remember(dir) {
         if (dir == null) wallpapers.storageRoots().map { Triple(if (it.first.startsWith("TV")) tr(it.first) else it.first, it.second, true) }
         else wallpapers.list(dir).map { Triple(it.name, it, it.isDirectory) }
@@ -284,6 +293,8 @@ private fun Browser(wallpapers: Wallpapers, dir: File?, upTo: FocusRequester, cu
     }
     val folders = entries.filter { it.third }
     val images = entries.filter { !it.third }
+    // Mehrfachauswahl: OK markiert/entmarkiert ein Foto, „Importieren“ kopiert alle markierten nach „Eigene“
+    var selected by remember(dir) { mutableStateOf(setOf<String>()) }
     // Ordner als Zeilen (volle Breite), Bilder als Vorschau-Kacheln wie bei den Standard-Hintergründen
     LazyVerticalGrid(
         columns = GridCells.Fixed(5),
@@ -298,10 +309,30 @@ private fun Browser(wallpapers: Wallpapers, dir: File?, upTo: FocusRequester, cu
             if (e.type == KeyEventType.KeyDown) runCatching { upTo.requestFocus() }
             true
         }
+        if (images.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                val n = selected.size
+                GlassButton(
+                    if (n == 0) tr("Importieren") else tr("Importieren (%d)").format(n),
+                    { if (n > 0) { onImport(images.map { it.second }.filter { it.path in selected }); selected = emptySet() } },
+                    Modifier.focusRequester(first).onPreviewKeyEvent { e ->
+                        if (e.key != Key.DirectionUp) return@onPreviewKeyEvent false
+                        if (e.type == KeyEventType.KeyDown) runCatching { upTo.requestFocus() }
+                        true
+                    },
+                    primary = n > 0, icon = Icons.Outlined.Download,
+                )
+                GlassButton(
+                    if (n == images.size) tr("Auswahl aufheben") else tr("Alle auswählen"),
+                    { selected = if (n == images.size) emptySet() else images.map { it.second.path }.toSet() },
+                )
+                Text(tr("OK auf ein Foto: auswählen · dann „Importieren“ → kommt nach „Eigene“"), style = MaterialTheme.typography.bodySmall, color = Glass.TextDim)
+            }
+        }
         folders.forEachIndexed { i, (name, file, _) ->
             item(key = "d" + file.path, span = { GridItemSpan(maxLineSpan) }) {
                 GlassRow(
-                    name, { onOpenDir(file) }, if (i == 0) upFirst else Modifier,
+                    name, { onOpenDir(file) }, if (i == 0 && images.isEmpty()) upFirst else Modifier,
                     icon = if (dir == null && name.startsWith("USB")) Icons.Outlined.Usb else Icons.Outlined.FolderOpen,
                     chevron = true,
                 )
@@ -310,9 +341,9 @@ private fun Browser(wallpapers: Wallpapers, dir: File?, upTo: FocusRequester, cu
         images.forEachIndexed { i, (_, file, _) ->
             item(key = "f" + file.path) {
                 PickTile(
-                    PickItem.Own(file), wallpapers, current = file.name == currentName, // „Aktuell“, wenn als Hintergrund übernommen
-                    onClick = { onPick(file) }, onLongClick = null,
-                    modifier = if (folders.isEmpty() && i == 0) upFirst else Modifier,
+                    PickItem.Own(file), wallpapers, current = false,
+                    onClick = { selected = if (file.path in selected) selected - file.path else selected + file.path }, onLongClick = null,
+                    checked = file.path in selected,
                 )
             }
         }
