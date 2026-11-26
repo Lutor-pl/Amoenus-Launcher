@@ -12,8 +12,8 @@ android {
         applicationId = "app.amoenus.launcher"
         minSdk = 21
         targetSdk = 35
-        versionCode = 35
-        versionName = "0.13.5"
+        versionCode = 36
+        versionName = "0.13.6"
     }
 
     buildTypes {
