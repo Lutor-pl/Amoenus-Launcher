@@ -103,9 +103,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 
 private val TileShape = RoundedCornerShape(14.dp)
-/** Gedämpftes Weiß für Titel und Kennzeichnung in den Blasen (nicht grell). */
-private val PlexSoftWhite = Color(0xFFE3E5E8)
-private val PlexKickerGrey = Color(0xFFC6CAD0)
+/** Gedämpftes Weiß (einen Tick dunkler) für Titel, Wetter, Uhr, Symbole und Hinweise – nicht grell. */
+private val PlexSoftWhite = Color(0xFFD9DCE0)
+private val PlexKickerGrey = Color(0xFFC0C4CA)
 
 // kräftigerer Schatten, da die graue Fläche hinter der Schrift entfällt
 private val PlexShadow = Shadow(Color(0xBF000000), Offset(0f, 2f), 10f)
@@ -247,7 +247,7 @@ private fun StatusButton(icon: ImageVector, label: String, onClick: () -> Unit, 
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(CircleShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (look.waterdropMenus) Color.White.copy(alpha = 0.10f) else Color.Transparent, contentColor = Color.White,
+            containerColor = if (look.waterdropMenus) Color.White.copy(alpha = 0.10f) else Color.Transparent, contentColor = PlexSoftWhite,
             focusedContainerColor = Color.White.copy(alpha = 0.25f), focusedContentColor = Color.White,
         ),
         border = ClickableSurfaceDefaults.border(
@@ -287,7 +287,7 @@ private fun Clock(showDate: Boolean, showTime: Boolean) {
         while (true) { value = Date(); delay(1000L - System.currentTimeMillis() % 1000L + 5L) }
     }
     val text = listOfNotNull(if (showDate) dayFormat.format(now) else null, if (showTime) timeFormat.format(now) else null).joinToString("   ")
-    Text(text, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = 0.72f), letterSpacing = 0.3.sp)
+    Text(text, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = PlexSoftWhite.copy(alpha = 0.85f), letterSpacing = 0.3.sp, style = TextStyle(shadow = PlexShadow))
 }
 
 // ---------------------------------------------------------------- Wetter
@@ -302,7 +302,7 @@ private fun WeatherTop(weather: WeatherController, modifier: Modifier = Modifier
     if (report == null) {
         Text(
             if (weather.loading || !weather.failed) tr("Wetter wird geladen …") else tr("Wetter nicht verfügbar"),
-            fontSize = 11.sp * WX, color = Color.White.copy(alpha = 0.75f), style = TextStyle(shadow = PlexShadow), modifier = modifier.padding(top = 14.dp * WX),
+            fontSize = 11.sp * WX, color = PlexSoftWhite.copy(alpha = 0.75f), style = TextStyle(shadow = PlexShadow), modifier = modifier.padding(top = 14.dp * WX),
         )
         return
     }
@@ -313,7 +313,7 @@ private fun WeatherTop(weather: WeatherController, modifier: Modifier = Modifier
     ) {
         report.days.forEach { d -> WeatherDayView(d, weather.imperial) }
     }
-    Text(tr("Daten: %s").format(tr(report.source)), fontSize = 7.sp, color = Color.White.copy(alpha = 0.65f), style = TextStyle(shadow = PlexShadow),
+    Text(tr("Daten: %s").format(tr(report.source)), fontSize = 7.sp, color = PlexSoftWhite.copy(alpha = 0.65f), style = TextStyle(shadow = PlexShadow),
         modifier = modifier.padding(top = 86.dp * WX))
 }
 
@@ -322,12 +322,12 @@ private fun WeatherDayView(d: WeatherDay, imperial: Boolean) {
     val unit = if (imperial) "°F" else "°"
     fun t(v: Double?) = v?.let { "%.0f".format(Locale.getDefault(), it) + unit } ?: "–"
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(tr(d.label), fontSize = 10.sp * WX, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp * WX, color = Color.White.copy(alpha = 0.8f), style = TextStyle(shadow = PlexShadow))
+        Text(tr(d.label), fontSize = 10.sp * WX, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp * WX, color = PlexSoftWhite.copy(alpha = 0.8f), style = TextStyle(shadow = PlexShadow))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(weatherIcon(d.condition), contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp * WX))
-            Text(if (d.now != null) t(d.now) else t(d.max), fontSize = 27.sp * WX, fontWeight = FontWeight.Bold, color = Color.White, style = TextStyle(shadow = PlexShadow), modifier = Modifier.padding(start = 6.dp * WX))
+            Icon(weatherIcon(d.condition), contentDescription = null, tint = PlexSoftWhite, modifier = Modifier.size(24.dp * WX))
+            Text(if (d.now != null) t(d.now) else t(d.max), fontSize = 27.sp * WX, fontWeight = FontWeight.Bold, color = PlexSoftWhite, style = TextStyle(shadow = PlexShadow), modifier = Modifier.padding(start = 6.dp * WX))
         }
-        Text("${tr(d.condition.title)} · ${t(d.max)} / ${t(d.min)}", fontSize = 11.sp * WX, color = Color.White.copy(alpha = 0.85f), style = TextStyle(shadow = PlexShadow))
+        Text("${tr(d.condition.title)} · ${t(d.max)} / ${t(d.min)}", fontSize = 11.sp * WX, color = PlexSoftWhite.copy(alpha = 0.85f), style = TextStyle(shadow = PlexShadow))
     }
 }
 
@@ -392,7 +392,7 @@ private fun PlexRefreshRow(plex: PlexEngine, onRefresh: () -> Unit, modifier: Mo
         GlassButton(if (plex.loading) tr("Aktualisiere …") else tr("Aktualisieren"), { if (!plex.loading) onRefresh() }, icon = Icons.Filled.Refresh, styled = true)
         plex.lastUpdated?.let {
             Text(tr("Zuletzt aktualisiert: ") + android.text.format.DateFormat.getTimeFormat(context).format(Date(it)),
-                style = plexStyle(10f, color = Color.White.copy(alpha = 0.8f)), modifier = Modifier.padding(start = 12.dp))
+                style = plexStyle(10f, color = PlexSoftWhite.copy(alpha = 0.9f)), modifier = Modifier.padding(start = 12.dp))
         }
     }
 }
@@ -488,7 +488,7 @@ private fun NewOnPlexBanner(
                 }
             }
             // Platz bleibt immer reserviert, damit nichts springt; sichtbar nur, wenn die Blase ausgewählt ist
-            Text(tr("OK: In Plex öffnen   ◀ ▶ blättern"), style = plexStyle(11f, color = Color(0xD9FFFFFF)),
+            Text(tr("OK: In Plex öffnen   ◀ ▶ blättern"), style = plexStyle(11f, color = PlexSoftWhite.copy(alpha = 0.9f)),
                 modifier = Modifier.padding(top = 8.dp, bottom = 12.dp).alpha(if (focused) 1f else 0f))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 PlexRefreshRow(
