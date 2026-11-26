@@ -66,6 +66,7 @@ class WeatherController(context: Context) {
     var failed by mutableStateOf(false); private set
 
     val hasLocation get() = !lat.isNaN() && !lon.isNaN()
+    private val validLocation get() = validCoords(lat, lon)
 
     /** Ändert sich etwas davon, wird sofort neu geladen (wie im Plex Launcher). */
     val settingsKey get() = listOf(lat, lon, provider, imperial, I18n.lang).joinToString("|")
@@ -82,6 +83,13 @@ class WeatherController(context: Context) {
 
     suspend fun refresh() {
         if (!hasLocation || loading) return
+        // Kaputt gespeicherter Ort (z. B. vertauschte Koordinaten aus der Postleitzahl-Suche): über den Namen neu ermitteln
+        if (!validLocation) {
+            val name = locationName ?: return
+            android.util.Log.w(TAG, "Ungültige Koordinaten $lat/$lon für $name, ermittle neu")
+            search(name).getOrNull()?.firstOrNull { it.countryCode == null || countryCode == null || it.countryCode.equals(countryCode, true) }
+                ?.let { choosePlace(it.copy(name = name)) } ?: run { failed = true; return }
+        }
         loading = true
         android.util.Log.i(TAG, "Wetter wird abgerufen ($provider, $lat/$lon, $countryCode)")
         try {
@@ -243,19 +251,36 @@ class WeatherController(context: Context) {
             runCatching {
                 val json = JSONObject(get("https://api.zippopotam.us/$country/${code.replace(" ", "")}", timeout = 8_000))
                 val places = json.optJSONArray("places") ?: return@runCatching
+                val cc = json.optString("country abbreviation").takeIf { it.isNotBlank() }
                 for (i in 0 until places.length()) {
                     val p = places.getJSONObject(i)
+                    val name = p.optString("place name")
+                    var la = p.optString("latitude").toDoubleOrNull() ?: Double.NaN
+                    var lo = p.optString("longitude").toDoubleOrNull() ?: Double.NaN
+                    // Zippopotam liefert manchmal kaputte Werte (z. B. Wiesbaden 65185: latitude „06414“):
+                    // dann die Koordinaten über den Ortsnamen bei Open-Meteo holen
+                    if (!validCoords(la, lo)) {
+                        geocodeName(name, cc)?.let { la = it.first; lo = it.second } ?: continue
+                    }
                     out += WeatherPlace(
-                        name = p.optString("place name"),
+                        name = name,
                         region = "${json.optString("post code")} · ${p.optString("state")}",
-                        lat = p.optString("latitude").toDouble(), lon = p.optString("longitude").toDouble(),
-                        countryCode = json.optString("country abbreviation").takeIf { it.isNotBlank() },
+                        lat = la, lon = lo, countryCode = cc,
                     )
                 }
             }
         }
         return out
     }
+
+    /** Koordinaten eines Ortsnamens (Open-Meteo), bevorzugt im angegebenen Land. */
+    private fun geocodeName(name: String, cc: String?): Pair<Double, Double>? = runCatching {
+        val o = JSONObject(get("https://geocoding-api.open-meteo.com/v1/search?count=10&format=json&language=${I18n.lang}&name=" + URLEncoder.encode(name, "UTF-8")))
+        val arr = o.optJSONArray("results") ?: return@runCatching null
+        val all = List(arr.length()) { arr.getJSONObject(it) }
+        val best = all.firstOrNull { cc != null && it.optString("country_code").equals(cc, true) } ?: all.firstOrNull() ?: return@runCatching null
+        best.getDouble("latitude") to best.getDouble("longitude")
+    }.getOrNull()
 
     private fun get(url: String, timeout: Int = 12_000): String {
         val c = URL(url).openConnection() as HttpURLConnection
@@ -272,6 +297,8 @@ class WeatherController(context: Context) {
     companion object {
         private const val TAG = "AmoenusWeather"
         const val REFRESH_MS = 30 * 60_000L
+
+        fun validCoords(la: Double, lo: Double) = !la.isNaN() && !lo.isNaN() && la in -90.0..90.0 && lo in -180.0..180.0
 
         fun fromWmo(code: Int): WeatherCondition = when {
             code == 0 || code == 1 -> WeatherCondition.Clear
