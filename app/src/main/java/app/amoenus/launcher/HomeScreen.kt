@@ -391,17 +391,17 @@ fun formatMinutes(min: Int): String {
     return if (h > 0) tr("%d Std. %d Min.").format(h, m) else tr("%d Min.").format(m)
 }
 
-/** „Zuletzt aktualisiert: 08:02“ + „⟳ Aktualisieren“ (manueller Abgleich mit dem Plex-Server). */
+/** „⟳ Aktualisieren“ + „Zuletzt aktualisiert: 08:02“ (manueller Abgleich mit dem Plex-Server), links ausgerichtet. */
 @Composable
 private fun PlexRefreshRow(plex: PlexEngine, onRefresh: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
-        plex.lastUpdated?.let {
-            Text(tr("Zuletzt aktualisiert: ") + android.text.format.DateFormat.getTimeFormat(context).format(Date(it)),
-                style = plexStyle(10f, color = Color.White.copy(alpha = 0.8f)), modifier = Modifier.padding(end = 12.dp))
-        }
         // Bleibt fokussierbar (sonst springt der Fokus aufs Banner und OK öffnet Plex); während des Abgleichs wirkungslos
         GlassButton(if (plex.loading) tr("Aktualisiere …") else tr("Aktualisieren"), { if (!plex.loading) onRefresh() }, icon = Icons.Filled.Refresh)
+        plex.lastUpdated?.let {
+            Text(tr("Zuletzt aktualisiert: ") + android.text.format.DateFormat.getTimeFormat(context).format(Date(it)),
+                style = plexStyle(10f, color = Color.White.copy(alpha = 0.8f)), modifier = Modifier.padding(start = 12.dp))
+        }
     }
 }
 
@@ -495,14 +495,15 @@ private fun NewOnPlexBanner(
                     }
                 }
             }
+            // Unten links „Aktualisieren“, rechts der Bedienhinweis
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (focused) Text(tr("OK: In Plex öffnen   ◀ ▶ blättern"), style = plexStyle(11f, color = Color(0xD9FFFFFF)))
-                Spacer(Modifier.weight(1f))
                 PlexRefreshRow(
                     plex, onRefresh,
                     Modifier.focusRequester(refreshFocus).verticalKeys(up = bannerFocus, down = dockFocus)
                         .focusProperties { left = FocusRequester.Cancel; right = FocusRequester.Cancel },
                 )
+                Spacer(Modifier.weight(1f))
+                if (focused) Text(tr("OK: In Plex öffnen   ◀ ▶ blättern"), style = plexStyle(11f, color = Color(0xD9FFFFFF)))
             }
         }
     }
@@ -544,8 +545,9 @@ private fun ContinueWatchingPage(
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(bottom = 28.dp)) {
             Row(Modifier.fillMaxWidth().padding(start = 48.dp, end = 36.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Weiterschauen"), style = plexStyle(13f, FontWeight.Bold))
+                // „Aktualisieren“ links, direkt neben der Überschrift
+                PlexRefreshRow(plex, onRefresh, Modifier.padding(start = 20.dp).focusRequester(refreshFocus).verticalKeys(up = dockFocus, down = firstCard))
                 Spacer(Modifier.weight(1f))
-                PlexRefreshRow(plex, onRefresh, Modifier.focusRequester(refreshFocus).verticalKeys(up = dockFocus, down = firstCard))
             }
             LazyRow(
                 modifier = Modifier.verticalKeys(up = refreshFocus, down = null),
