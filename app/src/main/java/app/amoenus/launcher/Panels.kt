@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -585,7 +586,22 @@ fun AppsPanel(
                 fontSize = Glass.RowValue, color = Glass.TextDim, modifier = Modifier.padding(6.dp),
             )
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(7.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
+        // ▲ fest verdrahtet: vorherige Zeile (bei Bedarf erst hinscrollen), aus der ersten Zeile zu den Reitern.
+        // Die automatische Suche verlor nach längerem Scrollen den Weg nach oben.
+        val listState = remember(tab) { LazyListState() }
+        val scope = rememberCoroutineScope()
+        val rowFocus = remember(tab, apps.size) { List(apps.size) { FocusRequester() } }
+        fun goUp(i: Int) {
+            if (i <= 0) { runCatching { tabFocus.getValue(tab).requestFocus() }; return }
+            val prev = i - 1
+            if (listState.layoutInfo.visibleItemsInfo.any { it.index == prev }) runCatching { rowFocus[prev].requestFocus() }
+            else scope.launch {
+                listState.scrollToItem(prev)
+                androidx.compose.runtime.withFrameNanos { }
+                runCatching { rowFocus[prev].requestFocus() }
+            }
+        }
+        LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(7.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
             itemsIndexed(apps, key = { _, it -> tab.name + it.packageName }) { i, app ->
                 GlassRow(
                     title = app.label,
@@ -593,8 +609,11 @@ fun AppsPanel(
                     onClick = { onMenu(app) },
                     onLongClick = { onMenu(app) },
                     leading = { AppIcon(app) },
-                    // ▲ aus der ersten Zeile führt zurück zu den Reitern
-                    modifier = if (i == 0) Modifier.upTo(tabFocus.getValue(tab)) else Modifier,
+                    modifier = Modifier.focusRequester(rowFocus[i]).onPreviewKeyEvent { e ->
+                        if (e.key != Key.DirectionUp) return@onPreviewKeyEvent false
+                        if (e.type == KeyEventType.KeyDown) goUp(i)
+                        true
+                    },
                 )
             }
         }
