@@ -247,7 +247,8 @@ fun GlassRow(
         modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.okKeys(onClick, onLongClick),
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color.White.copy(alpha = 0.06f),
+            // eigene dunkle Fläche, damit die Kacheln auch frei schwebend auf jedem Bild lesbar sind
+            containerColor = Color(0xFF1C1E22).copy(alpha = 0.72f),
             contentColor = Color.White,
             focusedContainerColor = Color.White.copy(alpha = if (look.waterdropMenus) 0.20f else 0.28f),
             focusedContentColor = Color.White,

@@ -155,18 +155,18 @@ fun Modifier.blockEnter(blocked: Boolean): Modifier = focusProperties {
 @Composable
 fun GlassPanel(title: String, content: @Composable () -> Unit) {
     val back = LocalPanelBack.current
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f)), contentAlignment = Alignment.TopStart) {
-        // Fenster ohne Rahmen: die Fläche läuft sehr weich in den Hintergrund aus (wie „Neu bei Plex“).
-        // Sie wird über den Fensterplatz hinaus gezeichnet; Inhalt bleibt an derselben Stelle.
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopStart) {
+        // Schwebendes Fenster: kein Hintergrund, kein Rahmen – nur die Kacheln stehen frei über dem Bild.
+        // Die Kacheln haben dafür selbst eine dunkle Fläche (GlassRow), Titel mit leichtem Schatten.
         Column(
             Modifier
                 .padding(start = 26.dp, top = 50.dp, bottom = 20.dp)
                 .width(Glass.PanelWidth)
-                .softWindow()
                 .padding(horizontal = 12.dp, vertical = 14.dp)
                 .panelKeys(back),
         ) {
-            Text(title, fontSize = Glass.TitleSize, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 4.dp))
+            Text(title, fontSize = Glass.TitleSize, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 4.dp),
+                style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.6f), androidx.compose.ui.geometry.Offset(0f, 2f), 10f)))
             GlassDivider(Modifier.padding(top = 4.dp, bottom = 4.dp))
             content()
         }
