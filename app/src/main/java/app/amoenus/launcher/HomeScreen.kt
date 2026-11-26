@@ -477,7 +477,8 @@ private fun NewOnPlexBanner(
             .focusable(),
     ) {
         // Milchige Fläche + Bild + Glanz, zu allen Rändern weich ausgeblendet
-        Box(Modifier.fillMaxSize().feather(smoother = true)) {
+        // Blase „Neu bei Plex“ (Fläche + Bild) mit 75 % Deckkraft; Text bleibt voll sichtbar
+        Box(Modifier.fillMaxSize().alpha(0.75f).feather(smoother = true)) {
             Box(Modifier.fillMaxSize().background(Color(0xFF96A6B6).copy(alpha = (if (focused) 0.72f else 0.65f) * 0.7f)))
             Box(Modifier.fillMaxHeight().fillMaxWidth(0.6f).align(Alignment.CenterEnd).fadeLeft()) { PlexBackdrop(plex, item) }
             Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0x2EFFFFFF), Color.Transparent), center = Offset(200f, 0f), radius = 1400f)))
@@ -529,7 +530,7 @@ private fun ContinueWatchingPage(
     val item = focusedItem ?: return
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Bild des gewählten Titels: rechte Seite, zu allen Rändern weich
-        Box(Modifier.align(Alignment.TopEnd).width(maxWidth * 0.62f).height(maxHeight * 0.74f).feather(0.22f, 0.30f, smoother = true)) { PlexBackdrop(plex, item) }
+        Box(Modifier.align(Alignment.TopEnd).width(maxWidth * 0.62f).height(maxHeight * 0.74f).alpha(0.75f).feather(0.22f, 0.30f, smoother = true)) { PlexBackdrop(plex, item) } // Vorschaubild 75 % Deckkraft
         Column(Modifier.padding(start = 48.dp, top = 40.dp).width(maxWidth * 0.5f)) {
             AnimatedContent(targetState = item, transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) }, label = "info") { it ->
                 Column {
