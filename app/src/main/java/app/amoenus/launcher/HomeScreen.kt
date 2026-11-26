@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -151,20 +153,25 @@ fun HomeScreen(
     val gearFocus = remember { FocusRequester() }
     val bannerFocus = remember { FocusRequester() }
     val refreshFocus = remember { FocusRequester() }
+    val continueFocus = remember { FocusRequester() }
+    val continueRefreshFocus = remember { FocusRequester() }
     LaunchedEffect(focusTick) { runCatching { dockFocus.requestFocus() } }
 
-    val scroll = rememberScrollState()
-    val scope = rememberCoroutineScope()
+    // Fester Seitenwechsel statt Scrollen: ein Scroll-Bereich würde vergrößerte (fokussierte) Kacheln
+    // automatisch ins Bild holen und dabei die zweite Seite aufblitzen lassen.
+    var page by remember { mutableIntStateOf(0) }
+    if (!showContinue) page = 0
 
     BoxWithConstraints(modifier.fillMaxSize().launcherBackground(Backgrounds[state.background])) {
         val pageH = maxHeight
         state.customWallpaper?.let { CustomWallpaper(it, wallpapers) }
 
-        Column(Modifier.fillMaxSize().verticalScroll(scroll, enabled = false)) {
+        val shift by animateDpAsState(if (page == 1) pageH else 0.dp, tween(260), label = "page")
+        Box(Modifier.fillMaxSize().clipToBounds()) {
             // ------------------------------------------------ Seite 1
             Box(
-                Modifier.fillMaxWidth().height(pageH)
-                    .onFocusChanged { if (it.hasFocus && scroll.value != 0) scope.launch { scroll.animateScrollTo(0, tween(260)) } },
+                Modifier.fillMaxWidth().height(pageH).offset(y = -shift)
+                    .onFocusChanged { if (it.hasFocus) page = 0 },
             ) {
                 if (showBanner) {
                     NewOnPlexBanner(
@@ -175,22 +182,24 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth().padding(top = 56.dp).height(pageH - 56.dp - 140.dp),
                     )
                 }
-                TopBar(state, homeButtonReady, gearFocus, onOpenSettings, onVoiceSearch, onOpenInputs, Modifier.align(Alignment.TopStart))
+                TopBar(state, homeButtonReady, gearFocus, onOpenSettings, onVoiceSearch, onOpenInputs,
+                    Modifier.align(Alignment.TopStart).verticalKeys(up = null, down = if (showBanner) bannerFocus else dockFocus))
                 if (showWeather) WeatherTop(weather, Modifier.align(Alignment.TopCenter))
                 Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp)) {
                     Dock(
                         state, dockFocus, onLaunch, onMenu, onOpenAllApps, reorderPkg, onReorderMove, onReorderDone,
                         upTarget = if (showBanner) bannerFocus else gearFocus,
+                        downTarget = if (showContinue) continueFocus else null,
                     )
                 }
             }
             // ------------------------------------------------ Seite 2: Weiterschauen
             if (showContinue) {
                 Box(
-                    Modifier.fillMaxWidth().height(pageH)
-                        .onFocusChanged { if (it.hasFocus) scope.launch { scroll.animateScrollTo(scroll.maxValue, tween(260)) } },
+                    Modifier.fillMaxWidth().height(pageH).offset(y = pageH - shift)
+                        .onFocusChanged { if (it.hasFocus) page = 1 },
                 ) {
-                    ContinueWatchingPage(plex, onOpenPlexItem, onRefreshPlex, dockFocus)
+                    ContinueWatchingPage(plex, onOpenPlexItem, onRefreshPlex, dockFocus, continueFocus, continueRefreshFocus)
                 }
             }
         }
@@ -476,7 +485,8 @@ private fun NewOnPlexBanner(
                 Spacer(Modifier.weight(1f))
                 PlexRefreshRow(
                     plex, onRefresh,
-                    Modifier.focusRequester(refreshFocus).focusProperties { up = bannerFocus; down = dockFocus; left = FocusRequester.Cancel; right = FocusRequester.Cancel },
+                    Modifier.focusRequester(refreshFocus).verticalKeys(up = bannerFocus, down = dockFocus)
+                        .focusProperties { left = FocusRequester.Cancel; right = FocusRequester.Cancel },
                 )
             }
         }
@@ -486,7 +496,10 @@ private fun NewOnPlexBanner(
 // ---------------------------------------------------------------- Plex-Integration: Weiterschauen
 
 @Composable
-private fun ContinueWatchingPage(plex: PlexEngine, onOpen: (PlexMediaItem) -> Unit, onRefresh: () -> Unit, dockFocus: FocusRequester) {
+private fun ContinueWatchingPage(
+    plex: PlexEngine, onOpen: (PlexMediaItem) -> Unit, onRefresh: () -> Unit,
+    dockFocus: FocusRequester, firstCard: FocusRequester, refreshFocus: FocusRequester,
+) {
     val items = plex.continueWatching
     var focusedItem by remember(items) { mutableStateOf(items.firstOrNull()) }
     val item = focusedItem ?: return
@@ -517,14 +530,16 @@ private fun ContinueWatchingPage(plex: PlexEngine, onOpen: (PlexMediaItem) -> Un
             Row(Modifier.fillMaxWidth().padding(start = 48.dp, end = 36.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Weiterschauen"), style = plexStyle(13f, FontWeight.Bold))
                 Spacer(Modifier.weight(1f))
-                PlexRefreshRow(plex, onRefresh)
+                PlexRefreshRow(plex, onRefresh, Modifier.focusRequester(refreshFocus).verticalKeys(up = dockFocus, down = firstCard))
             }
             LazyRow(
+                modifier = Modifier.verticalKeys(up = refreshFocus, down = null),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 contentPadding = PaddingValues(horizontal = 48.dp, vertical = 14.dp),
             ) {
-                itemsIndexed(items, key = { _, it -> it.key }) { _, it ->
-                    ContinueCard(plex, it, onFocus = { focusedItem = it }, onOpen = { onOpen(it) })
+                itemsIndexed(items, key = { _, it -> it.key }) { i, it ->
+                    ContinueCard(plex, it, onFocus = { focusedItem = it }, onOpen = { onOpen(it) },
+                        modifier = if (i == 0) Modifier.focusRequester(firstCard) else Modifier)
                 }
             }
         }
@@ -532,7 +547,7 @@ private fun ContinueWatchingPage(plex: PlexEngine, onOpen: (PlexMediaItem) -> Un
 }
 
 @Composable
-private fun ContinueCard(plex: PlexEngine, item: PlexMediaItem, onFocus: () -> Unit, onOpen: () -> Unit) {
+private fun ContinueCard(plex: PlexEngine, item: PlexMediaItem, onFocus: () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val look = LocalLook.current
     val enabled = LocalArtworkEnabled.current
     val bmp by produceState(if (enabled) plex.cachedImage(item.landscapeImage, false) else null, item.landscapeImage, enabled) {
@@ -541,7 +556,7 @@ private fun ContinueCard(plex: PlexEngine, item: PlexMediaItem, onFocus: () -> U
     Column(Modifier.width(200.dp)) {
         Card(
             onClick = onOpen,
-            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).onFocusChanged { if (it.isFocused) onFocus() },
+            modifier = modifier.fillMaxWidth().aspectRatio(16f / 9f).onFocusChanged { if (it.isFocused) onFocus() },
             shape = CardDefaults.shape(TileShape),
             colors = CardDefaults.colors(containerColor = Color.White.copy(alpha = 0.10f)),
             scale = CardDefaults.scale(focusedScale = 1.06f),
@@ -589,6 +604,7 @@ private fun Dock(
     onReorderMove: (Int) -> Unit,
     onReorderDone: () -> Unit,
     upTarget: FocusRequester,
+    downTarget: FocusRequester?,
 ) {
     val favorites = state.favoriteApps()
     val slots = state.dockSlots
@@ -615,9 +631,13 @@ private fun Dock(
             modifier = Modifier
                 .window(RoundedCornerShape(28.dp))
                 .padding(horizontal = 18.dp, vertical = 16.dp)
-                .focusProperties { up = upTarget }
                 .onPreviewKeyEvent { e ->
-                    if (reorderPkg == null) return@onPreviewKeyEvent false
+                    if (reorderPkg == null) {
+                        // Feste Wege: ▲ Banner bzw. Zahnrad, ▼ Weiterschauen (falls an)
+                        val target = when (e.key) { Key.DirectionUp -> upTarget; Key.DirectionDown -> downTarget; else -> return@onPreviewKeyEvent false }
+                        if (e.type == KeyEventType.KeyDown) target?.let { runCatching { it.requestFocus() } }
+                        return@onPreviewKeyEvent true
+                    }
                     when (e.key) {
                         Key.DirectionLeft -> if (e.type == KeyEventType.KeyDown) onReorderMove(-1)
                         Key.DirectionRight -> if (e.type == KeyEventType.KeyDown) onReorderMove(+1)

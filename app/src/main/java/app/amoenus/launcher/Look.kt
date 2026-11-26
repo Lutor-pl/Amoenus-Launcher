@@ -20,7 +20,7 @@ data class Look(
     val frosted: Boolean = true,         // Darstellung → Unschärfe
     val shadow: Boolean = true,          // Darstellung → Schatten
     val darkBackground: Boolean = false, // Darstellung → Dunkler Hintergrund
-    val focusBorder: Dp = 2.dp,          // fest „Mittel“
+    val focusBorder: Dp = 0.dp,          // kein Fokusrahmen an App-Kacheln (nur Leuchten und Vergrößerung)
     val appsDesign: AppsDesign = AppsDesign.Standard,
     val waterdropApps: Boolean = false,  // Apps-Design → Wassertropfen (auf Standard oder Monochrom)
 ) {
@@ -35,7 +35,7 @@ fun LauncherState.look() = Look(
     frosted = dockFrosted.on,
     shadow = dockShadow.on,
     darkBackground = dockDark.on,
-    focusBorder = 2.dp,
+    focusBorder = 0.dp,
     appsDesign = appsDesign,
     waterdropApps = waterdropApps.on,
 )

@@ -38,6 +38,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -153,7 +158,12 @@ fun WallpaperPicker(state: LauncherState, wallpapers: Wallpapers, onBack: () -> 
                             PickTile(
                                 item, wallpapers, current = isCurrent(item),
                                 // ▲ aus der ersten Bildreihe zu den Reitern
-                                modifier = if (i < 5) Modifier.focusProperties { up = chipFocus.getValue(tab) } else Modifier,
+                                modifier = if (i < 5) Modifier.onPreviewKeyEvent { e ->
+                                    if (e.key == Key.DirectionUp) {
+                                        if (e.type == KeyEventType.KeyDown) runCatching { chipFocus.getValue(tab).requestFocus() }
+                                        true
+                                    } else false
+                                } else Modifier,
                                 onClick = {
                                     when (item) {
                                         is PickItem.BuiltIn -> state.chooseBackground(item.index)
@@ -266,7 +276,12 @@ private fun Browser(wallpapers: Wallpapers, dir: File?, upTo: FocusRequester, on
             item(key = file.path) {
                 GlassRow(
                     name, { if (isDir) onOpenDir(file) else onPick(file) },
-                    if (i == 0) Modifier.focusRequester(first).focusProperties { up = upTo } else Modifier,
+                    if (i == 0) Modifier.focusRequester(first).onPreviewKeyEvent { e ->
+                        if (e.key == Key.DirectionUp) {
+                            if (e.type == KeyEventType.KeyDown) runCatching { upTo.requestFocus() }
+                            true
+                        } else false
+                    } else Modifier,
                     icon = when {
                         dir == null && name.startsWith("USB") -> Icons.Outlined.Usb
                         isDir -> Icons.Outlined.FolderOpen

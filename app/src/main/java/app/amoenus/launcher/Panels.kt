@@ -111,6 +111,20 @@ fun Modifier.panelKeys(back: () -> Unit): Modifier = this
         exit = { FocusRequester.Cancel }
     }
 
+/** ▲ führt gezielt zu [target] (zuverlässiger als die automatische Suche, z. B. aus Listen und Rastern). */
+fun Modifier.upTo(target: FocusRequester): Modifier = onPreviewKeyEvent { e ->
+    if (e.key != Key.DirectionUp) return@onPreviewKeyEvent false
+    if (e.type == KeyEventType.KeyDown) runCatching { target.requestFocus() }
+    true
+}
+
+/** Feste Ziele für ▲/▼ (null = Taste hier nicht weitergeben). */
+fun Modifier.verticalKeys(up: FocusRequester?, down: FocusRequester?): Modifier = onPreviewKeyEvent { e ->
+    val target = when (e.key) { Key.DirectionUp -> up; Key.DirectionDown -> down; else -> return@onPreviewKeyEvent false }
+    if (e.type == KeyEventType.KeyDown) target?.let { runCatching { it.requestFocus() } }
+    true
+}
+
 /** Auswahl darf diesen Bereich nicht betreten (z. B. Startseite, solange ein Fenster offen ist). */
 @OptIn(ExperimentalComposeUiApi::class)
 fun Modifier.blockEnter(blocked: Boolean): Modifier = focusProperties {
@@ -580,7 +594,7 @@ fun AppsPanel(
                     onLongClick = { onMenu(app) },
                     leading = { AppIcon(app) },
                     // ▲ aus der ersten Zeile führt zurück zu den Reitern
-                    modifier = if (i == 0) Modifier.focusProperties { up = tabFocus.getValue(tab) } else Modifier,
+                    modifier = if (i == 0) Modifier.upTo(tabFocus.getValue(tab)) else Modifier,
                 )
             }
         }
