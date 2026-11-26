@@ -1,9 +1,7 @@
 package app.amoenus.launcher
 
 import android.content.Context
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -14,7 +12,8 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-import java.util.TimeZone
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 
 /**
  * Wetter-Engine, übertragen aus dem Plex Launcher (dort Dart/Flutter).

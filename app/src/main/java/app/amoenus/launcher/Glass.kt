@@ -1,18 +1,6 @@
 package app.amoenus.launcher
 
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -34,10 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -62,6 +48,8 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 
 /** Farben des Designs. */
 object Glass {
@@ -97,82 +85,6 @@ fun Modifier.window(shape: Shape, opaque: Float = WindowOpacity): Modifier = com
         .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.07f))), shape)
 }
 
-/**
- * Fensterfläche ohne Rahmen, Schatten und Kante – nur die Füllung nach „Darstellung“
- * (Glasfenster, Dunkler Hintergrund, Unschärfe). Für Fenster, die weich in den Hintergrund auslaufen.
- */
-fun Modifier.windowFill(opaque: Float = WindowOpacity): Modifier = composed {
-    val look = LocalLook.current
-    this
-        .background(Glass.Graphite.copy(alpha = opaque))
-}
-
-/**
- * Fensterfläche ohne Rahmen, die sehr weich in das Hintergrundbild ausläuft – wie die Blase „Neu bei Plex“.
- * Die Fläche wird um [outset] über den eigentlichen Platz hinaus gezeichnet (auch über den Bildrand),
- * der Verlauf ist [fade] breit; so liegt der Inhalt auf voller Fläche, der Rand wird trotzdem ganz weich.
- * Nur der Hintergrund wird ausgeblendet, der Inhalt bleibt voll sichtbar.
- */
-fun Modifier.softWindow(fade: Dp = 96.dp, outset: Dp = 72.dp, corner: Dp = 28.dp, opaque: Float = WindowOpacity): Modifier = composed {
-    val look = LocalLook.current
-    val dark = look.darkBackground
-    val frosted = look.frosted
-    // Leistung: Fläche samt weichem Rand wird nur einmal je Größe als Bild berechnet (Mi Box hat eine
-    // schwache Grafik). Danach wird nur noch dieses Bild gezeigt – Navigation und Scrollen bleiben flüssig.
-    drawWithCache {
-        val o = outset.toPx()
-        // halbe Auflösung genügt für den weichen Verlauf und spart Speicher (Vollbild ≈ 3 MB statt 11 MB)
-        val q = 0.5f
-        val w = ((size.width + o * 2) * q).toInt().coerceAtLeast(1)
-        val h = ((size.height + o * 2) * q).toInt().coerceAtLeast(1)
-        val img = softWindowBitmap(w, h, fade.toPx() * q, corner.toPx() * q, opaque, dark, frosted).asImageBitmap()
-        val dstSize = IntSize((size.width + o * 2).toInt(), (size.height + o * 2).toInt())
-        val dstOffset = IntOffset(-o.toInt(), -o.toInt())
-        onDrawBehind { drawImage(img, dstOffset = dstOffset, dstSize = dstSize, filterQuality = FilterQuality.Low) }
-    }
-}
-
-/**
- * Zeichnet Füllung und weichen, abgerundeten Rand einmalig in ein Bitmap.
- * Der Verlauf wird Punkt für Punkt berechnet (Abstand zu einem abgerundeten Rechteck, smootherstep),
- * ohne Mischmodi – die wirkten auf der Mi Box nicht, das Fenster war dann hart und eckig.
- */
-private fun softWindowBitmap(w: Int, h: Int, fadePx: Float, cornerPx: Float, opaque: Float, dark: Boolean, frosted: Boolean): android.graphics.Bitmap {
-    val f = fadePx.coerceIn(1f, minOf(w, h) / 2f)
-    // inneres Rechteck (volle Deckkraft) mit Eckenradius; außen davon läuft die Fläche über f aus
-    val left = f; val top = f; val right = w - f; val bottom = h - f
-    val r = cornerPx.coerceAtMost(minOf(right - left, bottom - top) / 2f).coerceAtLeast(0f)
-    val g = Glass.Graphite
-    val px = IntArray(w * h)
-    for (y in 0 until h) {
-        // Füllfarbe dieser Zeile: Graphit (opaque) → optional 30 % Schwarz → optional heller Schleier (oben 10 %, unten 3 %)
-        var cr = g.red; var cg = g.green; var cb = g.blue; var ca = opaque
-        fun over(r2: Float, g2: Float, b2: Float, a2: Float) {
-            val na = a2 + ca * (1 - a2)
-            if (na > 0f) {
-                cr = (r2 * a2 + cr * ca * (1 - a2)) / na; cg = (g2 * a2 + cg * ca * (1 - a2)) / na; cb = (b2 * a2 + cb * ca * (1 - a2)) / na
-            }
-            ca = na
-        }
-        if (dark) over(0f, 0f, 0f, 0.30f)
-        if (frosted) over(1f, 1f, 1f, 0.10f + (0.03f - 0.10f) * (y / (h - 1f).coerceAtLeast(1f)))
-        val rgb = ((cr * 255).toInt() shl 16) or ((cg * 255).toInt() shl 8) or (cb * 255).toInt()
-        val fy = y + 0.5f
-        for (x in 0 until w) {
-            val fx = x + 0.5f
-            // Abstand zum inneren abgerundeten Rechteck (0 = innen)
-            val qx = maxOf(left + r - fx, 0f, fx - (right - r))
-            val qy = maxOf(top + r - fy, 0f, fy - (bottom - r))
-            val d = (kotlin.math.sqrt(qx * qx + qy * qy) - r).coerceAtLeast(0f)
-            val t = (1f - d / f).coerceIn(0f, 1f)
-            val m = t * t * t * (t * (t * 6 - 15) + 10) // smootherstep
-            val a = (ca * m * 255f + 0.5f).toInt().coerceIn(0, 255)
-            px[y * w + x] = (a shl 24) or rgb
-        }
-    }
-    return android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888)
-}
-
 /** Grundfarbe der Kacheln; mit „Dunkler Hintergrund“ deutlich dunkler. */
 fun tileBase(look: Look): Color = if (look.darkBackground) Color(0xFF0E0F11) else Color(0xFF1C1E22)
 
@@ -183,9 +95,6 @@ fun Modifier.frostVeil(on: Boolean): Modifier = if (!on) this else drawBehind {
 
 /** Deckkraft aller Fensterflächen (vorher 80 %, auf Wunsch 10 % mehr). */
 const val WindowOpacity = 0.90f
-
-/** Kompatibel zu älterem Code. */
-fun Modifier.glass(shape: Shape, alpha: Float = WindowOpacity): Modifier = window(shape, alpha)
 
 /**
  * „Lupe“ (intern waterdrop): Glanz von oben, Schatten nach unten, leichte Wölbung und etwas größer.
@@ -257,7 +166,7 @@ fun GlassRow(
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)), shape = shape),
-            focusedBorder = Border(BorderStroke(look.focusBorder.coerceAtLeast(1.dp), Color.White.copy(alpha = 0.75f)), shape = shape),
+            focusedBorder = Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.75f)), shape = shape),
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = if (look.waterdropMenus) 1f else 1.02f),
         glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(Glass.Glow.copy(alpha = 0.40f), 8.dp)),
@@ -344,7 +253,7 @@ fun GlassButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
         ),
         border = ClickableSurfaceDefaults.border(
             border = Border(BorderStroke(1.dp, Color.White.copy(alpha = if (primary) 0f else 0.5f)), shape = shape),
-            focusedBorder = Border(BorderStroke(look.focusBorder.coerceAtLeast(1.dp), Glass.Accent), shape = shape),
+            focusedBorder = Border(BorderStroke(1.dp, Glass.Accent), shape = shape),
         ),
         glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(Glass.Glow.copy(alpha = 0.55f), 10.dp)),
     ) {

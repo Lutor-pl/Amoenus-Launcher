@@ -1,10 +1,10 @@
 package app.amoenus.launcher
 
 import android.content.Context
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import java.util.Locale
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 
 /**
  * Sprache der Oberfläche. Die Texte stehen im Code auf Deutsch; `tr()` liefert die Übersetzung
@@ -50,9 +50,6 @@ object I18n {
     private val T: Map<String, Array<String>> = mapOf(
         // Neu in 0.12
         "Deutscher Wetterdienst" to t("German Weather Service (DWD)", "Niemiecka Służba Meteorologiczna (DWD)", "Servizio meteorologico tedesco (DWD)", "Service météo allemand (DWD)", "Servicio Meteorológico Alemán (DWD)"),
-        "Deutschland: Deutscher Wetterdienst · sonst Open-Meteo" to t("Germany: DWD · elsewhere Open-Meteo", "Niemcy: DWD · gdzie indziej Open-Meteo", "Germania: DWD · altrove Open-Meteo", "Allemagne : DWD · ailleurs Open-Meteo", "Alemania: DWD · en otros lugares Open-Meteo"),
-        "Nur Deutschland · über Bright Sky" to t("Germany only · via Bright Sky", "Tylko Niemcy · przez Bright Sky", "Solo Germania · tramite Bright Sky", "Allemagne uniquement · via Bright Sky", "Solo Alemania · a través de Bright Sky"),
-        "Weltweit · nutzt für Deutschland das DWD-Modell ICON" to t("Worldwide · uses the DWD ICON model for Germany", "Cały świat · dla Niemiec model DWD ICON", "In tutto il mondo · per la Germania il modello DWD ICON", "Monde entier · modèle DWD ICON pour l'Allemagne", "Todo el mundo · usa el modelo DWD ICON para Alemania"),
         "Windig" to t("Windy", "Wietrznie", "Ventoso", "Venteux", "Ventoso"),
         "Integrierte Apps" to t("Built-in apps", "Wbudowane aplikacje", "App integrate", "Applications intégrées", "Apps integradas"),
         "Apps-Design" to t("App design", "Wygląd aplikacji", "Design app", "Design des applications", "Diseño de apps"),
@@ -61,11 +58,7 @@ object I18n {
         "Weiße Kacheln, dunkles Logo · 80 % Deckkraft" to t("White tiles, dark logo · 80 % opacity", "Białe kafelki, ciemne logo · 80 % krycia", "Riquadri bianchi, logo scuro · 80 % opacità", "Tuiles blanches, logo sombre · 80 % d'opacité", "Mosaicos blancos, logo oscuro · 80 % opacidad"),
         "Lupe" to t("Magnifier", "Lupa", "Lente", "Loupe", "Lupa"),
         "App-Kacheln wölben sich beim Auswählen" to t("App tiles bulge when selected", "Kafelki uwypuklają się po wybraniu", "I riquadri si incurvano quando selezionati", "Les tuiles se bombent à la sélection", "Los mosaicos se abomban al seleccionarlos"),
-        "Glasfenster" to t("Glass windows", "Szklane okna", "Finestre di vetro", "Fenêtres en verre", "Ventanas de cristal"),
-        "Alle Fenster als dunkles Glas" to t("All windows as dark glass", "Wszystkie okna jako ciemne szkło", "Tutte le finestre in vetro scuro", "Toutes les fenêtres en verre sombre", "Todas las ventanas como cristal oscuro"),
-        "Alle Fenster und Leiste als dunkles Glas" to t("All windows and the bar as dark glass", "Wszystkie okna i pasek jako ciemne szkło", "Tutte le finestre e la barra in vetro scuro", "Toutes les fenêtres et la barre en verre sombre", "Todas las ventanas y la barra como cristal oscuro"),
         "Kacheln in Menüs & Symbole der Statusleiste" to t("Menu tiles & status bar icons", "Kafelki menu i ikony paska stanu", "Riquadri dei menu e icone della barra di stato", "Tuiles des menus et icônes de la barre d'état", "Mosaicos de menús e iconos de la barra de estado"),
-        "Alle Fenster" to t("All windows", "Wszystkie okna", "Tutte le finestre", "Toutes les fenêtres", "Todas las ventanas"),
         "Neu bei Plex" to t("New on Plex", "Nowe w Plex", "Novità su Plex", "Nouveau sur Plex", "Novedades en Plex"),
         "NEU BEI PLEX · FILM" to t("NEW ON PLEX · MOVIE", "NOWE W PLEX · FILM", "NOVITÀ SU PLEX · FILM", "NOUVEAU SUR PLEX · FILM", "NOVEDADES EN PLEX · PELÍCULA"),
         "NEU BEI PLEX · SERIE" to t("NEW ON PLEX · SHOW", "NOWE W PLEX · SERIAL", "NOVITÀ SU PLEX · SERIE", "NOUVEAU SUR PLEX · SÉRIE", "NOVEDADES EN PLEX · SERIE"),
@@ -100,10 +93,7 @@ object I18n {
         "Interface" to t("Interface", "Interfejs", "Interfaccia", "Interface", "Interfaz"),
         "Sprache" to t("Language", "Język", "Lingua", "Langue", "Idioma"),
         "TV-Einstellungen" to t("TV settings", "Ustawienia TV", "Impostazioni TV", "Paramètres TV", "Ajustes de TV"),
-        "Systemeinstellungen" to t("System settings", "Ustawienia systemu", "Impostazioni di sistema", "Paramètres système", "Ajustes del sistema"),
         "Home-Taste" to t("Home button", "Przycisk Home", "Tasto Home", "Bouton Accueil", "Botón de inicio"),
-        "Eingerichtet" to t("Set up", "Skonfigurowano", "Configurato", "Configuré", "Configurado"),
-        "Einrichten" to t("Set up", "Skonfiguruj", "Configura", "Configurer", "Configurar"),
         "Monochrome Apps" to t("Monochrome apps", "Aplikacje monochromatyczne", "App monocromatiche", "Applications monochromes", "Aplicaciones monocromas"),
         "Favoriten-Anzahl" to t("Number of favorites", "Liczba ulubionych", "Numero di preferiti", "Nombre de favoris", "Número de favoritos"),
         "%d Apps in der Favoritenleiste" to t("%d apps in the favorites bar", "%d aplikacji na pasku ulubionych", "%d app nella barra dei preferiti", "%d applications dans la barre des favoris", "%d aplicaciones en la barra de favoritos"),
@@ -112,20 +102,13 @@ object I18n {
         "Hintergrundbild" to t("Wallpaper", "Tapeta", "Sfondo", "Fond d'écran", "Fondo de pantalla"),
         "Statusleiste" to t("Status bar", "Pasek stanu", "Barra di stato", "Barre d'état", "Barra de estado"),
         "Darstellung" to t("Appearance", "Wygląd", "Aspetto", "Apparence", "Apariencia"),
-        "Neu bei Plex anzeigen" to t("Show New on Plex", "Pokaż Nowe w Plex", "Mostra Novità su Plex", "Afficher Nouveau sur Plex", "Mostrar Novedades en Plex"),
         "Plex-Integration" to t("Plex integration", "Integracja z Plex", "Integrazione Plex", "Intégration Plex", "Integración con Plex"),
         "Wetter" to t("Weather", "Pogoda", "Meteo", "Météo", "Tiempo"),
         "Wetter anzeigen" to t("Show weather", "Pokaż pogodę", "Mostra meteo", "Afficher la météo", "Mostrar el tiempo"),
-        "Erscheint auf der Startseite, wenn Neu bei Plex aus ist" to t("Appears on the home screen when New on Plex is off", "Pojawia się na ekranie głównym, gdy Nowe w Plex jest wyłączone", "Appare nella schermata iniziale quando Novità su Plex è disattivato", "Apparaît sur l'écran d'accueil lorsque Nouveau sur Plex est désactivé", "Aparece en la pantalla de inicio cuando Novedades en Plex está desactivado"),
         "Ort" to t("Location", "Miejsce", "Località", "Lieu", "Ubicación"),
         "Nicht festgelegt" to t("Not set", "Nie ustawiono", "Non impostata", "Non défini", "Sin definir"),
         "Ortssuche: © OpenStreetMap-Mitwirkende" to t("Place search: © OpenStreetMap contributors", "Wyszukiwanie miejsc: © współtwórcy OpenStreetMap", "Ricerca luoghi: © contributori di OpenStreetMap", "Recherche de lieux : © contributeurs OpenStreetMap", "Búsqueda de lugares: © colaboradores de OpenStreetMap"),
-        "Anbieter" to t("Provider", "Dostawca", "Fornitore", "Fournisseur", "Proveedor"),
         "Einheit" to t("Units", "Jednostki", "Unità", "Unités", "Unidades"),
-        "Automatisch" to t("Automatic", "Automatycznie", "Automatico", "Automatique", "Automático"),
-        "Open-Meteo, bei Ausfall MET Norway" to t("Open-Meteo, MET Norway as fallback", "Open-Meteo, w razie awarii MET Norway", "Open-Meteo, in caso di errore MET Norway", "Open-Meteo, MET Norway en secours", "Open-Meteo, MET Norway como respaldo"),
-        "Weltweit · frei und ohne Anmeldung" to t("Worldwide · free, no sign-in", "Cały świat · bezpłatnie, bez logowania", "In tutto il mondo · gratuito, senza accesso", "Monde entier · gratuit, sans inscription", "Todo el mundo · gratis, sin registro"),
-        "Weltweit · Wetterdienst hinter yr.no" to t("Worldwide · the service behind yr.no", "Cały świat · serwis stojący za yr.no", "In tutto il mondo · il servizio dietro yr.no", "Monde entier · le service derrière yr.no", "Todo el mundo · el servicio detrás de yr.no"),
         "Stadt oder Postleitzahl" to t("City or postal code", "Miasto lub kod pocztowy", "Città o CAP", "Ville ou code postal", "Ciudad o código postal"),
         "Suchen" to t("Search", "Szukaj", "Cerca", "Rechercher", "Buscar"),
         "Suche …" to t("Searching …", "Szukanie …", "Ricerca …", "Recherche …", "Buscando …"),
@@ -136,8 +119,6 @@ object I18n {
         "Daten: %s" to t("Data: %s", "Dane: %s", "Dati: %s", "Données : %s", "Datos: %s"),
         "Wetter wird geladen …" to t("Loading weather …", "Ładowanie pogody …", "Caricamento meteo …", "Chargement de la météo …", "Cargando el tiempo …"),
         "Wetter nicht verfügbar" to t("Weather unavailable", "Pogoda niedostępna", "Meteo non disponibile", "Météo indisponible", "Tiempo no disponible"),
-        "Regen %d %%" to t("Rain %d %%", "Deszcz %d %%", "Pioggia %d %%", "Pluie %d %%", "Lluvia %d %%"),
-        "Wind %.0f %s" to t("Wind %.0f %s", "Wiatr %.0f %s", "Vento %.0f %s", "Vent %.0f %s", "Viento %.0f %s"),
         "Klar" to t("Clear", "Bezchmurnie", "Sereno", "Dégagé", "Despejado"),
         "Teilweise bewölkt" to t("Partly cloudy", "Częściowe zachmurzenie", "Parzialmente nuvoloso", "Partiellement nuageux", "Parcialmente nublado"),
         "Bewölkt" to t("Cloudy", "Pochmurno", "Nuvoloso", "Nuageux", "Nublado"),
@@ -156,14 +137,7 @@ object I18n {
         "Uhrzeit" to t("Time", "Godzina", "Ora", "Heure", "Hora"),
         "Netzwerkanzeige" to t("Network indicator", "Wskaźnik sieci", "Indicatore di rete", "Indicateur réseau", "Indicador de red"),
         "Unschärfe" to t("Blur", "Rozmycie", "Sfocatura", "Flou", "Desenfoque"),
-        "Schatten" to t("Shadow", "Cień", "Ombra", "Ombre", "Sombra"),
         "Dunkler Hintergrund" to t("Dark background", "Ciemne tło", "Sfondo scuro", "Fond sombre", "Fondo oscuro"),
-        "Favoritenleiste & Menüs" to t("Favorites bar & menus", "Pasek ulubionych i menu", "Barra dei preferiti e menu", "Barre des favoris et menus", "Barra de favoritos y menús"),
-        "Fokusrahmen anzeigen" to t("Show focus border", "Pokaż ramkę fokusu", "Mostra bordo di focus", "Afficher le cadre de focus", "Mostrar borde de foco"),
-        "Stärke des Fokusrahmens" to t("Focus border thickness", "Grubość ramki fokusu", "Spessore del bordo di focus", "Épaisseur du cadre de focus", "Grosor del borde de foco"),
-        "Dezent" to t("Subtle", "Delikatna", "Sottile", "Discret", "Sutil"),
-        "Mittel" to t("Medium", "Średnia", "Medio", "Moyen", "Medio"),
-        "Kräftig" to t("Bold", "Mocna", "Marcato", "Épais", "Grueso"),
         "Sprachsuche" to t("Voice search", "Wyszukiwanie głosowe", "Ricerca vocale", "Recherche vocale", "Búsqueda por voz"),
         "Eingänge" to t("Inputs", "Wejścia", "Ingressi", "Entrées", "Entradas"),
         "Keine Eingänge gefunden" to t("No inputs found", "Nie znaleziono wejść", "Nessun ingresso trovato", "Aucune entrée trouvée", "No se encontraron entradas"),
@@ -196,7 +170,6 @@ object I18n {
         "Alle Apps" to t("All apps", "Wszystkie aplikacje", "Tutte le app", "Toutes les applications", "Todas las aplicaciones"),
         "Favoriten" to t("Favorites", "Ulubione", "Preferiti", "Favoris", "Favoritos"),
         "Ausgeblendete Apps" to t("Hidden apps", "Ukryte aplikacje", "App nascoste", "Applications masquées", "Aplicaciones ocultas"),
-        "Zurück" to t("Back", "Wstecz", "Indietro", "Retour", "Atrás"),
         "Öffnen" to t("Open", "Otwórz", "Apri", "Ouvrir", "Abrir"),
         "Neu anordnen" to t("Reorder", "Zmień kolejność", "Riordina", "Réorganiser", "Reordenar"),
         "Zu Favoriten hinzufügen" to t("Add to favorites", "Dodaj do ulubionych", "Aggiungi ai preferiti", "Ajouter aux favoris", "Añadir a favoritos"),
@@ -206,7 +179,6 @@ object I18n {
         "Einblenden" to t("Show", "Pokaż", "Mostra", "Afficher", "Mostrar"),
         "App-Info" to t("App info", "Informacje o aplikacji", "Info app", "Infos sur l'application", "Información de la app"),
         "Deinstallieren" to t("Uninstall", "Odinstaluj", "Disinstalla", "Désinstaller", "Desinstalar"),
-        "App hinzufügen" to t("Add app", "Dodaj aplikację", "Aggiungi app", "Ajouter une application", "Añadir aplicación"),
         "Apps werden geladen …" to t("Loading apps …", "Ładowanie aplikacji …", "Caricamento app …", "Chargement des applications …", "Cargando aplicaciones …"),
         "Keine ausgeblendeten Apps." to t("No hidden apps.", "Brak ukrytych aplikacji.", "Nessuna app nascosta.", "Aucune application masquée.", "No hay aplicaciones ocultas."),
         "Noch keine Favoriten. Halte OK auf einer App gedrückt, um sie anzuheften." to t("No favorites yet. Hold OK on an app to pin it.", "Brak ulubionych. Przytrzymaj OK na aplikacji, aby ją przypiąć.", "Ancora nessun preferito. Tieni premuto OK su un'app per fissarla.", "Pas encore de favoris. Maintenez OK sur une application pour l'épingler.", "Aún no hay favoritos. Mantén OK en una app para fijarla."),
@@ -214,15 +186,8 @@ object I18n {
         "Kann nicht geöffnet werden" to t("Cannot be opened", "Nie można otworzyć", "Impossibile aprire", "Impossible d'ouvrir", "No se puede abrir"),
         "Home-Taste einrichten" to t("Set up home button", "Skonfiguruj przycisk Home", "Configura tasto Home", "Configurer le bouton Accueil", "Configurar botón de inicio"),
         // Plex
-        "NEU BEI PLEX · " to t("NEW ON PLEX · ", "NOWE W PLEX · ", "NOVITÀ SU PLEX · ", "NOUVEAU SUR PLEX · ", "NOVEDADES EN PLEX · "),
-        "WEITERSCHAUEN · " to t("CONTINUE WATCHING · ", "OGLĄDAJ DALEJ · ", "CONTINUA A GUARDARE · ", "REPRENDRE · ", "SEGUIR VIENDO · "),
-        "Film" to t("Movie", "Film", "Film", "Film", "Película"),
-        "Serie" to t("Series", "Serial", "Serie", "Série", "Serie"),
-        "Folge" to t("Episode", "Odcinek", "Episodio", "Épisode", "Episodio"),
-        "noch " to t("", "jeszcze ", "ancora ", "encore ", "quedan "),
         "%d Std. %d Min." to t("%d h %d min", "%d godz. %d min", "%d h %d min", "%d h %d min", "%d h %d min"),
         "%d Min." to t("%d min", "%d min", "%d min", "%d min", "%d min"),
-        "OK: in Plex öffnen   ◀ ▶ blättern" to t("OK: open in Plex   ◀ ▶ browse", "OK: otwórz w Plex   ◀ ▶ przeglądaj", "OK: apri in Plex   ◀ ▶ scorri", "OK : ouvrir dans Plex   ◀ ▶ parcourir", "OK: abrir en Plex   ◀ ▶ pasar"),
         "Zuletzt aktualisiert: " to t("Last updated: ", "Ostatnia aktualizacja: ", "Ultimo aggiornamento: ", "Dernière mise à jour : ", "Última actualización: "),
         "Aktualisieren" to t("Refresh", "Odśwież", "Aggiorna", "Actualiser", "Actualizar"),
         "Plex-App ist nicht installiert" to t("Plex app is not installed", "Aplikacja Plex nie jest zainstalowana", "L'app Plex non è installata", "L'application Plex n'est pas installée", "La app Plex no está instalada"),

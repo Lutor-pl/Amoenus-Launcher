@@ -16,8 +16,6 @@ object HomeIntegration {
         "com.mitv.tvhome",
     )
 
-    const val ADB_SET_HOME = "adb shell cmd package set-home-activity app.amoenus.launcher/.MainActivity"
-
     fun homeIntent(context: Context): Intent =
         Intent(context, MainActivity::class.java)
             .setAction(Intent.ACTION_MAIN)
@@ -46,5 +44,4 @@ object HomeIntegration {
         return enabled.split(':').any { ComponentName.unflattenFromString(it) == me }
     }
 
-    fun isHomeButtonReady(context: Context) = isDefaultLauncher(context) || isServiceEnabled(context)
 }

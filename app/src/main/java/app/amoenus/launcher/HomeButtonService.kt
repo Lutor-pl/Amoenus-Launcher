@@ -1,7 +1,6 @@
 package app.amoenus.launcher
 
 import android.accessibilityservice.AccessibilityService
-import android.content.Intent
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent

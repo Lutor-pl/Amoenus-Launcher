@@ -1,9 +1,9 @@
 package app.amoenus.launcher
 
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 
 class LauncherState(private val prefs: LauncherPrefs) {
 
@@ -24,9 +24,6 @@ class LauncherState(private val prefs: LauncherPrefs) {
     // Darstellung
     val dockFrosted = Toggle("dock_frosted", true)
     val dockDark = Toggle("dock_dark", false)
-    val focusBorders = Toggle("focus_borders", true)
-    var focusThickness by mutableIntStateOf(prefs.int("focus_thickness", 3).coerceIn(0, 3)); private set
-    fun chooseFocusThickness(i: Int) { focusThickness = i; prefs.setInt("focus_thickness", i) }
     val waterdropMenus = Toggle("waterdrop_menus", false)
 
     /** Interface → Apps-Design (früher nur der Schalter „Monochrome Apps“). */
@@ -124,13 +121,6 @@ class LauncherState(private val prefs: LauncherPrefs) {
         prefs.dockSlots = dockSlots
     }
 
-    /** 3 → 4 → … → 8 → 3. Favoriten über der Grenze bleiben gespeichert und kommen beim Vergrößern zurück. */
-    fun nextDockSlots() {
-        dockSlots = if (dockSlots >= MAX_SLOTS) MIN_SLOTS else dockSlots + 1
-        prefs.dockSlots = dockSlots
-    }
-
-
     fun chooseBackground(i: Int) {
         background = i.coerceIn(0, Backgrounds.lastIndex)
         prefs.background = background
@@ -138,16 +128,7 @@ class LauncherState(private val prefs: LauncherPrefs) {
         prefs.setString("custom_wallpaper", null)
     }
 
-    fun nextBackground() {
-        background = (background + 1) % Backgrounds.size
-        prefs.background = background
-    }
-
     companion object {
-        /** Fokusrahmen-Stärken wie im Plex Launcher: Dezent, Standard, Mittel, Kräftig. */
-        val FOCUS_WIDTHS = listOf(1.0f, 1.5f, 2.0f, 3.0f)
-        val FOCUS_NAMES = listOf("Dezent", "Standard", "Mittel", "Kräftig")
-
         /** Einstellbare Zahl der App-Plätze in der Leiste; dazu kommt immer „Alle Apps“. */
         const val MIN_SLOTS = 3
         const val MAX_SLOTS = 8

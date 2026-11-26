@@ -78,14 +78,14 @@ class LauncherStateTest {
         assertEquals(5, s.dockSlots)
         (0 until 7).forEach { s.toggleFavorite("demo.app$it") }   // nur 5 passen hinein
         assertEquals(5, s.favoriteApps().size)
-        s.nextDockSlots(); s.nextDockSlots(); s.nextDockSlots()    // 6, 7, 8
+        s.chooseDockSlots(8)
         assertEquals(8, s.dockSlots)
         (5 until 8).forEach { s.toggleFavorite("demo.app$it") }
         assertEquals(8, s.favoriteApps().size)
-        s.nextDockSlots()                                           // zurück auf 3
+        s.chooseDockSlots(3)
         assertEquals(3, s.dockSlots)
         assertEquals(3, s.favoriteApps().size)
-        s.nextDockSlots(); s.nextDockSlots(); s.nextDockSlots(); s.nextDockSlots(); s.nextDockSlots()
+        s.chooseDockSlots(8)
         assertEquals(8, s.favoriteApps().size)                      // nichts ging verloren
     }
 }

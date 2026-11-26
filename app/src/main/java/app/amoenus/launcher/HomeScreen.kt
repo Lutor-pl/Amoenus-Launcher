@@ -32,10 +32,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SettingsEthernet
@@ -54,18 +52,14 @@ import androidx.compose.material.icons.outlined.WbCloudy
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -97,18 +91,22 @@ import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Glow
 import androidx.tv.material3.Icon
-import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 
 private val TileShape = RoundedCornerShape(14.dp)
+/** Gedämpftes Weiß für Titel und Kennzeichnung in den Blasen (nicht grell). */
+private val PlexSoftWhite = Color(0xFFE3E5E8)
+private val PlexKickerGrey = Color(0xFFC6CAD0)
+
 // kräftigerer Schatten, da die graue Fläche hinter der Schrift entfällt
 private val PlexShadow = Shadow(Color(0xBF000000), Offset(0f, 2f), 10f)
 private fun plexStyle(size: Float, weight: FontWeight = FontWeight.Normal, color: Color = Color.White, line: Float = 0f) =
@@ -254,7 +252,7 @@ private fun StatusButton(icon: ImageVector, label: String, onClick: () -> Unit, 
         ),
         border = ClickableSurfaceDefaults.border(
             border = if (look.waterdropMenus) Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)), shape = CircleShape) else Border.None,
-            focusedBorder = Border(BorderStroke(look.focusBorder.coerceAtLeast(1.dp), Glass.Accent), shape = CircleShape),
+            focusedBorder = Border(BorderStroke(1.dp, Glass.Accent), shape = CircleShape),
         ),
         glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(Glass.Glow.copy(alpha = 0.6f), 8.dp)),
         modifier = modifier.size(30.dp).onFocusChanged { focused = it.isFocused },
@@ -352,12 +350,12 @@ fun PlexKicker(text: String) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(Color.White.copy(alpha = 0.22f))
-            .border(1.dp, Color.White.copy(alpha = 0.4f), RoundedCornerShape(50))
+            .background(Color.White.copy(alpha = 0.12f))
+            .border(1.dp, PlexSoftWhite.copy(alpha = 0.35f), RoundedCornerShape(50))
             .padding(horizontal = 9.dp, vertical = 3.dp),
     ) {
-        Box(Modifier.size(6.dp).clip(CircleShape).background(Color.White))
-        Text(text, style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp, color = Color.White), modifier = Modifier.padding(start = 6.dp))
+        Box(Modifier.size(6.dp).clip(CircleShape).background(PlexKickerGrey))
+        Text(text, style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp, color = PlexKickerGrey, shadow = PlexShadow), modifier = Modifier.padding(start = 6.dp))
     }
 }
 
@@ -463,9 +461,9 @@ private fun NewOnPlexBanner(
             }
             .focusable(),
     ) {
-        // Blase „Neu bei Plex“: nur noch das Filmbild (ohne graue Fläche und Glanz), 75 % Deckkraft,
+        // Blase „Neu bei Plex“: nur noch das Filmbild (ohne graue Fläche und Glanz), 65 % Deckkraft,
         // zu allen Rändern weich ins Hintergrundbild ausgeblendet; die Schrift hat einen Schatten
-        Box(Modifier.fillMaxSize().alpha(0.75f).feather(smoother = true)) {
+        Box(Modifier.fillMaxSize().alpha(0.65f).feather(smoother = true)) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(0.6f).align(Alignment.CenterEnd).fadeLeft()) { PlexBackdrop(plex, item) }
         }
         Column(Modifier.fillMaxSize().padding(start = 100.dp, end = 100.dp, top = 44.dp, bottom = 12.dp)) {
@@ -474,7 +472,7 @@ private fun NewOnPlexBanner(
                 AnimatedContent(targetState = item, transitionSpec = { fadeIn(tween(450)) togetherWith fadeOut(tween(450)) }, label = "text") { it ->
                     Column(Modifier.fillMaxWidth(0.5f)) {
                         PlexKicker(if (it.isMovie) tr("NEU BEI PLEX · FILM") else tr("NEU BEI PLEX · SERIE"))
-                        Text(it.displayTitle, style = plexStyle(30f, FontWeight.ExtraBold, line = 1.05f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp))
+                        Text(it.displayTitle, style = plexStyle(30f, FontWeight.ExtraBold, color = PlexSoftWhite, line = 1.05f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp))
                         Box(Modifier.padding(top = 8.dp)) { PlexMetaLine(it, showGenres = true) }
                         it.summary?.takeIf { s -> s.isNotBlank() }?.let { s ->
                             Text(s, style = plexStyle(12f, color = Color(0xE0FFFFFF), line = 1.45f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
@@ -515,12 +513,12 @@ private fun ContinueWatchingPage(
     val item = focusedItem ?: return
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Bild des gewählten Titels: rechte Seite, zu allen Rändern weich
-        Box(Modifier.align(Alignment.TopEnd).width(maxWidth * 0.62f).height(maxHeight * 0.74f).alpha(0.75f).feather(0.22f, 0.30f, smoother = true)) { PlexBackdrop(plex, item) } // Vorschaubild 75 % Deckkraft
+        Box(Modifier.align(Alignment.TopEnd).width(maxWidth * 0.62f).height(maxHeight * 0.74f).alpha(0.65f).feather(0.22f, 0.30f, smoother = true)) { PlexBackdrop(plex, item) } // Vorschaubild 65 % Deckkraft
         Column(Modifier.padding(start = 48.dp, top = 40.dp).width(maxWidth * 0.5f)) {
             AnimatedContent(targetState = item, transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) }, label = "info") { it ->
                 Column {
                     PlexKicker(if (it.isEpisode) tr("WEITERSCHAUEN · FOLGE") else tr("WEITERSCHAUEN · FILM"))
-                    Text(it.displayTitle, style = plexStyle(30f, FontWeight.ExtraBold, line = 1.05f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp))
+                    Text(it.displayTitle, style = plexStyle(30f, FontWeight.ExtraBold, color = PlexSoftWhite, line = 1.05f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp))
                     Box(Modifier.padding(top = 8.dp)) { PlexMetaLine(it) }
                     it.summary?.takeIf { s -> s.isNotBlank() }?.let { s ->
                         Text(s, style = plexStyle(12f, color = Color(0xE0FFFFFF), line = 1.45f), maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
@@ -570,7 +568,7 @@ private fun ContinueCard(plex: PlexEngine, item: PlexMediaItem, onFocus: () -> U
             shape = CardDefaults.shape(TileShape),
             colors = CardDefaults.colors(containerColor = Color.White.copy(alpha = 0.10f)),
             scale = CardDefaults.scale(focusedScale = 1.06f),
-            border = CardDefaults.border(focusedBorder = if (look.focusBorder > 0.dp) Border(BorderStroke(look.focusBorder + 1.dp, Glass.Accent), shape = TileShape) else Border.None),
+            border = CardDefaults.border(focusedBorder = Border.None),
             glow = CardDefaults.glow(focusedGlow = Glow(Glass.Glow.copy(alpha = 0.85f), 18.dp)),
         ) {
             Box(Modifier.fillMaxSize()) {
@@ -699,7 +697,7 @@ private fun DockTile(onClick: () -> Unit, modifier: Modifier = Modifier, content
         scale = CardDefaults.scale(focusedScale = if (look.waterdropApps) 1.13f else 1.1f),
         border = CardDefaults.border(
             border = Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)), shape = TileShape),
-            focusedBorder = if (look.focusBorder > 0.dp) Border(BorderStroke(look.focusBorder + 1.dp, Glass.Accent), shape = TileShape) else Border.None,
+            focusedBorder = Border.None,
         ),
         glow = CardDefaults.glow(focusedGlow = Glow(Glass.Glow.copy(alpha = 0.85f), 18.dp)),
     ) {

@@ -1,8 +1,6 @@
 package app.amoenus.launcher
 
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 
 /** Wie die App-Kacheln aussehen (Interface → Apps-Design). */
 enum class AppsDesign(val title: String, val subtitle: String) {
@@ -18,7 +16,6 @@ data class Look(
     val waterdropMenus: Boolean = false, // Darstellung → Lupe (Menüs + Statusleiste)
     val frosted: Boolean = true,         // Darstellung → Unschärfe
     val darkBackground: Boolean = false, // Darstellung → Dunkler Hintergrund
-    val focusBorder: Dp = 0.dp,          // kein Fokusrahmen an App-Kacheln (nur Leuchten und Vergrößerung)
     val appsDesign: AppsDesign = AppsDesign.Standard,
     val waterdropApps: Boolean = false,  // Apps-Design → Lupe (auf Standard oder Monochrom)
 ) {
@@ -31,7 +28,6 @@ fun LauncherState.look() = Look(
     waterdropMenus = waterdropMenus.on,
     frosted = dockFrosted.on,
     darkBackground = dockDark.on,
-    focusBorder = 0.dp,
     appsDesign = appsDesign,
     waterdropApps = waterdropApps.on,
 )
