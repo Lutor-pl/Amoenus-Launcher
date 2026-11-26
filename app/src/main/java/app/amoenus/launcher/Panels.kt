@@ -151,21 +151,31 @@ fun Modifier.blockEnter(blocked: Boolean): Modifier = focusProperties {
 fun GlassPanel(title: String, content: @Composable () -> Unit) {
     val back = LocalPanelBack.current
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f)), contentAlignment = Alignment.TopStart) {
-        Column(
+        // Fenster ohne Rahmen: nur die Fläche, die zu allen Seiten weich in den Hintergrund verläuft.
+        // Der Rand ist um PanelFade größer, damit der Verlauf vor den Kacheln endet (Inhalt bleibt an derselben Stelle).
+        Box(
             Modifier
-                .padding(start = 26.dp, top = 50.dp, bottom = 20.dp)
-                .width(Glass.PanelWidth)
-                .fillMaxHeight()
-                .window(RoundedCornerShape(22.dp))
-                .padding(horizontal = 12.dp, vertical = 14.dp)
-                .panelKeys(back),
+                .padding(start = 26.dp - PanelFade, top = 50.dp - PanelFade, bottom = (20.dp - PanelFade).coerceAtLeast(0.dp))
+                .width(Glass.PanelWidth + PanelFade * 2)
+                .fillMaxHeight(),
         ) {
-            Text(title, fontSize = Glass.TitleSize, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 4.dp))
-            GlassDivider(Modifier.padding(top = 4.dp, bottom = 4.dp))
-            content()
+            Box(Modifier.matchParentSize().feather(horizontalEdge = 0.075f, verticalEdge = 0.05f).windowFill())
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 12.dp + PanelFade, vertical = 14.dp + PanelFade)
+                    .panelKeys(back),
+            ) {
+                Text(title, fontSize = Glass.TitleSize, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 4.dp))
+                GlassDivider(Modifier.padding(top = 4.dp, bottom = 4.dp))
+                content()
+            }
         }
     }
 }
+
+/** Breite des weichen Übergangs am Fensterrand. */
+private val PanelFade = 20.dp
 
 @Composable
 fun rememberFirstFocus(): FocusRequester {

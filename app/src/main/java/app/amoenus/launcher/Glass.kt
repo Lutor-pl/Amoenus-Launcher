@@ -91,6 +91,21 @@ fun Modifier.window(shape: Shape, opaque: Float = 0.80f): Modifier = composed {
         .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.07f))), shape)
 }
 
+/**
+ * Fensterfläche ohne Rahmen, Schatten und Kante – nur die Füllung nach „Darstellung“
+ * (Glasfenster, Dunkler Hintergrund, Unschärfe). Für Fenster, die weich in den Hintergrund auslaufen.
+ */
+fun Modifier.windowFill(opaque: Float = 0.80f): Modifier = composed {
+    val look = LocalLook.current
+    this
+        .background(Glass.Graphite.copy(alpha = if (look.glassWindows) 0.46f else opaque))
+        .let { if (look.darkBackground) it.background(Color.Black.copy(alpha = 0.30f)) else it }
+        .let {
+            if (look.frosted) it.background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.03f))))
+            else it
+        }
+}
+
 /** Kompatibel zu älterem Code. */
 fun Modifier.glass(shape: Shape, alpha: Float = 0.80f): Modifier = window(shape, alpha)
 
