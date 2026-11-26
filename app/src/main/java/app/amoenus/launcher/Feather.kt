@@ -9,12 +9,12 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 
-/** Weiche Rampe (smootherstep) von unsichtbar zu sichtbar und zurück, wie im Plex Launcher. */
+/** Weiche Rampe (smoothstep) von unsichtbar zu sichtbar und zurück, wie im Plex Launcher. */
 internal fun ramp(edge: Float): Array<Pair<Float, Color>> {
-    val steps = 20
+    val steps = 12
     val list = ArrayList<Pair<Float, Color>>()
-    // „Smootherstep“: beginnt und endet noch sanfter als smoothstep – kein erkennbarer Rand
-    fun smooth(t: Float) = t * t * t * (t * (t * 6 - 15) + 10)
+    // smoothstep wie vor 0.12.9 (Blase „Neu bei Plex“, Weiterschauen, Leiste: Deckkraft wie früher)
+    fun smooth(t: Float) = t * t * (3 - 2 * t)
     for (i in 0..steps) { val t = i / steps.toFloat(); list += (edge * t) to Color.Black.copy(alpha = smooth(t)) }
     for (i in steps downTo 0) { val t = i / steps.toFloat(); list += (1 - edge * t) to Color.Black.copy(alpha = smooth(t)) }
     return list.toTypedArray()

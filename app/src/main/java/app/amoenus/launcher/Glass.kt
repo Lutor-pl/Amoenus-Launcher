@@ -248,7 +248,7 @@ fun GlassRow(
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
             // eigene dunkle Fläche, damit die Kacheln auch frei schwebend auf jedem Bild lesbar sind
-            containerColor = Color(0xFF1C1E22).copy(alpha = 0.90f), // 72 % + 25 % = 90 %
+            containerColor = Color(0xFF1C1E22).copy(alpha = 0.97f), // Einstellungskacheln 97 %
             contentColor = Color.White,
             focusedContainerColor = Color.White.copy(alpha = if (look.waterdropMenus) 0.20f else 0.28f),
             focusedContentColor = Color.White,
