@@ -286,6 +286,9 @@ private fun Clock(showDate: Boolean, showTime: Boolean) {
 
 // ---------------------------------------------------------------- Wetter
 
+/** Größe der Wetteranzeige (15 % kleiner als zuvor); die Quellenangabe bleibt gut lesbar bei 7 sp. */
+private const val WX = 0.85f
+
 /** Eine Anzeige für heute und morgen, ganz oben mittig; der Hintergrund läuft weich ins Bild aus. */
 @Composable
 private fun WeatherTop(weather: WeatherController, modifier: Modifier = Modifier) {
@@ -293,12 +296,12 @@ private fun WeatherTop(weather: WeatherController, modifier: Modifier = Modifier
     if (report == null) {
         Text(
             if (weather.loading || !weather.failed) tr("Wetter wird geladen …") else tr("Wetter nicht verfügbar"),
-            fontSize = 11.sp, color = Color.White.copy(alpha = 0.75f), modifier = modifier.padding(top = 14.dp),
+            fontSize = 11.sp * WX, color = Color.White.copy(alpha = 0.75f), modifier = modifier.padding(top = 14.dp * WX),
         )
         return
     }
     Row(
-        horizontalArrangement = Arrangement.spacedBy(31.dp),
+        horizontalArrangement = Arrangement.spacedBy(31.dp * WX),
         modifier = modifier
             .drawBehind {
                 // elliptischer Verlauf: oben mittig 60 % Graphit, nach außen ganz weich auf 0
@@ -314,12 +317,12 @@ private fun WeatherTop(weather: WeatherController, modifier: Modifier = Modifier
                     )
                 }
             }
-            .padding(start = 55.dp, end = 55.dp, top = 5.dp, bottom = 24.dp),
+            .padding(start = 55.dp * WX, end = 55.dp * WX, top = 5.dp * WX, bottom = 24.dp * WX),
     ) {
         report.days.forEach { d -> WeatherDayView(d, weather.imperial) }
     }
     Text(tr("Daten: %s").format(tr(report.source)), fontSize = 7.sp, color = Color.White.copy(alpha = 0.55f),
-        modifier = modifier.padding(top = 86.dp))
+        modifier = modifier.padding(top = 86.dp * WX))
 }
 
 @Composable
@@ -327,12 +330,12 @@ private fun WeatherDayView(d: WeatherDay, imperial: Boolean) {
     val unit = if (imperial) "°F" else "°"
     fun t(v: Double?) = v?.let { "%.0f".format(Locale.getDefault(), it) + unit } ?: "–"
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(tr(d.label), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, color = Color.White.copy(alpha = 0.75f))
+        Text(tr(d.label), fontSize = 10.sp * WX, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp * WX, color = Color.White.copy(alpha = 0.75f))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(weatherIcon(d.condition), contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
-            Text(if (d.now != null) t(d.now) else t(d.max), fontSize = 27.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 6.dp))
+            Icon(weatherIcon(d.condition), contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp * WX))
+            Text(if (d.now != null) t(d.now) else t(d.max), fontSize = 27.sp * WX, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 6.dp * WX))
         }
-        Text("${tr(d.condition.title)} · ${t(d.max)} / ${t(d.min)}", fontSize = 11.sp, color = Color.White.copy(alpha = 0.78f))
+        Text("${tr(d.condition.title)} · ${t(d.max)} / ${t(d.min)}", fontSize = 11.sp * WX, color = Color.White.copy(alpha = 0.78f))
     }
 }
 
