@@ -75,7 +75,19 @@ fun AppCard(
     }
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(14.dp)
-    val art = artwork
+    // Lupe (Apps-Design): gewölbtes Bild einmal je App berechnen, beim Auswählen zeigen
+    val lensOn = look.waterdropApps && enabled
+    val lensKey = "lens:$key"
+    val lensArt by produceState(if (lensOn) source.cache.get(lensKey) else null, lensKey, lensOn, artwork, focused) {
+        if (!lensOn) { value = null; return@produceState }
+        val base = artwork ?: return@produceState
+        if (value == null && focused) {
+            value = source.cache.get(lensKey) ?: withContext(Dispatchers.Default) {
+                Artwork(Lens.apply(base.bitmap), base.isBanner, base.darkTile)
+            }.also { source.cache.put(lensKey, it) }
+        }
+    }
+    val art = if (focused && lensArt != null) lensArt else artwork
     val tileBg = when {
         !mono -> Color(0x33FFFFFF)
         art?.darkTile == true -> Color(0xFF17181B)
@@ -91,7 +103,7 @@ fun AppCard(
             .okKeys(onClick, onMenu),
         shape = CardDefaults.shape(shape),
         colors = CardDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.Transparent),
-        scale = CardDefaults.scale(focusedScale = if (look.waterdropApps) 1.13f else 1.1f),
+        scale = CardDefaults.scale(focusedScale = 1.1f),
         border = CardDefaults.border(
             focusedBorder = if (look.focusBorder > 0.dp) Border(BorderStroke(look.focusBorder + 1.dp, Glass.Accent), shape = shape) else Border.None,
         ),
@@ -102,8 +114,7 @@ fun AppCard(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer { alpha = if (mono) 0.8f else 1f }   // Monochrom: 80 % Deckkraft
-                .background(tileBg)
-                .waterdrop(look.waterdropApps && focused, shape, strength = 1.54f),
+                .background(tileBg),
             contentAlignment = Alignment.Center,
         ) {
             when {
