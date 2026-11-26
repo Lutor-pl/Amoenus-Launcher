@@ -36,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -80,13 +79,12 @@ object Glass {
 
 /**
  * Fläche für jedes Fenster und die Favoritenleiste. Liest alle Darstellungs-Einstellungen:
- * Glasfenster (durchsichtiges Dunkelglas) bzw. deckendes Graphit (80 %), Unschärfe, Schatten, dunkler Hintergrund.
+ * Graphit mit fester Deckkraft (90 %), dazu Unschärfe und dunkler Hintergrund. (Glasfenster und Schatten entfernt.)
  */
-fun Modifier.window(shape: Shape, opaque: Float = 0.80f): Modifier = composed {
+fun Modifier.window(shape: Shape, opaque: Float = WindowOpacity): Modifier = composed {
     val look = LocalLook.current
-    val base = if (look.glassWindows) 0.46f else opaque
+    val base = opaque
     this
-        .let { if (look.shadow) it.shadow(16.dp, shape, ambientColor = Color.Black, spotColor = Color.Black) else it }
         .clip(shape)
         .background(Glass.Graphite.copy(alpha = base))
         .let { if (look.darkBackground) it.background(Color.Black.copy(alpha = 0.30f)) else it }
@@ -102,10 +100,10 @@ fun Modifier.window(shape: Shape, opaque: Float = 0.80f): Modifier = composed {
  * Fensterfläche ohne Rahmen, Schatten und Kante – nur die Füllung nach „Darstellung“
  * (Glasfenster, Dunkler Hintergrund, Unschärfe). Für Fenster, die weich in den Hintergrund auslaufen.
  */
-fun Modifier.windowFill(opaque: Float = 0.80f): Modifier = composed {
+fun Modifier.windowFill(opaque: Float = WindowOpacity): Modifier = composed {
     val look = LocalLook.current
     this
-        .background(Glass.Graphite.copy(alpha = if (look.glassWindows) 0.46f else opaque))
+        .background(Glass.Graphite.copy(alpha = opaque))
         .let { if (look.darkBackground) it.background(Color.Black.copy(alpha = 0.30f)) else it }
         .let {
             if (look.frosted) it.background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.03f))))
@@ -117,9 +115,9 @@ fun Modifier.windowFill(opaque: Float = 0.80f): Modifier = composed {
  * Fensterfläche ohne Rahmen, die zu allen Seiten weich ([fade]) in den Hintergrund ausläuft.
  * Nur der Hintergrund wird ausgeblendet, der Inhalt bleibt voll sichtbar.
  */
-fun Modifier.softWindow(fade: Dp = 36.dp, corner: Dp = 28.dp, opaque: Float = 0.80f): Modifier = composed {
+fun Modifier.softWindow(fade: Dp = 36.dp, corner: Dp = 28.dp, opaque: Float = WindowOpacity): Modifier = composed {
     val look = LocalLook.current
-    val base = Glass.Graphite.copy(alpha = if (look.glassWindows) 0.46f else opaque)
+    val base = Glass.Graphite.copy(alpha = opaque)
     drawBehind {
         val bounds = Rect(Offset.Zero, size)
         drawIntoCanvas { c ->
@@ -152,8 +150,11 @@ fun Modifier.softWindow(fade: Dp = 36.dp, corner: Dp = 28.dp, opaque: Float = 0.
     }
 }
 
+/** Deckkraft aller Fensterflächen (vorher 80 %, auf Wunsch 10 % mehr). */
+const val WindowOpacity = 0.90f
+
 /** Kompatibel zu älterem Code. */
-fun Modifier.glass(shape: Shape, alpha: Float = 0.80f): Modifier = window(shape, alpha)
+fun Modifier.glass(shape: Shape, alpha: Float = WindowOpacity): Modifier = window(shape, alpha)
 
 /**
  * „Vergrößerungsglas“ (intern waterdrop): Glanz von oben, Schatten nach unten, leichte Wölbung und etwas größer.

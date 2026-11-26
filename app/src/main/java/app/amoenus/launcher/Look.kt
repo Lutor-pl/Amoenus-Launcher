@@ -15,10 +15,8 @@ enum class AppsDesign(val title: String, val subtitle: String) {
  * liest nur hieraus – so wirkt eine Änderung unter „Darstellung“ überall gleich.
  */
 data class Look(
-    val glassWindows: Boolean = false,  // Darstellung → Glasfenster
     val waterdropMenus: Boolean = false, // Darstellung → Vergrößerungsglas (Menüs + Statusleiste)
     val frosted: Boolean = true,         // Darstellung → Unschärfe
-    val shadow: Boolean = true,          // Darstellung → Schatten
     val darkBackground: Boolean = false, // Darstellung → Dunkler Hintergrund
     val focusBorder: Dp = 0.dp,          // kein Fokusrahmen an App-Kacheln (nur Leuchten und Vergrößerung)
     val appsDesign: AppsDesign = AppsDesign.Standard,
@@ -30,10 +28,8 @@ data class Look(
 val LocalLook = compositionLocalOf { Look() }
 
 fun LauncherState.look() = Look(
-    glassWindows = glassWindows.on,
     waterdropMenus = waterdropMenus.on,
     frosted = dockFrosted.on,
-    shadow = dockShadow.on,
     darkBackground = dockDark.on,
     focusBorder = 0.dp,
     appsDesign = appsDesign,

@@ -471,7 +471,7 @@ private fun NewOnPlexBanner(
     ) {
         // Milchige Fläche + Bild + Glanz, zu allen Rändern weich ausgeblendet
         Box(Modifier.fillMaxSize().feather()) {
-            Box(Modifier.fillMaxSize().background(Color(0xFF96A6B6).copy(alpha = (if (focused) 0.72f else 0.65f) * (if (look.glassWindows) 0.7f else 1f))))
+            Box(Modifier.fillMaxSize().background(Color(0xFF96A6B6).copy(alpha = (if (focused) 0.72f else 0.65f) * 0.7f)))
             Box(Modifier.fillMaxHeight().fillMaxWidth(0.6f).align(Alignment.CenterEnd).fadeLeft()) { PlexBackdrop(plex, item) }
             Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0x2EFFFFFF), Color.Transparent), center = Offset(200f, 0f), radius = 1400f)))
         }

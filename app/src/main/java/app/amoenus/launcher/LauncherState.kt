@@ -23,12 +23,10 @@ class LauncherState(private val prefs: LauncherPrefs) {
 
     // Darstellung
     val dockFrosted = Toggle("dock_frosted", true)
-    val dockShadow = Toggle("dock_shadow", true)
     val dockDark = Toggle("dock_dark", false)
     val focusBorders = Toggle("focus_borders", true)
     var focusThickness by mutableIntStateOf(prefs.int("focus_thickness", 3).coerceIn(0, 3)); private set
     fun chooseFocusThickness(i: Int) { focusThickness = i; prefs.setInt("focus_thickness", i) }
-    val glassWindows = Toggle("glass_windows", false)
     val waterdropMenus = Toggle("waterdrop_menus", false)
 
     /** Interface → Apps-Design (früher nur der Schalter „Monochrome Apps“). */
