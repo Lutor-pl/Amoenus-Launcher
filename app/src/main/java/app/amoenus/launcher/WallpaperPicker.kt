@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.runtime.getValue
@@ -148,7 +150,12 @@ fun WallpaperPicker(state: LauncherState, wallpapers: Wallpapers, onBack: () -> 
                             style = MaterialTheme.typography.bodyLarge, color = Glass.TextDim, modifier = Modifier.padding(top = 6.dp))
                     }
                 } else {
+                    // ▲ fest verdrahtet: eine Reihe höher (bei Bedarf hinscrollen), aus der ersten Reihe zu den Reitern
+                    val gridState = remember(tab) { LazyGridState() }
+                    val scope = rememberCoroutineScope()
+                    val tileFocus = remember(tab, items.size) { List(items.size) { FocusRequester() } }
                     LazyVerticalGrid(
+                        state = gridState,
                         columns = GridCells.Fixed(5),
                         horizontalArrangement = Arrangement.spacedBy(20.dp),
                         verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -157,13 +164,14 @@ fun WallpaperPicker(state: LauncherState, wallpapers: Wallpapers, onBack: () -> 
                         itemsIndexed(items, key = { _, it -> it.key }) { i, item ->
                             PickTile(
                                 item, wallpapers, current = isCurrent(item),
-                                // ▲ aus der ersten Bildreihe zu den Reitern
-                                modifier = if (i < 5) Modifier.onPreviewKeyEvent { e ->
-                                    if (e.key == Key.DirectionUp) {
-                                        if (e.type == KeyEventType.KeyDown) runCatching { chipFocus.getValue(tab).requestFocus() }
-                                        true
-                                    } else false
-                                } else Modifier,
+                                modifier = Modifier.focusRequester(tileFocus[i]).onPreviewKeyEvent { e ->
+                                    if (e.key != Key.DirectionUp) return@onPreviewKeyEvent false
+                                    if (e.type == KeyEventType.KeyDown) {
+                                        if (i < 5) runCatching { chipFocus.getValue(tab).requestFocus() }
+                                        else focusLazyItem(scope, i - 5, tileFocus[i - 5], gridState.layoutInfo.visibleItemsInfo.any { it.index == i - 5 }) { gridState.scrollToItem(it) }
+                                    }
+                                    true
+                                },
                                 onClick = {
                                     when (item) {
                                         is PickItem.BuiltIn -> state.chooseBackground(item.index)
@@ -270,18 +278,25 @@ private fun Browser(wallpapers: Wallpapers, dir: File?, upTo: FocusRequester, on
         GlassRow(if (dir == null) tr("Kein Speicher gefunden") else tr("Keine Bilder oder Ordner hier"), {}, Modifier.focusRequester(first))
         return
     }
-    androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    // ▲ fest verdrahtet: vorherige Zeile (bei Bedarf hinscrollen), aus der ersten zum Reiter „Durchsuchen“
+    val listState = remember(dir) { androidx.compose.foundation.lazy.LazyListState() }
+    val scope = rememberCoroutineScope()
+    val rowFocus = remember(dir, entries.size) { List(entries.size) { if (it == 0) first else FocusRequester() } }
+    val offset = if (dir != null) 1 else 0 // Pfadzeile oben
+    androidx.compose.foundation.lazy.LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         dir?.let { item { Text(it.path, style = MaterialTheme.typography.bodyMedium, color = Glass.TextDim, modifier = Modifier.padding(4.dp)) } }
         entries.forEachIndexed { i, (name, file, isDir) ->
             item(key = file.path) {
                 GlassRow(
                     name, { if (isDir) onOpenDir(file) else onPick(file) },
-                    if (i == 0) Modifier.focusRequester(first).onPreviewKeyEvent { e ->
-                        if (e.key == Key.DirectionUp) {
-                            if (e.type == KeyEventType.KeyDown) runCatching { upTo.requestFocus() }
-                            true
-                        } else false
-                    } else Modifier,
+                    Modifier.focusRequester(rowFocus[i]).onPreviewKeyEvent { e ->
+                        if (e.key != Key.DirectionUp) return@onPreviewKeyEvent false
+                        if (e.type == KeyEventType.KeyDown) {
+                            if (i == 0) runCatching { upTo.requestFocus() }
+                            else focusLazyItem(scope, i - 1 + offset, rowFocus[i - 1], listState.layoutInfo.visibleItemsInfo.any { it.index == i - 1 + offset }) { listState.scrollToItem(it) }
+                        }
+                        true
+                    },
                     icon = when {
                         dir == null && name.startsWith("USB") -> Icons.Outlined.Usb
                         isDir -> Icons.Outlined.FolderOpen

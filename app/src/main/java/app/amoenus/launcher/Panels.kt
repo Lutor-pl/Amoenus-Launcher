@@ -119,6 +119,19 @@ fun Modifier.upTo(target: FocusRequester): Modifier = onPreviewKeyEvent { e ->
     true
 }
 
+/**
+ * Fokus auf ein Element einer Lazy-Liste/-Rasters setzen; ist es nicht im Bild, erst hinscrollen.
+ * (Die automatische Suche findet aus dem Bild gescrollte Elemente nicht zuverlässig.)
+ */
+fun focusLazyItem(scope: kotlinx.coroutines.CoroutineScope, index: Int, requester: FocusRequester, visible: Boolean, scrollTo: suspend (Int) -> Unit) {
+    if (visible) runCatching { requester.requestFocus() }
+    else scope.launch {
+        scrollTo(index)
+        androidx.compose.runtime.withFrameNanos { }
+        runCatching { requester.requestFocus() }
+    }
+}
+
 /** Feste Ziele für ▲/▼ (null = Taste hier nicht weitergeben). */
 fun Modifier.verticalKeys(up: FocusRequester?, down: FocusRequester?): Modifier = onPreviewKeyEvent { e ->
     val target = when (e.key) { Key.DirectionUp -> up; Key.DirectionDown -> down; else -> return@onPreviewKeyEvent false }
@@ -594,12 +607,7 @@ fun AppsPanel(
         fun goUp(i: Int) {
             if (i <= 0) { runCatching { tabFocus.getValue(tab).requestFocus() }; return }
             val prev = i - 1
-            if (listState.layoutInfo.visibleItemsInfo.any { it.index == prev }) runCatching { rowFocus[prev].requestFocus() }
-            else scope.launch {
-                listState.scrollToItem(prev)
-                androidx.compose.runtime.withFrameNanos { }
-                runCatching { rowFocus[prev].requestFocus() }
-            }
+            focusLazyItem(scope, prev, rowFocus[prev], listState.layoutInfo.visibleItemsInfo.any { it.index == prev }) { listState.scrollToItem(it) }
         }
         LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(7.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
             itemsIndexed(apps, key = { _, it -> tab.name + it.packageName }) { i, app ->
