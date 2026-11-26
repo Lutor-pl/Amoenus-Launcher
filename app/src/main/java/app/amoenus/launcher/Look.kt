@@ -15,12 +15,12 @@ enum class AppsDesign(val title: String, val subtitle: String) {
  * liest nur hieraus – so wirkt eine Änderung unter „Darstellung“ überall gleich.
  */
 data class Look(
-    val waterdropMenus: Boolean = false, // Darstellung → Vergrößerungsglas (Menüs + Statusleiste)
+    val waterdropMenus: Boolean = false, // Darstellung → Lupe (Menüs + Statusleiste)
     val frosted: Boolean = true,         // Darstellung → Unschärfe
     val darkBackground: Boolean = false, // Darstellung → Dunkler Hintergrund
     val focusBorder: Dp = 0.dp,          // kein Fokusrahmen an App-Kacheln (nur Leuchten und Vergrößerung)
     val appsDesign: AppsDesign = AppsDesign.Standard,
-    val waterdropApps: Boolean = false,  // Apps-Design → Vergrößerungsglas (auf Standard oder Monochrom)
+    val waterdropApps: Boolean = false,  // Apps-Design → Lupe (auf Standard oder Monochrom)
 ) {
     val monochrome get() = appsDesign == AppsDesign.Monochrome
 }

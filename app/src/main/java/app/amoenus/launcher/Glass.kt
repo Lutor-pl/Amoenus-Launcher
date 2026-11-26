@@ -188,10 +188,10 @@ const val WindowOpacity = 0.90f
 fun Modifier.glass(shape: Shape, alpha: Float = WindowOpacity): Modifier = window(shape, alpha)
 
 /**
- * „Vergrößerungsglas“ (intern waterdrop): Glanz von oben, Schatten nach unten, leichte Wölbung und etwas größer.
+ * „Lupe“ (intern waterdrop): Glanz von oben, Schatten nach unten, leichte Wölbung und etwas größer.
  * Ähnlich wie „Liquid Glass“, soweit Android 9 das zeichnen kann.
  */
-/** Vergrößerungsglas um 7 % verstärkt (Menüs/Statusleiste und App-Kacheln). */
+/** Lupe um 7 % verstärkt (Menüs/Statusleiste und App-Kacheln). */
 private const val BOOST = 1.07f
 
 fun Modifier.waterdrop(active: Boolean, shape: Shape, strength: Float = 1f): Modifier = composed {

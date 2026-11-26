@@ -262,7 +262,7 @@ fun InterfacePanel(state: LauncherState, onOpen: (Panel) -> Unit) {
     }
 }
 
-/** Interface → Apps-Design: Standard oder Monochrome Apps; Vergrößerungsglas wirkt zusätzlich auf die gewählte Variante. */
+/** Interface → Apps-Design: Standard oder Monochrome Apps; Lupe wirkt zusätzlich auf die gewählte Variante. */
 @Composable
 fun AppsDesignPanel(state: LauncherState) {
     val first = rememberFirstFocus()
@@ -275,7 +275,7 @@ fun AppsDesignPanel(state: LauncherState) {
                 }
             }
             item { GlassDivider() }
-            item { ToggleRow(tr("Vergrößerungsglas"), state.waterdropApps, subtitle = tr("App-Kacheln wölben sich beim Auswählen"), icon = Icons.Outlined.ZoomIn) }
+            item { ToggleRow(tr("Lupe"), state.waterdropApps, subtitle = tr("App-Kacheln wölben sich beim Auswählen"), icon = Icons.Outlined.ZoomIn) }
         }
     }
 }
@@ -475,7 +475,7 @@ fun AppearancePanel(state: LauncherState) {
     val first = rememberFirstFocus()
     GlassPanel(tr("Darstellung")) {
         PanelList {
-            item { ToggleRow(tr("Vergrößerungsglas"), state.waterdropMenus, Modifier.focusRequester(first), subtitle = tr("Kacheln in Menüs & Symbole der Statusleiste"), icon = Icons.Outlined.ZoomIn) }
+            item { ToggleRow(tr("Lupe"), state.waterdropMenus, Modifier.focusRequester(first), subtitle = tr("Kacheln in Menüs & Symbole der Statusleiste"), icon = Icons.Outlined.ZoomIn) }
             item { ToggleRow(tr("Unschärfe"), state.dockFrosted, icon = Icons.Outlined.BlurOn) }
             item { ToggleRow(tr("Dunkler Hintergrund"), state.dockDark, icon = Icons.Outlined.DarkMode) }
         }
