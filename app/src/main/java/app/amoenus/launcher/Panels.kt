@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
@@ -49,6 +50,7 @@ import androidx.compose.material.icons.outlined.TipsAndUpdates
 import androidx.compose.material.icons.outlined.ViewCarousel
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -84,7 +86,7 @@ import java.util.Locale
 enum class Panel(val parentName: String?) {
     None(null), Settings(null), Interface("Settings"), InterfaceApps("Interface"), Weather("InterfaceApps"),
     WeatherLocation("Weather"), WeatherProvider("Weather"), DockCount("Interface"), Wallpaper("Interface"),
-    StatusBar("Interface"), Appearance("Interface"), FocusThickness("Appearance"), Language("Settings"),
+    StatusBar("Interface"), Appearance("Interface"), Language("Settings"),
     AppsDesign("Interface"), PlexConnect("InterfaceApps"), TokenHelp("PlexConnect"),
     HomeButton("Settings"), Apps("Settings"), AllApps(null), Inputs(null);
 
@@ -108,6 +110,13 @@ fun Modifier.panelKeys(back: () -> Unit): Modifier = this
         @Suppress("DEPRECATION")
         exit = { FocusRequester.Cancel }
     }
+
+/** Auswahl darf diesen Bereich nicht betreten (z. B. Startseite, solange ein Fenster offen ist). */
+@OptIn(ExperimentalComposeUiApi::class)
+fun Modifier.blockEnter(blocked: Boolean): Modifier = focusProperties {
+    @Suppress("DEPRECATION")
+    enter = { if (blocked) FocusRequester.Cancel else FocusRequester.Default }
+}
 
 /** Einstellungs-Fenster: links unter dem Zahnrad, schmal, mit Titel und Trennlinie. */
 @Composable
@@ -219,7 +228,7 @@ fun InterfacePanel(state: LauncherState, onOpen: (Panel) -> Unit) {
     }
 }
 
-/** Interface → Apps-Design: Standard, Monochrome Apps oder Wassertropfen (nur App-Kacheln). */
+/** Interface → Apps-Design: Standard oder Monochrome Apps; Wassertropfen wirkt zusätzlich auf die gewählte Variante. */
 @Composable
 fun AppsDesignPanel(state: LauncherState) {
     val first = rememberFirstFocus()
@@ -231,6 +240,8 @@ fun AppsDesignPanel(state: LauncherState) {
                         if (d == state.appsDesign) Modifier.focusRequester(first) else Modifier, subtitle = tr(d.subtitle))
                 }
             }
+            item { GlassDivider() }
+            item { ToggleRow(tr("Wassertropfen"), state.waterdropApps, subtitle = tr("App-Kacheln wölben sich beim Auswählen"), icon = Icons.Outlined.WaterDrop) }
         }
     }
 }
@@ -276,8 +287,11 @@ fun InterfaceAppsPanel(state: LauncherState, plex: PlexEngine, onConnectFor: (La
 
 /** „Plex verbinden“ mit Token – übernommen aus dem Plex Launcher. */
 @Composable
-fun PlexConnectDialog(plex: PlexEngine, onConnected: () -> Unit, onCancel: () -> Unit, onTokenHelp: () -> Unit) {
+fun PlexConnectDialog(plex: PlexEngine, onConnected: () -> Unit, onCancel: () -> Unit) {
     val first = rememberFirstFocus()
+    val helpButton = remember { FocusRequester() }
+    var showHelp by remember { mutableStateOf(false) }
+    var helpClosed by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     var token by remember { mutableStateOf("") }
     var manual by remember { mutableStateOf(plex.manualServerUrl.orEmpty()) }
@@ -294,7 +308,9 @@ fun PlexConnectDialog(plex: PlexEngine, onConnected: () -> Unit, onCancel: () ->
             else message = if (plex.serverUnreachable) tr("Plex-Server gerade nicht erreichbar – ist der Server-Rechner eingeschaltet?") else tr("Plex: %s").format(plex.error ?: "")
         }
     }
-    CenterWindow(width = 400.dp) {
+    // Zurück schließt erst die Hilfe, dann den Dialog (= Abbrechen)
+    CompositionLocalProvider(LocalPanelBack provides { if (showHelp) { showHelp = false; helpClosed++ } else onCancel() }) {
+    CenterWindow(width = 400.dp, focusable = !showHelp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(30.dp).background(Color(0xFF111111), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
                 Text("›", fontSize = 22.sp, fontWeight = FontWeight.Black, color = Glass.PlexOrange)
@@ -316,7 +332,7 @@ fun PlexConnectDialog(plex: PlexEngine, onConnected: () -> Unit, onCancel: () ->
         if (showManual) GlassTextField(manual, { manual = it }, tr("Server-Adresse manuell (optional)"), onSearch = { connect() }, modifier = Modifier.padding(top = 8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
             if (!showManual) GlassButton("＋ " + tr("Server-Adresse manuell (optional)"), { showManual = true })
-            GlassButton("? " + tr("Token finden"), onTokenHelp)
+            GlassButton("? " + tr("Token finden"), { showHelp = true }, Modifier.focusRequester(helpButton))
         }
         message?.let { Text(it, fontSize = 9.sp, color = Color(0xFFFFC37A), modifier = Modifier.padding(top = 8.dp)) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp).align(Alignment.End)) {
@@ -324,6 +340,10 @@ fun PlexConnectDialog(plex: PlexEngine, onConnected: () -> Unit, onCancel: () ->
             GlassButton(if (busy) tr("Verbinde …") else tr("Verbinden"), { if (!busy) connect() }, primary = true)
         }
     }
+    if (showHelp) TokenHelpDialog { showHelp = false; helpClosed++ }
+    }
+    // Nach dem Schließen der Hilfe wieder auf „Token finden“
+    LaunchedEffect(helpClosed) { if (helpClosed > 0) runCatching { helpButton.requestFocus() } }
 }
 
 /** Kleines Fenster hinter „? Token finden“. */
@@ -339,11 +359,13 @@ fun TokenHelpDialog(onClose: () -> Unit) {
 
 /** Fenster in der Mitte (Dialoge) – gleiche Fensterfläche wie alle anderen. */
 @Composable
-fun CenterWindow(width: androidx.compose.ui.unit.Dp, scrim: Boolean = true, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+fun CenterWindow(width: androidx.compose.ui.unit.Dp, scrim: Boolean = true, focusable: Boolean = true, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     val back = LocalPanelBack.current
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (scrim) 0.45f else 0.25f)), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.width(width).window(RoundedCornerShape(18.dp), opaque = 0.97f).padding(16.dp).panelKeys(back),
+            Modifier.width(width).window(RoundedCornerShape(18.dp), opaque = 0.97f).padding(16.dp)
+                .blockEnter(!focusable)
+                .panelKeys(back),
             content = content,
         )
     }
@@ -429,7 +451,7 @@ fun StatusBarPanel(state: LauncherState) {
 }
 
 @Composable
-fun AppearancePanel(state: LauncherState, onOpen: (Panel) -> Unit) {
+fun AppearancePanel(state: LauncherState) {
     val first = rememberFirstFocus()
     val both = tr("Alle Fenster")
     GlassPanel(tr("Darstellung")) {
@@ -439,29 +461,6 @@ fun AppearancePanel(state: LauncherState, onOpen: (Panel) -> Unit) {
             item { ToggleRow(tr("Unschärfe"), state.dockFrosted, subtitle = both, icon = Icons.Outlined.BlurOn) }
             item { ToggleRow(tr("Schatten"), state.dockShadow, subtitle = both, icon = Icons.Outlined.Layers) }
             item { ToggleRow(tr("Dunkler Hintergrund"), state.dockDark, subtitle = both, icon = Icons.Outlined.DarkMode) }
-            item { ToggleRow(tr("Fokusrahmen anzeigen"), state.focusBorders, icon = Icons.Outlined.CenterFocusStrong) }
-            item {
-                GlassRow(tr("Stärke des Fokusrahmens"), { onOpen(Panel.FocusThickness) }, icon = Icons.Outlined.CropFree, chevron = true,
-                    subtitle = focusLabel(state.focusThickness))
-            }
-        }
-    }
-}
-
-private fun focusLabel(i: Int) =
-    "${tr(LauncherState.FOCUS_NAMES[i])} (${LauncherState.FOCUS_WIDTHS[i].toString().replace('.', ',')} dp)"
-
-@Composable
-fun FocusThicknessPanel(state: LauncherState) {
-    val first = rememberFirstFocus()
-    GlassPanel(tr("Stärke des Fokusrahmens")) {
-        PanelList {
-            LauncherState.FOCUS_NAMES.indices.forEach { i ->
-                item {
-                    RadioRow(focusLabel(i), i == state.focusThickness, { state.chooseFocusThickness(i) },
-                        if (i == state.focusThickness) Modifier.focusRequester(first) else Modifier)
-                }
-            }
         }
     }
 }
@@ -532,26 +531,26 @@ fun AppsPanel(
     state: LauncherState,
     tab: AppsTab,
     onTab: (AppsTab) -> Unit,
-    onLaunch: (AppEntry) -> Unit,
     onMenu: (AppEntry) -> Unit,
 ) {
-    val first = rememberFirstFocus()
+    val tabFocus = remember { AppsTab.entries.associateWith { FocusRequester() } }
+    LaunchedEffect(Unit) { runCatching { tabFocus.getValue(tab).requestFocus() } }
     GlassPanel(tr(tab.title)) {
         // Reiter: Alle / Favoriten / Ausgeblendet
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 8.dp)
-                .background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(26.dp))
-                .padding(6.dp),
+                .padding(vertical = 6.dp)
+                .background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(18.dp))
+                .padding(4.dp),
         ) {
             AppsTab.entries.forEach { t ->
-                TabButton(selected = t == tab, onClick = { onTab(t) }, modifier = Modifier.weight(1f).let { if (t == tab) it.focusRequester(first) else it }) {
+                TabButton(selected = t == tab, onClick = { onTab(t) }, modifier = Modifier.weight(1f).focusRequester(tabFocus.getValue(t))) {
                     when (t) {
-                        AppsTab.All -> AppsGridIcon(22.dp)
-                        AppsTab.Favorites -> Icon(Icons.Filled.Star, contentDescription = tr(t.title))
-                        AppsTab.Hidden -> Icon(Icons.Filled.VisibilityOff, contentDescription = tr(t.title))
+                        AppsTab.All -> AppsGridIcon(15.dp)
+                        AppsTab.Favorites -> Icon(Icons.Filled.Star, contentDescription = tr(t.title), modifier = Modifier.size(17.dp))
+                        AppsTab.Hidden -> Icon(Icons.Filled.VisibilityOff, contentDescription = tr(t.title), modifier = Modifier.size(17.dp))
                     }
                 }
             }
@@ -569,18 +568,19 @@ fun AppsPanel(
                     AppsTab.Hidden -> tr("Keine ausgeblendeten Apps.")
                     AppsTab.All -> tr("Apps werden geladen …")
                 },
-                style = MaterialTheme.typography.bodyLarge, color = Glass.TextDim, modifier = Modifier.padding(8.dp),
+                fontSize = Glass.RowValue, color = Glass.TextDim, modifier = Modifier.padding(6.dp),
             )
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
-            items(apps, key = { tab.name + it.packageName }) { app ->
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(7.dp), contentPadding = PaddingValues(vertical = 6.dp)) {
+            itemsIndexed(apps, key = { _, it -> tab.name + it.packageName }) { i, app ->
                 GlassRow(
                     title = app.label,
-                    // In „Ausgeblendet“ öffnet OK das Menü (zum Einblenden), sonst startet die App
-                    onClick = { if (tab == AppsTab.Hidden) onMenu(app) else onLaunch(app) },
+                    // Kurzer Druck öffnet das App-Menü (ohne „Neu anordnen“), startet die App nicht
+                    onClick = { onMenu(app) },
                     onLongClick = { onMenu(app) },
                     leading = { AppIcon(app) },
-                    chevron = true,
+                    // ▲ aus der ersten Zeile führt zurück zu den Reitern
+                    modifier = if (i == 0) Modifier.focusProperties { up = tabFocus.getValue(tab) } else Modifier,
                 )
             }
         }
@@ -589,10 +589,10 @@ fun AppsPanel(
 
 @Composable
 private fun TabButton(selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(14.dp)
     Surface(
         onClick = onClick,
-        modifier = modifier.height(56.dp),
+        modifier = modifier.height(38.dp),
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = if (selected) Color.White.copy(alpha = 0.22f) else Color.Transparent,

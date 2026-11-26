@@ -36,6 +36,7 @@ class LauncherState(private val prefs: LauncherPrefs) {
         runCatching { AppsDesign.valueOf(prefs.string("apps_design") ?: "") }.getOrNull()
             ?: if (prefs.bool("monochrome", false)) AppsDesign.Monochrome else AppsDesign.Standard
     ); private set
+    val waterdropApps = Toggle("waterdrop_apps", prefs.string("apps_design") == "Waterdrop")
     fun chooseAppsDesign(d: AppsDesign) { appsDesign = d; prefs.setString("apps_design", d.name) }
 
     // Apps auf der Startseite

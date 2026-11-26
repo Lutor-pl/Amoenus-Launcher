@@ -204,10 +204,11 @@ private fun TopBar(
     modifier: Modifier = Modifier,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth().padding(start = 26.dp, end = 33.dp, top = 12.dp)) {
-        StatusButton(Icons.Outlined.Settings, tr("Einstellungen"), onOpenSettings, Modifier.focusRequester(gearFocus))
-        if (state.showNetwork.on) NetworkIndicator(Modifier.padding(start = 4.dp, end = 4.dp))
-        if (state.showVoiceSearch.on) StatusButton(Icons.Outlined.Mic, tr("Sprachsuche"), onVoiceSearch)
-        if (state.showInputs.on) StatusButton(Icons.Outlined.Input, tr("Eingänge"), onOpenInputs)
+        val gap = Modifier.padding(end = 6.dp) // 20 % der Symbolbreite
+        StatusButton(Icons.Outlined.Settings, tr("Einstellungen"), onOpenSettings, gap.focusRequester(gearFocus))
+        if (state.showNetwork.on) NetworkIndicator(gap)
+        if (state.showVoiceSearch.on) StatusButton(Icons.Outlined.Mic, tr("Sprachsuche"), onVoiceSearch, gap)
+        if (state.showInputs.on) StatusButton(Icons.Outlined.Input, tr("Eingänge"), onOpenInputs, gap)
         if (!homeButtonReady) {
             Text(tr("Home-Taste einrichten"), fontSize = 10.sp, color = Color(0xFFFFC37A), modifier = Modifier.padding(start = 8.dp))
         }
@@ -273,7 +274,14 @@ private fun Clock(showDate: Boolean, showTime: Boolean) {
 /** Eine Anzeige für heute und morgen, ganz oben mittig; der Hintergrund läuft weich ins Bild aus. */
 @Composable
 private fun WeatherTop(weather: WeatherController, modifier: Modifier = Modifier) {
-    val report = weather.report ?: return
+    val report = weather.report
+    if (report == null) {
+        Text(
+            if (weather.loading || !weather.failed) tr("Wetter wird geladen …") else tr("Wetter nicht verfügbar"),
+            fontSize = 11.sp, color = Color.White.copy(alpha = 0.75f), modifier = modifier.padding(top = 14.dp),
+        )
+        return
+    }
     Row(
         horizontalArrangement = Arrangement.spacedBy(31.dp),
         modifier = modifier
@@ -639,14 +647,14 @@ private fun DockTile(onClick: () -> Unit, modifier: Modifier = Modifier, content
         modifier = modifier.aspectRatio(16f / 9f).onFocusChanged { focused = it.isFocused }.okKeys(onClick, onClick),
         shape = CardDefaults.shape(TileShape),
         colors = CardDefaults.colors(containerColor = Color.White.copy(alpha = 0.12f)),
-        scale = CardDefaults.scale(focusedScale = if (look.waterdropApps) 1.12f else 1.1f),
+        scale = CardDefaults.scale(focusedScale = if (look.waterdropApps) 1.13f else 1.1f),
         border = CardDefaults.border(
             border = Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)), shape = TileShape),
             focusedBorder = if (look.focusBorder > 0.dp) Border(BorderStroke(look.focusBorder + 1.dp, Glass.Accent), shape = TileShape) else Border.None,
         ),
         glow = CardDefaults.glow(focusedGlow = Glow(Glass.Glow.copy(alpha = 0.85f), 18.dp)),
     ) {
-        Box(Modifier.fillMaxSize().waterdrop(look.waterdropApps && focused, TileShape, 1.4f), contentAlignment = Alignment.Center) { content() }
+        Box(Modifier.fillMaxSize().waterdrop(look.waterdropApps && focused, TileShape, 1.54f), contentAlignment = Alignment.Center) { content() }
     }
 }
 

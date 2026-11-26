@@ -91,7 +91,7 @@ fun AppCard(
             .okKeys(onClick, onMenu),
         shape = CardDefaults.shape(shape),
         colors = CardDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.Transparent),
-        scale = CardDefaults.scale(focusedScale = if (look.waterdropApps) 1.12f else 1.1f),
+        scale = CardDefaults.scale(focusedScale = if (look.waterdropApps) 1.13f else 1.1f),
         border = CardDefaults.border(
             focusedBorder = if (look.focusBorder > 0.dp) Border(BorderStroke(look.focusBorder + 1.dp, Glass.Accent), shape = shape) else Border.None,
         ),
@@ -103,7 +103,7 @@ fun AppCard(
                 .fillMaxSize()
                 .graphicsLayer { alpha = if (mono) 0.8f else 1f }   // Monochrom: 80 % Deckkraft
                 .background(tileBg)
-                .waterdrop(look.waterdropApps && focused, shape, strength = 1.4f),
+                .waterdrop(look.waterdropApps && focused, shape, strength = 1.54f),
             contentAlignment = Alignment.Center,
         ) {
             when {

@@ -58,6 +58,7 @@ fun AppMenu(
     onDismiss: () -> Unit,
     onOpen: () -> Unit,
     onReorder: () -> Unit,
+    allowReorder: Boolean = true,
     onAppInfo: () -> Unit,
     onUninstall: () -> Unit,
 ) {
@@ -107,7 +108,7 @@ fun AppMenu(
                 GlassDivider(Modifier.padding(vertical = 6.dp))
 
                 MenuItem(Icons.AutoMirrored.Filled.OpenInNew, tr("Öffnen"), Modifier.focusRequester(first)) { onDismiss(); onOpen() }
-                if (isFavorite) MenuItem(Icons.Filled.OpenWith, tr("Neu anordnen")) { onDismiss(); onReorder() }
+                if (isFavorite && allowReorder) MenuItem(Icons.Filled.OpenWith, tr("Neu anordnen")) { onDismiss(); onReorder() }
                 MenuItem(
                     if (isFavorite) Icons.Filled.Star else Icons.Filled.StarBorder,
                     when {

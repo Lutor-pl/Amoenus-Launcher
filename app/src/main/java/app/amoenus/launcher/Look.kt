@@ -8,7 +8,6 @@ import androidx.compose.ui.unit.dp
 enum class AppsDesign(val title: String, val subtitle: String) {
     Standard("Standard", "Originale App-Farben"),
     Monochrome("Monochrome Apps", "Weiße Kacheln, dunkles Logo · 80 % Deckkraft"),
-    Waterdrop("Wassertropfen", "App-Kacheln wölben sich beim Auswählen"),
 }
 
 /**
@@ -21,11 +20,11 @@ data class Look(
     val frosted: Boolean = true,         // Darstellung → Unschärfe
     val shadow: Boolean = true,          // Darstellung → Schatten
     val darkBackground: Boolean = false, // Darstellung → Dunkler Hintergrund
-    val focusBorder: Dp = 2.dp,          // Darstellung → Fokusrahmen + Stärke
+    val focusBorder: Dp = 2.dp,          // fest „Mittel“
     val appsDesign: AppsDesign = AppsDesign.Standard,
+    val waterdropApps: Boolean = false,  // Apps-Design → Wassertropfen (auf Standard oder Monochrom)
 ) {
     val monochrome get() = appsDesign == AppsDesign.Monochrome
-    val waterdropApps get() = appsDesign == AppsDesign.Waterdrop
 }
 
 val LocalLook = compositionLocalOf { Look() }
@@ -36,6 +35,7 @@ fun LauncherState.look() = Look(
     frosted = dockFrosted.on,
     shadow = dockShadow.on,
     darkBackground = dockDark.on,
-    focusBorder = if (focusBorders.on) LauncherState.FOCUS_WIDTHS[focusThickness].dp else 0.dp,
+    focusBorder = 2.dp,
     appsDesign = appsDesign,
+    waterdropApps = waterdropApps.on,
 )

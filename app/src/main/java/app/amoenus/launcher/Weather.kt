@@ -47,8 +47,8 @@ class WeatherController(context: Context) {
     var provider by mutableStateOf(runCatching { WeatherProvider.valueOf(sp.getString("provider", "Auto")!!) }.getOrDefault(WeatherProvider.Auto)); private set
     var imperial by mutableStateOf(sp.getBoolean("imperial", false)); private set
     var locationName by mutableStateOf(sp.getString("name", null)); private set
-    private var lat = sp.getFloat("lat", Float.NaN).toDouble()
-    private var lon = sp.getFloat("lon", Float.NaN).toDouble()
+    private var lat by mutableStateOf(sp.getFloat("lat", Float.NaN).toDouble())
+    private var lon by mutableStateOf(sp.getFloat("lon", Float.NaN).toDouble())
 
     var report by mutableStateOf<WeatherReport?>(null); private set
     var loading by mutableStateOf(false); private set
@@ -95,7 +95,11 @@ class WeatherController(context: Context) {
         }
         loading = false
         failed = r.isFailure
-        r.getOrNull()?.let { report = it; lastLoad = System.currentTimeMillis() }
+        r.exceptionOrNull()?.let { android.util.Log.w("AmoenusWeather", "Wetter-Abruf fehlgeschlagen ($provider, $lat/$lon)", it) }
+        r.getOrNull()?.let {
+            report = it; lastLoad = System.currentTimeMillis()
+            android.util.Log.i("AmoenusWeather", "Wetter geladen: ${it.source}, ${it.days.size} Tage")
+        }
     }
 
     private fun openMeteo(): WeatherReport {

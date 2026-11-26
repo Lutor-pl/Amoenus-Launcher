@@ -28,6 +28,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.FocusRequester
 import androidx.core.content.ContextCompat
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.darkColorScheme
@@ -105,6 +108,7 @@ class MainActivity : ComponentActivity() {
                     val isDefault = remember(state.refreshTick) { HomeIntegration.isDefaultLauncher(this) }
                     val serviceOn = remember(state.refreshTick) { HomeIntegration.isServiceEnabled(this) }
                     var menuApp by remember { mutableStateOf<AppEntry?>(null) }
+                    var menuFromSettings by remember { mutableStateOf(false) }
                     var reorderPkg by remember { mutableStateOf<String?>(null) }
 
                     fun closeAll() { panel = Panel.None; menuApp = null; reorderPkg = null; dockFocusTick++ }
@@ -137,7 +141,10 @@ class MainActivity : ComponentActivity() {
 
                     Box(Modifier.fillMaxSize()) {
                       CompositionLocalProvider(LocalPanelBack provides goBack, LocalLook provides state.look()) {
+                        // Solange ein Fenster offen ist, kann die Auswahl die Startseite nicht betreten
+                        val windowOpen = panel != Panel.None || menuApp != null
                         HomeScreen(
+                            modifier = Modifier.blockEnter(windowOpen).focusGroup(),
                             state = state,
                             plex = plex,
                             weather = weather,
@@ -145,7 +152,7 @@ class MainActivity : ComponentActivity() {
                             homeButtonReady = isDefault || serviceOn,
                             focusTick = dockFocusTick,
                             onLaunch = ::launch,
-                            onMenu = { menuApp = it },
+                            onMenu = { menuFromSettings = false; menuApp = it },
                             onOpenAllApps = { panel = Panel.AllApps },
                             onOpenSettings = { panel = Panel.Settings },
                             onOpenPlexItem = ::openInPlex,
@@ -168,24 +175,18 @@ class MainActivity : ComponentActivity() {
                             Panel.Interface -> InterfacePanel(state) { panel = it }
                             Panel.InterfaceApps -> InterfaceAppsPanel(state, plex, onConnectFor = { plexToggle = it; panel = Panel.PlexConnect }) { panel = it }
                             Panel.AppsDesign -> AppsDesignPanel(state)
-                            Panel.PlexConnect, Panel.TokenHelp -> {
-                                InterfaceAppsPanel(state, plex, onConnectFor = {}) {}
-                                PlexConnectDialog(
-                                    plex,
-                                    onConnected = { plexToggle?.set(true); plexToggle = null; panel = Panel.InterfaceApps },
-                                    onCancel = { plexToggle = null; panel = Panel.InterfaceApps },
-                                    onTokenHelp = { panel = Panel.TokenHelp },
-                                )
-                                if (panel == Panel.TokenHelp) TokenHelpDialog { panel = Panel.PlexConnect }
-                            }
+                            Panel.PlexConnect, Panel.TokenHelp -> PlexConnectDialog(
+                                plex,
+                                onConnected = { plexToggle?.set(true); plexToggle = null; panel = Panel.InterfaceApps },
+                                onCancel = { plexToggle = null; panel = Panel.InterfaceApps },
+                            )
                             Panel.Weather -> WeatherPanel(state, weather) { panel = it }
                             Panel.WeatherProvider -> WeatherProviderPanel(weather)
                             Panel.WeatherLocation -> WeatherLocationPanel(weather) { panel = Panel.Weather }
                             Panel.DockCount -> DockCountPanel(state)
                             Panel.Wallpaper -> WallpaperPicker(state, wallpapers, onBack = goBack, requestStorage = ::withStoragePermission)
                             Panel.StatusBar -> StatusBarPanel(state)
-                            Panel.Appearance -> AppearancePanel(state) { panel = it }
-                            Panel.FocusThickness -> FocusThicknessPanel(state)
+                            Panel.Appearance -> AppearancePanel(state)
                             Panel.HomeButton -> HomeButtonPanel(isDefault, serviceOn) {
                                 openSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS)
                             }
@@ -193,8 +194,7 @@ class MainActivity : ComponentActivity() {
                                 state = state,
                                 tab = appsTab,
                                 onTab = { appsTab = it },
-                                onLaunch = ::launch,
-                                onMenu = { menuApp = it },
+                                onMenu = { menuFromSettings = true; menuApp = it },
                             )
                             Panel.AllApps -> AllAppsScreen(state, onLaunch = ::launch, onMenu = { menuApp = it }, onBack = goBack)
                             Panel.Inputs -> InputsPanel(::openInput)
@@ -208,6 +208,7 @@ class MainActivity : ComponentActivity() {
                             state = state,
                             onDismiss = { menuApp = null },
                             onOpen = { launch(app) },
+                            allowReorder = !menuFromSettings,
                             onReorder = { panel = Panel.None; reorderPkg = app.packageName },
                             onAppInfo = { openAppInfo(app.packageName) },
                             onUninstall = { uninstall(app.packageName) },

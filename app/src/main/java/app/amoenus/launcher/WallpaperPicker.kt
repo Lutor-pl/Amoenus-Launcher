@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Folder
@@ -26,6 +26,10 @@ import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Usb
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -70,7 +74,11 @@ fun WallpaperPicker(state: LauncherState, wallpapers: Wallpapers, onBack: () -> 
     var tab by remember { mutableStateOf(PickerTab.All) }
     var ownVersion by remember { mutableIntStateOf(0) } // nach Import/Löschen neu einlesen
     var browseDir by remember { mutableStateOf<File?>(null) }
-    val first = rememberFirstFocus()
+    // Fokus auf die Reiter: beim Öffnen „Alle“, nach Zurück aus „Durchsuchen“ wieder „Durchsuchen“
+    val chipFocus = remember { PickerTab.entries.associateWith { FocusRequester() } }
+    var focusChip by remember { mutableStateOf(PickerTab.All) }
+    var focusTick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(focusTick) { runCatching { chipFocus.getValue(focusChip).requestFocus() } }
 
     val own = remember(ownVersion) { wallpapers.ownImages() }
     val items: List<PickItem> = when (tab) {
@@ -85,12 +93,12 @@ fun WallpaperPicker(state: LauncherState, wallpapers: Wallpapers, onBack: () -> 
     }
 
     // Zurück: im Ordner eine Ebene hoch, sonst Fenster schließen
-    val back = {
+    val back: () -> Unit = {
         val dir = browseDir
         when {
             tab == PickerTab.Browse && dir != null ->
                 browseDir = if (wallpapers.storageRoots().any { it.second == dir }) null else dir.parentFile
-            tab == PickerTab.Browse -> tab = PickerTab.All
+            tab == PickerTab.Browse -> { tab = PickerTab.All; focusChip = PickerTab.Browse; focusTick++ }
             else -> onBack()
         }
     }
@@ -111,7 +119,7 @@ fun WallpaperPicker(state: LauncherState, wallpapers: Wallpapers, onBack: () -> 
                 PickerTab.entries.forEach { t ->
                     Chip(
                         tr(t.title), selected = t == tab, folder = t == PickerTab.Browse,
-                        modifier = if (t == PickerTab.All) Modifier.focusRequester(first) else Modifier,
+                        modifier = Modifier.focusRequester(chipFocus.getValue(t)),
                     ) {
                         if (t == PickerTab.Browse) requestStorage { tab = t; browseDir = null } else tab = t
                     }
@@ -120,11 +128,14 @@ fun WallpaperPicker(state: LauncherState, wallpapers: Wallpapers, onBack: () -> 
 
             Box(Modifier.weight(1f)) {
                 if (tab == PickerTab.Browse) {
-                    Browser(wallpapers, browseDir, onOpenDir = { browseDir = it }, onPick = { f ->
-                        val copy = wallpapers.import(f)
-                        ownVersion++
-                        state.chooseCustomWallpaper(copy.path)
-                    })
+                    // key: bei jedem Ordnerwechsel neu, damit die Auswahl im Fenster bleibt
+                    key(browseDir) {
+                        Browser(wallpapers, browseDir, upTo = chipFocus.getValue(PickerTab.Browse), onOpenDir = { browseDir = it }, onPick = { f ->
+                            val copy = wallpapers.import(f)
+                            ownVersion++
+                            state.chooseCustomWallpaper(copy.path)
+                        })
+                    }
                 } else if (items.isEmpty()) {
                     Column(Modifier.padding(12.dp)) {
                         Text(tr("Noch keine eigenen Bilder"), style = MaterialTheme.typography.titleLarge, color = Color.White)
@@ -138,9 +149,11 @@ fun WallpaperPicker(state: LauncherState, wallpapers: Wallpapers, onBack: () -> 
                         verticalArrangement = Arrangement.spacedBy(20.dp),
                         contentPadding = PaddingValues(6.dp),
                     ) {
-                        items(items, key = { it.key }) { item ->
+                        itemsIndexed(items, key = { _, it -> it.key }) { i, item ->
                             PickTile(
                                 item, wallpapers, current = isCurrent(item),
+                                // ▲ aus der ersten Bildreihe zu den Reitern
+                                modifier = if (i < 5) Modifier.focusProperties { up = chipFocus.getValue(tab) } else Modifier,
                                 onClick = {
                                     when (item) {
                                         is PickItem.BuiltIn -> state.chooseBackground(item.index)
@@ -197,11 +210,11 @@ private fun Chip(text: String, selected: Boolean, folder: Boolean, modifier: Mod
 }
 
 @Composable
-private fun PickTile(item: PickItem, wallpapers: Wallpapers, current: Boolean, onClick: () -> Unit, onLongClick: (() -> Unit)?) {
+private fun PickTile(item: PickItem, wallpapers: Wallpapers, current: Boolean, onClick: () -> Unit, onLongClick: (() -> Unit)?, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(16.dp)
     Card(
         onClick = onClick,
-        modifier = Modifier.aspectRatio(1.45f).okKeys(onClick, onLongClick),
+        modifier = modifier.aspectRatio(1.45f).okKeys(onClick, onLongClick),
         shape = CardDefaults.shape(shape),
         colors = CardDefaults.colors(containerColor = Color(0xFF1B2430)),
         scale = CardDefaults.scale(focusedScale = 1.06f),
@@ -237,7 +250,7 @@ private fun PickTile(item: PickItem, wallpapers: Wallpapers, current: Boolean, o
 
 /** Speicher durchsuchen: Ordner öffnen, Bild importieren. */
 @Composable
-private fun Browser(wallpapers: Wallpapers, dir: File?, onOpenDir: (File) -> Unit, onPick: (File) -> Unit) {
+private fun Browser(wallpapers: Wallpapers, dir: File?, upTo: FocusRequester, onOpenDir: (File) -> Unit, onPick: (File) -> Unit) {
     val entries: List<Triple<String, File, Boolean>> = remember(dir) {
         if (dir == null) wallpapers.storageRoots().map { Triple(if (it.first.startsWith("TV")) tr(it.first) else it.first, it.second, true) }
         else wallpapers.list(dir).map { Triple(it.name, it, it.isDirectory) }
@@ -253,7 +266,7 @@ private fun Browser(wallpapers: Wallpapers, dir: File?, onOpenDir: (File) -> Uni
             item(key = file.path) {
                 GlassRow(
                     name, { if (isDir) onOpenDir(file) else onPick(file) },
-                    if (i == 0) Modifier.focusRequester(first) else Modifier,
+                    if (i == 0) Modifier.focusRequester(first).focusProperties { up = upTo } else Modifier,
                     icon = when {
                         dir == null && name.startsWith("USB") -> Icons.Outlined.Usb
                         isDir -> Icons.Outlined.FolderOpen
