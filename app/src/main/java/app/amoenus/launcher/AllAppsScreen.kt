@@ -30,9 +30,10 @@ import androidx.tv.material3.Text
 fun AllAppsScreen(state: LauncherState, onLaunch: (AppEntry) -> Unit, onMenu: (AppEntry) -> Unit, onBack: () -> Unit) {
     val apps = state.visibleApps()
     val first = rememberFirstFocus()
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)).padding(horizontal = 30.dp, vertical = 20.dp)) {
+    // Fenster wie die Einstellungen: ohne Rahmen, weicher Übergang (Rand um 20 dp größer, Inhalt bleibt gleich groß)
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)).padding(horizontal = 10.dp, vertical = 0.dp)) {
         Column(
-            Modifier.fillMaxSize().window(RoundedCornerShape(22.dp)).padding(horizontal = 18.dp, vertical = 14.dp).panelKeys(onBack),
+            Modifier.fillMaxSize().softWindow(20.dp).padding(horizontal = 38.dp, vertical = 34.dp).panelKeys(onBack),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppsGridIcon(16.dp)

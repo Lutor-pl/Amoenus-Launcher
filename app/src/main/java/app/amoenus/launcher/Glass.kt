@@ -1,5 +1,10 @@
 package app.amoenus.launcher
 
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -104,6 +109,28 @@ fun Modifier.windowFill(opaque: Float = 0.80f): Modifier = composed {
             if (look.frosted) it.background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.03f))))
             else it
         }
+}
+
+/**
+ * Fensterfläche ohne Rahmen, die zu allen Seiten weich ([fade]) in den Hintergrund ausläuft.
+ * Nur der Hintergrund wird ausgeblendet, der Inhalt bleibt voll sichtbar.
+ */
+fun Modifier.softWindow(fade: Dp = 20.dp, opaque: Float = 0.80f): Modifier = composed {
+    val look = LocalLook.current
+    val base = Glass.Graphite.copy(alpha = if (look.glassWindows) 0.46f else opaque)
+    drawBehind {
+        drawIntoCanvas { c ->
+            c.saveLayer(Rect(Offset.Zero, size), Paint())
+            drawRect(base)
+            if (look.darkBackground) drawRect(Color.Black.copy(alpha = 0.30f))
+            if (look.frosted) drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.03f))))
+            val h = (fade.toPx() / size.width).coerceIn(0f, 0.5f)
+            val v = (fade.toPx() / size.height).coerceIn(0f, 0.5f)
+            drawRect(Brush.horizontalGradient(*ramp(h)), blendMode = BlendMode.DstIn)
+            drawRect(Brush.verticalGradient(*ramp(v)), blendMode = BlendMode.DstIn)
+            c.restore()
+        }
+    }
 }
 
 /** Kompatibel zu älterem Code. */
