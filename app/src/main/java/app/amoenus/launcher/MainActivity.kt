@@ -194,8 +194,9 @@ class MainActivity : ComponentActivity() {
                                 tab = appsTab,
                                 onTab = { appsTab = it },
                                 onMenu = { menuFromSettings = true; menuApp = it },
+                                menuOpen = menuApp != null,
                             )
-                            Panel.AllApps -> AllAppsScreen(state, onLaunch = ::launch, onMenu = { menuApp = it }, onBack = goBack)
+                            Panel.AllApps -> AllAppsScreen(state, onLaunch = ::launch, onMenu = { menuApp = it }, onBack = goBack, menuOpen = menuApp != null)
                             Panel.Inputs -> InputsPanel(::openInput)
                         }
                       }
@@ -205,7 +206,13 @@ class MainActivity : ComponentActivity() {
                         AppMenu(
                             app = app,
                             state = state,
-                            onDismiss = { menuApp = null },
+                            onDismiss = {
+                                // Menü aus der Favoritenleiste: Ist die App danach nicht mehr in der Leiste
+                                // (abgeheftet oder ausgeblendet), die Auswahl zurück auf die Leiste setzen
+                                val gone = state.favoriteApps().none { it.packageName == app.packageName }
+                                menuApp = null
+                                if (panel == Panel.None && gone) dockFocusTick++
+                            },
                             onOpen = { launch(app) },
                             allowReorder = !menuFromSettings,
                             onReorder = { panel = Panel.None; reorderPkg = app.packageName },

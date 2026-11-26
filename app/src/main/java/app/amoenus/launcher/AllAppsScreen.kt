@@ -13,11 +13,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -27,9 +32,20 @@ import androidx.tv.material3.Text
 
 /** „Alle Apps“ aus der Favoritenleiste: großes Fenster wie „Bild auswählen“, alle installierten Apps in 6 Spalten. */
 @Composable
-fun AllAppsScreen(state: LauncherState, onLaunch: (AppEntry) -> Unit, onMenu: (AppEntry) -> Unit, onBack: () -> Unit) {
+fun AllAppsScreen(state: LauncherState, onLaunch: (AppEntry) -> Unit, onMenu: (AppEntry) -> Unit, onBack: () -> Unit, menuOpen: Boolean = false) {
     val apps = state.visibleApps()
     val first = rememberFirstFocus()
+    // Nach dem App-Menü die Auswahl zurückholen (z. B. wenn die App ausgeblendet wurde und verschwunden ist)
+    val gridState = androidx.compose.runtime.remember { androidx.compose.foundation.lazy.grid.LazyGridState() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val tileFocus = androidx.compose.runtime.remember(apps.size) { List(apps.size) { if (it == 0) first else FocusRequester() } }
+    var lastTile by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(-1) }
+    androidx.compose.runtime.LaunchedEffect(menuOpen) {
+        if (menuOpen || lastTile < 0 || tileFocus.isEmpty()) return@LaunchedEffect
+        androidx.compose.runtime.withFrameNanos { }
+        val i = lastTile.coerceAtMost(tileFocus.lastIndex)
+        focusLazyItem(scope, i, tileFocus[i], gridState.layoutInfo.visibleItemsInfo.any { it.index == i }) { gridState.scrollToItem(it) }
+    }
     // Fenster wie die Einstellungen: ohne Rahmen, weicher Übergang (Rand um 20 dp größer, Inhalt bleibt gleich groß)
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)).padding(horizontal = 10.dp, vertical = 0.dp)) {
         Column(
@@ -43,18 +59,19 @@ fun AllAppsScreen(state: LauncherState, onLaunch: (AppEntry) -> Unit, onMenu: (A
             }
             GlassDivider(Modifier.padding(top = 2.dp))
             LazyVerticalGrid(
+                state = gridState,
                 columns = GridCells.Fixed(6),
                 contentPadding = PaddingValues(10.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier.weight(1f),
             ) {
-                items(apps, key = { it.packageName }) { app ->
+                itemsIndexed(apps, key = { _, it -> it.packageName }) { i, app ->
                     AppCard(
                         app = app,
                         onClick = { onLaunch(app) },
                         onMenu = { onMenu(app) },
-                        modifier = if (app == apps.firstOrNull()) Modifier.focusRequester(first) else Modifier,
+                        modifier = Modifier.focusRequester(tileFocus[i]).onFocusChanged { if (it.isFocused) lastTile = i },
                     )
                 }
             }

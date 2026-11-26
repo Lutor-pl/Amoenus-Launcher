@@ -56,6 +56,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -65,6 +66,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -559,8 +561,10 @@ fun AppsPanel(
     tab: AppsTab,
     onTab: (AppsTab) -> Unit,
     onMenu: (AppEntry) -> Unit,
+    menuOpen: Boolean = false,
 ) {
     val tabFocus = remember { AppsTab.entries.associateWith { FocusRequester() } }
+    var lastRow by remember(tab) { mutableIntStateOf(-1) }
     LaunchedEffect(Unit) { runCatching { tabFocus.getValue(tab).requestFocus() } }
     GlassPanel(tr(tab.title)) {
         // Reiter: Alle / Favoriten / Ausgeblendet
@@ -603,6 +607,17 @@ fun AppsPanel(
         val listState = remember(tab) { LazyListState() }
         val scope = rememberCoroutineScope()
         val rowFocus = remember(tab, apps.size) { List(apps.size) { FocusRequester() } }
+        // Nach dem App-Menü die Auswahl zurückholen: Wurde die App ausgeblendet/eingeblendet/abgeheftet,
+        // ist ihre Zeile weg – dann die nächste Zeile nehmen, bei leerer Liste den aktiven Reiter.
+        LaunchedEffect(menuOpen) {
+            if (menuOpen || lastRow < 0) return@LaunchedEffect
+            androidx.compose.runtime.withFrameNanos { }
+            if (rowFocus.isEmpty()) runCatching { tabFocus.getValue(tab).requestFocus() }
+            else {
+                val i = lastRow.coerceAtMost(rowFocus.lastIndex)
+                focusLazyItem(scope, i, rowFocus[i], listState.layoutInfo.visibleItemsInfo.any { it.index == i }) { listState.scrollToItem(it) }
+            }
+        }
         fun goUp(i: Int) {
             if (i <= 0) { runCatching { tabFocus.getValue(tab).requestFocus() }; return }
             val prev = i - 1
@@ -616,7 +631,7 @@ fun AppsPanel(
                     onClick = { onMenu(app) },
                     onLongClick = { onMenu(app) },
                     leading = { AppIcon(app) },
-                    modifier = Modifier.focusRequester(rowFocus[i]).onPreviewKeyEvent { e ->
+                    modifier = Modifier.focusRequester(rowFocus[i]).onFocusChanged { if (it.isFocused) lastRow = i }.onPreviewKeyEvent { e ->
                         if (e.key != Key.DirectionUp) return@onPreviewKeyEvent false
                         if (e.type == KeyEventType.KeyDown) goUp(i)
                         true
