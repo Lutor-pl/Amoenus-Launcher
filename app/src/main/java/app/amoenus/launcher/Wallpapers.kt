@@ -51,6 +51,8 @@ class Wallpapers(private val context: Context) {
 
     /** Bild in „Eigene“ kopieren; vorhandene Namen bekommen eine Nummer. */
     fun import(src: File): File {
+        // Schon importiert (gleicher Name und gleiche Größe)? Dann das vorhandene Bild nehmen statt einer Kopie
+        File(ownDir, src.name).takeIf { it.exists() && it.length() == src.length() }?.let { return it }
         var target = File(ownDir, src.name)
         var n = 1
         while (target.exists()) target = File(ownDir, "${src.nameWithoutExtension}-${n++}.${src.extension}")
