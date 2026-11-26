@@ -166,7 +166,20 @@ class PlexEngine(private val context: Context) {
     }
 
     /** Automatischer Abgleich nur, wenn der letzte länger als 6 Stunden her ist. */
-    fun isDue() = configured && (lastUpdated?.let { System.currentTimeMillis() - it >= AUTO_REFRESH_MS } ?: true)
+    /** Automatischer Abgleich fällig? Zählt auch fehlgeschlagene automatische Versuche – also höchstens alle 6 Stunden. */
+    fun isDue(): Boolean {
+        if (!configured) return false
+        val last = maxOf(lastUpdated ?: 0L, sp.getLong("last_auto_attempt", 0L))
+        val now = System.currentTimeMillis()
+        return last == 0L || now - last >= AUTO_REFRESH_MS || now < last
+    }
+
+    /** Automatischer Abgleich (nur wenn fällig). „Aktualisieren“ ruft dagegen [refresh] direkt auf – jederzeit erlaubt. */
+    suspend fun autoRefresh() {
+        if (!isDue() || loading) return
+        sp.edit().putLong("last_auto_attempt", System.currentTimeMillis()).apply()
+        refresh()
+    }
 
     // ------------------------------------------------------------------ Abgleich
 

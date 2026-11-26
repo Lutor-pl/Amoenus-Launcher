@@ -122,11 +122,11 @@ class MainActivity : ComponentActivity() {
                     val plexWanted = plex.configured && (state.showNewOnPlex.on || state.showContinueWatching.on)
                     LaunchedEffect(plexWanted) {
                         while (plexWanted) {
-                            if (plex.isDue()) plex.refresh()
+                            plex.autoRefresh()
                             kotlinx.coroutines.delay(15 * 60_000L)
                         }
                     }
-                    LaunchedEffect(state.refreshTick) { if (plexWanted && plex.isDue()) plex.refresh() }
+                    LaunchedEffect(state.refreshTick) { if (plexWanted) plex.autoRefresh() }
                     // Welcher Schalter nach erfolgreicher Plex-Verbindung eingeschaltet wird
                     var plexToggle by remember { mutableStateOf<LauncherState.Toggle?>(null) }
 
