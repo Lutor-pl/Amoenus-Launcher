@@ -106,11 +106,14 @@ fun Modifier.panelKeys(back: () -> Unit): Modifier = this
         if (it.type == KeyEventType.KeyUp) back()
         true
     }
-    .focusGroup()
+    // Reihenfolge wichtig: focusProperties gilt für das nächste Fokus-Ziel danach. Steht es VOR focusGroup,
+    // sperrt es nur das Verlassen des Fensters. Stand es dahinter, landete die Sperre auf der ersten Liste
+    // bzw. dem Raster im Fenster – dann kam man von dort nie zu den Reitern darüber.
     .focusProperties {
         @Suppress("DEPRECATION")
         exit = { FocusRequester.Cancel }
     }
+    .focusGroup()
 
 /** ▲ führt gezielt zu [target] (zuverlässiger als die automatische Suche, z. B. aus Listen und Rastern). */
 fun Modifier.upTo(target: FocusRequester): Modifier = onPreviewKeyEvent { e ->
