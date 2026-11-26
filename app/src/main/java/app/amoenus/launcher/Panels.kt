@@ -470,7 +470,7 @@ fun AppearancePanel(state: LauncherState) {
     val both = tr("Alle Fenster")
     GlassPanel(tr("Darstellung")) {
         PanelList {
-            item { ToggleRow(tr("Glasfenster"), state.glassWindows, Modifier.focusRequester(first), subtitle = tr("Alle Fenster und Leiste als dunkles Glas"), icon = Icons.Outlined.SpaceDashboard) }
+            item { ToggleRow(tr("Glasfenster"), state.glassWindows, Modifier.focusRequester(first), subtitle = tr("Alle Fenster als dunkles Glas"), icon = Icons.Outlined.SpaceDashboard) }
             item { ToggleRow(tr("Vergrößerungsglas"), state.waterdropMenus, subtitle = tr("Kacheln in Menüs & Symbole der Statusleiste"), icon = Icons.Outlined.ZoomIn) }
             item { ToggleRow(tr("Unschärfe"), state.dockFrosted, subtitle = both, icon = Icons.Outlined.BlurOn) }
             item { ToggleRow(tr("Schatten"), state.dockShadow, subtitle = both, icon = Icons.Outlined.Layers) }

@@ -185,7 +185,7 @@ fun HomeScreen(
                 TopBar(state, homeButtonReady, gearFocus, onOpenSettings, onVoiceSearch, onOpenInputs,
                     Modifier.align(Alignment.TopStart).verticalKeys(up = null, down = if (showBanner) bannerFocus else dockFocus))
                 if (showWeather) WeatherTop(weather, Modifier.align(Alignment.TopCenter))
-                Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp)) {
+                Column(Modifier.align(Alignment.BottomCenter)) {
                     Dock(
                         state, dockFocus, onLaunch, onMenu, onOpenAllApps, reorderPkg, onReorderMove, onReorderDone,
                         upTarget = if (showBanner) bannerFocus else gearFocus,
@@ -637,12 +637,19 @@ private fun Dock(
         // Kachelbreite nach der eingestellten Anzahl, damit die Leiste beim Hinzufügen nur wächst
         val gap = if (slots >= 7) 12.dp else 16.dp
         val tiles = slots + 1
-        val tileWidth = ((maxWidth - 36.dp - gap * (tiles - 1)) / tiles).coerceAtMost(150.dp)
+        val tileWidth = ((maxWidth - DockPadH * 2 - gap * (tiles - 1)) / tiles).coerceAtMost(150.dp)
+        // Festes Design der Leiste (unabhängig von „Darstellung“): halbdunkles Glas, 40 % Deckkraft,
+        // ohne Rahmen und Schatten, zu allen Seiten weich in das Hintergrundbild auslaufend.
+        Box(contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.matchParentSize().feather(horizontalEdge = 0.06f, verticalEdge = 0.32f)
+                .background(Color(0xFF0A0C10).copy(alpha = 0.40f))
+                .background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.07f), 0.45f to Color.Transparent)),
+        )
         Row(
             horizontalArrangement = Arrangement.spacedBy(gap),
             modifier = Modifier
-                .window(RoundedCornerShape(28.dp))
-                .padding(horizontal = 18.dp, vertical = 16.dp)
+                .padding(horizontal = DockPadH, vertical = 34.dp)
                 .onPreviewKeyEvent { e ->
                     if (reorderPkg == null) {
                         // Feste Wege: ▲ Banner bzw. Zahnrad, ▼ Weiterschauen (falls an)
@@ -675,8 +682,12 @@ private fun Dock(
                 }
             }
         }
+        }
     }
 }
+
+/** Innenabstand der Leiste links/rechts (Platz für den weichen Übergang). */
+private val DockPadH = 44.dp
 
 @Composable
 private fun DockTile(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {

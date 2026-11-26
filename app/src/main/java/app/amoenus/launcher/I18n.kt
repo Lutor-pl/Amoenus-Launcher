@@ -62,6 +62,7 @@ object I18n {
         "Vergrößerungsglas" to t("Magnifying glass", "Szkło powiększające", "Lente d'ingrandimento", "Loupe", "Lupa"),
         "App-Kacheln wölben sich beim Auswählen" to t("App tiles bulge when selected", "Kafelki uwypuklają się po wybraniu", "I riquadri si incurvano quando selezionati", "Les tuiles se bombent à la sélection", "Los mosaicos se abomban al seleccionarlos"),
         "Glasfenster" to t("Glass windows", "Szklane okna", "Finestre di vetro", "Fenêtres en verre", "Ventanas de cristal"),
+        "Alle Fenster als dunkles Glas" to t("All windows as dark glass", "Wszystkie okna jako ciemne szkło", "Tutte le finestre in vetro scuro", "Toutes les fenêtres en verre sombre", "Todas las ventanas como cristal oscuro"),
         "Alle Fenster und Leiste als dunkles Glas" to t("All windows and the bar as dark glass", "Wszystkie okna i pasek jako ciemne szkło", "Tutte le finestre e la barra in vetro scuro", "Toutes les fenêtres et la barre en verre sombre", "Todas las ventanas y la barra como cristal oscuro"),
         "Kacheln in Menüs & Symbole der Statusleiste" to t("Menu tiles & status bar icons", "Kafelki menu i ikony paska stanu", "Riquadri dei menu e icone della barra di stato", "Tuiles des menus et icônes de la barre d'état", "Mosaicos de menús e iconos de la barra de estado"),
         "Alle Fenster" to t("All windows", "Wszystkie okna", "Tutte le finestre", "Toutes les fenêtres", "Todas las ventanas"),

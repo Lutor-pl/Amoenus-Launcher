@@ -48,9 +48,10 @@ data class WeatherReport(val days: List<WeatherDay>, val source: String)
 
 class WeatherController(context: Context) {
     private val sp = context.getSharedPreferences("weather", Context.MODE_PRIVATE)
-    /** App-Kennung für Nominatim und MET Norway (beide verlangen eine; keine persönlichen Daten). */
+    /** App-Kennung mit Projektseite als Kontakt – verlangen Nominatim und MET Norway. */
     private val userAgent = "AmoenusLauncher/" +
-        (runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "1") + " (Android TV)"
+        (runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "1") +
+        " (Android TV; +https://github.com/Lutor-pl/Amoenus-Launcher)"
 
     var imperial by mutableStateOf(sp.getBoolean("imperial", false)); private set
     var locationName by mutableStateOf(sp.getString("name", null)); private set
