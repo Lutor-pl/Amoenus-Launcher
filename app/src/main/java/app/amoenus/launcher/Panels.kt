@@ -160,15 +160,15 @@ fun GlassPanel(title: String, content: @Composable () -> Unit) {
         // Der Rand ist um PanelFade größer, damit der Verlauf vor den Kacheln endet (Inhalt bleibt an derselben Stelle).
         Box(
             Modifier
-                .padding(start = 26.dp - PanelFade, top = 50.dp - PanelFade, bottom = (20.dp - PanelFade).coerceAtLeast(0.dp))
-                .width(Glass.PanelWidth + PanelFade * 2),
+                .padding(start = PanelOuterStart, top = PanelOuterTop)
+                .width(PanelInnerStart + Glass.PanelWidth - 24.dp + 12.dp + PanelFade),
         ) {
             // Fläche nur so groß wie der Inhalt (Titel + Kacheln), nicht bis zum unteren Bildrand
-            Box(Modifier.matchParentSize().featherDp(PanelFade, PanelFade).windowFill())
+            Box(Modifier.matchParentSize().softWindow(PanelFade))
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp + PanelFade, vertical = 14.dp + PanelFade)
+                    .padding(start = PanelInnerStart, end = 12.dp + PanelFade, top = 64.dp - PanelOuterTop, bottom = 14.dp + PanelFade)
                     .panelKeys(back),
             ) {
                 Text(title, fontSize = Glass.TitleSize, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 4.dp))
@@ -180,7 +180,11 @@ fun GlassPanel(title: String, content: @Composable () -> Unit) {
 }
 
 /** Breite des weichen Übergangs am Fensterrand. */
-private val PanelFade = 20.dp
+private val PanelFade = 36.dp
+// Inhalt bleibt an derselben Stelle (links 38 dp, oben 64 dp); der Rand wächst nach außen, soweit Platz ist
+private val PanelOuterStart = (26.dp - PanelFade).coerceAtLeast(0.dp)
+private val PanelOuterTop = (50.dp - PanelFade).coerceAtLeast(0.dp)
+private val PanelInnerStart = 38.dp - PanelOuterStart
 
 @Composable
 fun rememberFirstFocus(): FocusRequester {

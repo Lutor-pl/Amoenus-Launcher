@@ -110,10 +110,10 @@ fun WallpaperPicker(state: LauncherState, wallpapers: Wallpapers, onBack: () -> 
         }
     }
 
-    // Fenster wie die Einstellungen: ohne Rahmen, weicher Übergang (Rand um 20 dp größer, Inhalt bleibt gleich groß)
+    // Fenster wie die Einstellungen: ohne Rahmen, weicher Übergang (Rand für den breiten weichen Übergang (36 dp), Inhalt bleibt gleich groß)
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)).padding(horizontal = 10.dp, vertical = 0.dp)) {
         Column(
-            Modifier.fillMaxSize().softWindow(20.dp).padding(horizontal = 38.dp, vertical = 34.dp).panelKeys(back),
+            Modifier.fillMaxSize().softWindow(36.dp, corner = 32.dp).padding(horizontal = 40.dp, vertical = 40.dp).panelKeys(back),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Image, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))

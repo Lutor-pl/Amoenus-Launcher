@@ -1,5 +1,7 @@
 package app.amoenus.launcher
 
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.geometry.Rect
@@ -115,19 +117,36 @@ fun Modifier.windowFill(opaque: Float = 0.80f): Modifier = composed {
  * Fensterfläche ohne Rahmen, die zu allen Seiten weich ([fade]) in den Hintergrund ausläuft.
  * Nur der Hintergrund wird ausgeblendet, der Inhalt bleibt voll sichtbar.
  */
-fun Modifier.softWindow(fade: Dp = 20.dp, opaque: Float = 0.80f): Modifier = composed {
+fun Modifier.softWindow(fade: Dp = 36.dp, corner: Dp = 28.dp, opaque: Float = 0.80f): Modifier = composed {
     val look = LocalLook.current
     val base = Glass.Graphite.copy(alpha = if (look.glassWindows) 0.46f else opaque)
     drawBehind {
+        val bounds = Rect(Offset.Zero, size)
         drawIntoCanvas { c ->
-            c.saveLayer(Rect(Offset.Zero, size), Paint())
+            c.saveLayer(bounds, Paint())
+            // Füllung nach „Darstellung“
             drawRect(base)
             if (look.darkBackground) drawRect(Color.Black.copy(alpha = 0.30f))
             if (look.frosted) drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.03f))))
-            val h = (fade.toPx() / size.width).coerceIn(0f, 0.5f)
-            val v = (fade.toPx() / size.height).coerceIn(0f, 0.5f)
-            drawRect(Brush.horizontalGradient(*ramp(h)), blendMode = BlendMode.DstIn)
-            drawRect(Brush.verticalGradient(*ramp(v)), blendMode = BlendMode.DstIn)
+            // Maske: ineinanderliegende abgerundete Flächen, von außen (fast unsichtbar) nach innen (voll) –
+            // so läuft das Fenster rundherum weich aus, auch in den Ecken (abgerundet statt eckig)
+            c.saveLayer(bounds, Paint().apply { blendMode = BlendMode.DstIn })
+            val f = fade.toPx().coerceAtMost(minOf(size.width, size.height) / 2f)
+            val steps = 28
+            for (k in 1..steps) {
+                val t = k / steps.toFloat()
+                val a = t * t * t * (t * (t * 6 - 15) + 10) // smootherstep
+                val inset = f * (k - 1) / steps
+                val r = corner.toPx() + (f - inset)
+                drawRoundRect(
+                    color = Color.Black.copy(alpha = a),
+                    topLeft = Offset(inset, inset),
+                    size = Size(size.width - inset * 2, size.height - inset * 2),
+                    cornerRadius = CornerRadius(r, r),
+                    blendMode = BlendMode.Src,
+                )
+            }
+            c.restore()
             c.restore()
         }
     }
