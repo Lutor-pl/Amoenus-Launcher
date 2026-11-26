@@ -1,5 +1,11 @@
 package app.amoenus.launcher
 
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -119,42 +125,54 @@ fun Modifier.windowFill(opaque: Float = WindowOpacity): Modifier = composed {
  */
 fun Modifier.softWindow(fade: Dp = 96.dp, outset: Dp = 72.dp, corner: Dp = 28.dp, opaque: Float = WindowOpacity): Modifier = composed {
     val look = LocalLook.current
-    val base = Glass.Graphite.copy(alpha = opaque)
-    drawBehind {
+    val dark = look.darkBackground
+    val frosted = look.frosted
+    // Leistung: Fläche samt weichem Rand wird nur einmal je Größe als Bild berechnet (Mi Box hat eine
+    // schwache Grafik). Danach wird nur noch dieses Bild gezeigt – Navigation und Scrollen bleiben flüssig.
+    drawWithCache {
         val o = outset.toPx()
-        val w = size.width + o * 2
-        val h = size.height + o * 2
-        val bounds = Rect(-o, -o, size.width + o, size.height + o)
-        drawIntoCanvas { c ->
-            c.saveLayer(bounds, Paint())
-            // Füllung nach „Darstellung“
-            drawRect(base, topLeft = Offset(-o, -o), size = Size(w, h))
-            if (look.darkBackground) drawRect(Color.Black.copy(alpha = 0.30f), topLeft = Offset(-o, -o), size = Size(w, h))
-            if (look.frosted) drawRect(
-                Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.03f)), startY = -o, endY = size.height + o),
-                topLeft = Offset(-o, -o), size = Size(w, h),
-            )
-            // Maske: ineinanderliegende abgerundete Flächen von außen (unsichtbar) nach innen (voll)
-            c.saveLayer(bounds, Paint().apply { blendMode = BlendMode.DstIn })
-            val f = fade.toPx().coerceAtMost(minOf(w, h) / 2f)
-            val steps = 40
-            for (k in 1..steps) {
-                val t = k / steps.toFloat()
-                val a = t * t * t * (t * (t * 6 - 15) + 10) // smootherstep
-                val inset = f * (k - 1) / steps
-                val r = corner.toPx() + (f - inset)
-                drawRoundRect(
-                    color = Color.Black.copy(alpha = a),
-                    topLeft = Offset(-o + inset, -o + inset),
-                    size = Size(w - inset * 2, h - inset * 2),
-                    cornerRadius = CornerRadius(r, r),
-                    blendMode = BlendMode.Src,
-                )
-            }
-            c.restore()
-            c.restore()
-        }
+        // halbe Auflösung genügt für den weichen Verlauf und spart Speicher (Vollbild ≈ 3 MB statt 11 MB)
+        val q = 0.5f
+        val w = ((size.width + o * 2) * q).toInt().coerceAtLeast(1)
+        val h = ((size.height + o * 2) * q).toInt().coerceAtLeast(1)
+        val img = softWindowBitmap(w, h, fade.toPx() * q, corner.toPx() * q, opaque, dark, frosted).asImageBitmap()
+        val dstSize = IntSize((size.width + o * 2).toInt(), (size.height + o * 2).toInt())
+        val dstOffset = IntOffset(-o.toInt(), -o.toInt())
+        onDrawBehind { drawImage(img, dstOffset = dstOffset, dstSize = dstSize, filterQuality = FilterQuality.Low) }
     }
+}
+
+/** Zeichnet Füllung und weichen, abgerundeten Rand einmalig in ein Bitmap (android.graphics). */
+private fun softWindowBitmap(w: Int, h: Int, fadePx: Float, cornerPx: Float, opaque: Float, dark: Boolean, frosted: Boolean): android.graphics.Bitmap {
+    val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+    val c = android.graphics.Canvas(bmp)
+    val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    // Füllung nach „Darstellung“
+    p.color = Glass.Graphite.copy(alpha = opaque).toArgb(); c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
+    if (dark) { p.color = Color.Black.copy(alpha = 0.30f).toArgb(); c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p) }
+    if (frosted) {
+        p.shader = android.graphics.LinearGradient(0f, 0f, 0f, h.toFloat(),
+            Color.White.copy(alpha = 0.10f).toArgb(), Color.White.copy(alpha = 0.03f).toArgb(), android.graphics.Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p); p.shader = null
+    }
+    // Maske: ineinanderliegende Rundrechtecke von außen (unsichtbar) nach innen (voll), smootherstep
+    val mask = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ALPHA_8)
+    val mc = android.graphics.Canvas(mask)
+    val mp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC) }
+    val f = fadePx.coerceAtMost(minOf(w, h) / 2f)
+    val steps = 40
+    for (k in 1..steps) {
+        val t = k / steps.toFloat()
+        val a = t * t * t * (t * (t * 6 - 15) + 10)
+        val inset = f * (k - 1) / steps
+        val r = cornerPx + (f - inset)
+        mp.alpha = (a * 255).toInt()
+        mc.drawRoundRect(inset, inset, w - inset, h - inset, r, r, mp)
+    }
+    val dst = android.graphics.Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN) }
+    c.drawBitmap(mask, 0f, 0f, dst)
+    mask.recycle()
+    return bmp
 }
 
 /** Deckkraft aller Fensterflächen (vorher 80 %, auf Wunsch 10 % mehr). */
