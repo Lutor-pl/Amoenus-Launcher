@@ -20,9 +20,27 @@ class Wallpapers(private val context: Context) {
     fun storageRoots(): List<Pair<String, File>> {
         val roots = mutableListOf<Pair<String, File>>()
         @Suppress("DEPRECATION")
-        Environment.getExternalStorageDirectory()?.takeIf { it.canRead() }?.let { roots += "TV – interner Speicher" to it }
-        File("/storage").listFiles()?.filter { it.isDirectory && it.name != "emulated" && it.name != "self" && it.canRead() }
-            ?.forEach { roots += "USB-Stick (${it.name})" to it }
+        val internal = Environment.getExternalStorageDirectory()
+        internal?.takeIf { it.canRead() }?.let { roots += "TV – interner Speicher" to it }
+        // USB-Sticks: Ab Android 11 darf „/storage“ nicht mehr aufgelistet werden. Deshalb die Speicher über
+        // Android selbst ermitteln (StorageManager bzw. die App-Ordner je Speicher) und „/storage“ nur zusätzlich.
+        val found = LinkedHashSet<File>()
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            runCatching {
+                val sm = context.getSystemService(Context.STORAGE_SERVICE) as android.os.storage.StorageManager
+                sm.storageVolumes.filter { it.isRemovable && it.state == Environment.MEDIA_MOUNTED }.mapNotNullTo(found) { it.directory }
+            }
+        }
+        // …/Android/data/<App>/files → Wurzel des Speichers (funktioniert ab Android 4.4)
+        context.getExternalFilesDirs(null).filterNotNull().forEach { dir ->
+            val p = dir.absolutePath
+            val i = p.indexOf("/Android/")
+            if (i > 0) found += File(p.substring(0, i))
+        }
+        File("/storage").listFiles()?.filter { it.isDirectory && it.name != "emulated" && it.name != "self" }?.let { found += it }
+        found.filter { it.canonicalPath != internal?.canonicalPath && !it.absolutePath.startsWith("/storage/emulated") && it.canRead() }
+            .distinctBy { it.canonicalPath }
+            .forEach { roots += "USB-Stick (${it.name})" to it }
         return roots
     }
 
