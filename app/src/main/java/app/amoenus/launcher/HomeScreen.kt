@@ -232,7 +232,7 @@ private fun TopBar(
     }
 }
 
-/** Symbol der Statusleiste (30 % kleiner). Mit „Wassertropfen“ als kleine Glasblase. */
+/** Symbol der Statusleiste (30 % kleiner). Mit „Vergrößerungsglas“ als kleine Glasblase. */
 @Composable
 private fun StatusButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val look = LocalLook.current

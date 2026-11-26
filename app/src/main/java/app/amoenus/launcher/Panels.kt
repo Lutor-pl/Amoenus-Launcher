@@ -49,7 +49,7 @@ import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.Thermostat
 import androidx.compose.material.icons.outlined.TipsAndUpdates
 import androidx.compose.material.icons.outlined.ViewCarousel
-import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -256,7 +256,7 @@ fun InterfacePanel(state: LauncherState, onOpen: (Panel) -> Unit) {
     }
 }
 
-/** Interface → Apps-Design: Standard oder Monochrome Apps; Wassertropfen wirkt zusätzlich auf die gewählte Variante. */
+/** Interface → Apps-Design: Standard oder Monochrome Apps; Vergrößerungsglas wirkt zusätzlich auf die gewählte Variante. */
 @Composable
 fun AppsDesignPanel(state: LauncherState) {
     val first = rememberFirstFocus()
@@ -269,7 +269,7 @@ fun AppsDesignPanel(state: LauncherState) {
                 }
             }
             item { GlassDivider() }
-            item { ToggleRow(tr("Wassertropfen"), state.waterdropApps, subtitle = tr("App-Kacheln wölben sich beim Auswählen"), icon = Icons.Outlined.WaterDrop) }
+            item { ToggleRow(tr("Vergrößerungsglas"), state.waterdropApps, subtitle = tr("App-Kacheln wölben sich beim Auswählen"), icon = Icons.Outlined.ZoomIn) }
         }
     }
 }
@@ -485,7 +485,7 @@ fun AppearancePanel(state: LauncherState) {
     GlassPanel(tr("Darstellung")) {
         PanelList {
             item { ToggleRow(tr("Glasfenster"), state.glassWindows, Modifier.focusRequester(first), subtitle = tr("Alle Fenster und Leiste als dunkles Glas"), icon = Icons.Outlined.SpaceDashboard) }
-            item { ToggleRow(tr("Wassertropfen"), state.waterdropMenus, subtitle = tr("Kacheln in Menüs & Symbole der Statusleiste"), icon = Icons.Outlined.WaterDrop) }
+            item { ToggleRow(tr("Vergrößerungsglas"), state.waterdropMenus, subtitle = tr("Kacheln in Menüs & Symbole der Statusleiste"), icon = Icons.Outlined.ZoomIn) }
             item { ToggleRow(tr("Unschärfe"), state.dockFrosted, subtitle = both, icon = Icons.Outlined.BlurOn) }
             item { ToggleRow(tr("Schatten"), state.dockShadow, subtitle = both, icon = Icons.Outlined.Layers) }
             item { ToggleRow(tr("Dunkler Hintergrund"), state.dockDark, subtitle = both, icon = Icons.Outlined.DarkMode) }

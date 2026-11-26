@@ -95,27 +95,31 @@ fun Modifier.window(shape: Shape, opaque: Float = 0.80f): Modifier = composed {
 fun Modifier.glass(shape: Shape, alpha: Float = 0.80f): Modifier = window(shape, alpha)
 
 /**
- * „Wassertropfen“: Glanz von oben, Schatten nach unten, leichte Wölbung und etwas größer.
+ * „Vergrößerungsglas“ (intern waterdrop): Glanz von oben, Schatten nach unten, leichte Wölbung und etwas größer.
  * Ähnlich wie „Liquid Glass“, soweit Android 9 das zeichnen kann.
  */
+/** Vergrößerungsglas um 7 % verstärkt (Menüs/Statusleiste und App-Kacheln). */
+private const val BOOST = 1.07f
+
 fun Modifier.waterdrop(active: Boolean, shape: Shape, strength: Float = 1f): Modifier = composed {
     val t by animateFloatAsState(if (active) 1f else 0f, tween(220), label = "drop")
+    val k = strength * BOOST
     this
         .graphicsLayer {
-            val s = 1f + 0.05f * t * strength
+            val s = 1f + 0.05f * t * k
             scaleX = s; scaleY = s
-            rotationX = -6f * t * strength
+            rotationX = -6f * t * k
             cameraDistance = 14f * density
         }
         .drawWithContent {
             drawContent()
             if (t > 0f) {
                 drawRect(Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = 0.42f * t), 0.45f to Color.White.copy(alpha = 0.10f * t),
-                    0.75f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.18f * t),
+                    0f to Color.White.copy(alpha = 0.42f * t * BOOST), 0.45f to Color.White.copy(alpha = 0.10f * t * BOOST),
+                    0.75f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.18f * t * BOOST),
                 ))
                 drawRect(Brush.radialGradient(
-                    listOf(Color.White.copy(alpha = 0.30f * t), Color.Transparent),
+                    listOf(Color.White.copy(alpha = 0.30f * t * BOOST), Color.Transparent),
                     center = Offset(size.width * 0.5f, 0f), radius = size.width * 0.6f,
                 ))
             }

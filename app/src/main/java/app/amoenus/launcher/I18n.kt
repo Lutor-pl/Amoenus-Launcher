@@ -59,7 +59,7 @@ object I18n {
         "Monochrome Apps" to t("Monochrome apps", "Aplikacje monochromatyczne", "App monocromatiche", "Applications monochromes", "Aplicaciones monocromas"),
         "Originale App-Farben" to t("Original app colours", "Oryginalne kolory aplikacji", "Colori originali delle app", "Couleurs d'origine", "Colores originales"),
         "Weiße Kacheln, dunkles Logo · 80 % Deckkraft" to t("White tiles, dark logo · 80 % opacity", "Białe kafelki, ciemne logo · 80 % krycia", "Riquadri bianchi, logo scuro · 80 % opacità", "Tuiles blanches, logo sombre · 80 % d'opacité", "Mosaicos blancos, logo oscuro · 80 % opacidad"),
-        "Wassertropfen" to t("Water drop", "Kropla wody", "Goccia d'acqua", "Goutte d'eau", "Gota de agua"),
+        "Vergrößerungsglas" to t("Magnifying glass", "Szkło powiększające", "Lente d'ingrandimento", "Loupe", "Lupa"),
         "App-Kacheln wölben sich beim Auswählen" to t("App tiles bulge when selected", "Kafelki uwypuklają się po wybraniu", "I riquadri si incurvano quando selezionati", "Les tuiles se bombent à la sélection", "Los mosaicos se abomban al seleccionarlos"),
         "Glasfenster" to t("Glass windows", "Szklane okna", "Finestre di vetro", "Fenêtres en verre", "Ventanas de cristal"),
         "Alle Fenster und Leiste als dunkles Glas" to t("All windows and the bar as dark glass", "Wszystkie okna i pasek jako ciemne szkło", "Tutte le finestre e la barra in vetro scuro", "Toutes les fenêtres et la barre en verre sombre", "Todas las ventanas y la barra como cristal oscuro"),
