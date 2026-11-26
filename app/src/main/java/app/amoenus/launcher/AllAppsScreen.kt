@@ -46,10 +46,10 @@ fun AllAppsScreen(state: LauncherState, onLaunch: (AppEntry) -> Unit, onMenu: (A
         val i = lastTile.coerceAtMost(tileFocus.lastIndex)
         focusLazyItem(scope, i, tileFocus[i], gridState.layoutInfo.visibleItemsInfo.any { it.index == i }) { gridState.scrollToItem(it) }
     }
-    // Fenster wie die Einstellungen: ohne Rahmen, weicher Übergang (sehr weicher Übergang wie „Neu bei Plex“, Inhalt bleibt gleich groß)
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)).padding(horizontal = 56.dp, vertical = 34.dp)) {
+    // Normales Fenster mit Rahmen; der weiche Übergang gilt nur für die Einstellungsfenster
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)).padding(horizontal = 30.dp, vertical = 20.dp)) {
         Column(
-            Modifier.fillMaxSize().softWindow(fade = 96.dp, outset = 60.dp, corner = 32.dp).padding(horizontal = 4.dp, vertical = 2.dp).panelKeys(onBack),
+            Modifier.fillMaxSize().window(RoundedCornerShape(22.dp)).padding(horizontal = 18.dp, vertical = 14.dp).panelKeys(onBack),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppsGridIcon(16.dp)
