@@ -397,7 +397,8 @@ private fun PlexRefreshRow(plex: PlexEngine, onRefresh: () -> Unit, modifier: Mo
             Text(tr("Zuletzt aktualisiert: ") + android.text.format.DateFormat.getTimeFormat(context).format(Date(it)),
                 style = plexStyle(10f, color = Color.White.copy(alpha = 0.8f)), modifier = Modifier.padding(end = 12.dp))
         }
-        GlassButton(if (plex.loading) tr("Aktualisiere …") else tr("Aktualisieren"), onRefresh, icon = Icons.Filled.Refresh, enabled = !plex.loading)
+        // Bleibt fokussierbar (sonst springt der Fokus aufs Banner und OK öffnet Plex); während des Abgleichs wirkungslos
+        GlassButton(if (plex.loading) tr("Aktualisiere …") else tr("Aktualisieren"), { if (!plex.loading) onRefresh() }, icon = Icons.Filled.Refresh)
     }
 }
 
@@ -435,20 +436,29 @@ private fun NewOnPlexBanner(
     if (index >= items.size) index = 0
     val item = items.getOrNull(index) ?: return
     var focused by remember { mutableStateOf(false) }
+    var okArmed by remember { mutableStateOf(false) }
     val look = LocalLook.current
 
     Box(
         modifier
             .focusRequester(bannerFocus)
-            .onFocusChanged { focused = it.isFocused }
+            .onFocusChanged { focused = it.isFocused; if (!it.isFocused) okArmed = false }
             .onPreviewKeyEvent { e ->
+                val ok = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
+                // OK nur auslösen, wenn der Druck auch hier begonnen hat (nicht, wenn der Fokus mitten im Druck herkommt)
+                if (ok) {
+                    when (e.type) {
+                        KeyEventType.KeyDown -> if (e.nativeKeyEvent.repeatCount == 0) okArmed = true
+                        KeyEventType.KeyUp -> { if (okArmed) onOpen(item); okArmed = false }
+                    }
+                    return@onPreviewKeyEvent true
+                }
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (e.key) {
                     Key.DirectionRight -> { index = (index + 1) % items.size; true }
                     Key.DirectionLeft -> { index = (index - 1 + items.size) % items.size; true }
                     Key.DirectionUp -> { runCatching { gearFocus.requestFocus() }; true }
                     Key.DirectionDown -> { runCatching { refreshFocus.requestFocus() }; true }
-                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { onOpen(item); true }
                     else -> false
                 }
             }
