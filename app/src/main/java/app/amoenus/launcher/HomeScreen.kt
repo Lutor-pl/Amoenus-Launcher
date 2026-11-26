@@ -135,6 +135,7 @@ fun HomeScreen(
     reorderPkg: String? = null,
     onReorderMove: (Int) -> Unit = {},
     onReorderDone: () -> Unit = {},
+    covered: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val showBanner = state.showNewOnPlex.on && plex.configured && plex.featured.isNotEmpty()
@@ -155,7 +156,10 @@ fun HomeScreen(
     val refreshFocus = remember { FocusRequester() }
     val continueFocus = remember { FocusRequester() }
     val continueRefreshFocus = remember { FocusRequester() }
-    LaunchedEffect(focusTick) { runCatching { dockFocus.requestFocus() } }
+    LaunchedEffect(focusTick) {
+        androidx.compose.runtime.withFrameNanos { } // Leiste ist nach dem Aufdecken erst ein Bild später da
+        runCatching { dockFocus.requestFocus() }
+    }
 
     // Fester Seitenwechsel statt Scrollen: ein Scroll-Bereich würde vergrößerte (fokussierte) Kacheln
     // automatisch ins Bild holen und dabei die zweite Seite aufblitzen lassen.
@@ -167,7 +171,9 @@ fun HomeScreen(
         state.customWallpaper?.let { CustomWallpaper(it, wallpapers) }
 
         val shift by animateDpAsState(if (page == 1) pageH else 0.dp, tween(260), label = "page")
-        Box(Modifier.fillMaxSize().clipToBounds()) {
+        // Leistung (Mi Box, Mali-450): Liegt ein großes Fenster (Alle Apps, Bild auswählen) darüber,
+        // nur das Hintergrundbild zeichnen – Plex-Blase, Wetter und Leiste wären ohnehin kaum zu sehen.
+        if (!covered) Box(Modifier.fillMaxSize().clipToBounds()) {
             // ------------------------------------------------ Seite 1
             Box(
                 Modifier.fillMaxWidth().height(pageH).offset(y = -shift)

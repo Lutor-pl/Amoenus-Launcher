@@ -145,6 +145,7 @@ class MainActivity : ComponentActivity() {
                         val windowOpen = panel != Panel.None || menuApp != null
                         HomeScreen(
                             modifier = Modifier.blockEnter(windowOpen).focusGroup(),
+                            covered = panel == Panel.AllApps || panel == Panel.Wallpaper,
                             state = state,
                             plex = plex,
                             weather = weather,
