@@ -1,6 +1,7 @@
 package app.amoenus.launcher
 
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.filled.Check
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -101,9 +102,14 @@ fun WallpaperPicker(state: LauncherState, wallpapers: Wallpapers, onBack: () -> 
     }
 
     // Zurück: im Ordner eine Ebene hoch, sonst Fenster schließen
+    // Eigene: Auswahl zum Löschen (null = aus). Start mit OK 2 s halten auf einem Foto.
+    var deleteSel by remember { mutableStateOf<Set<String>?>(null) }
+    val deleteButton = remember { FocusRequester() }
+    LaunchedEffect(tab) { deleteSel = null }
     val back: () -> Unit = {
         val dir = browseDir
         when {
+            deleteSel != null -> deleteSel = null
             tab == PickerTab.Browse && dir != null ->
                 browseDir = if (wallpapers.storageRoots().any { it.second == dir }) null else dir.parentFile
             tab == PickerTab.Browse -> { tab = PickerTab.All; focusChip = PickerTab.Browse; focusTick++ }
@@ -155,7 +161,30 @@ fun WallpaperPicker(state: LauncherState, wallpapers: Wallpapers, onBack: () -> 
                         Text(tr("Über „Durchsuchen“ Bilder vom Fernseher oder USB-Stick importieren – sie erscheinen dann hier."),
                             style = MaterialTheme.typography.bodyLarge, color = Glass.TextDim, modifier = Modifier.padding(top = 6.dp))
                     }
-                } else {
+                } else Column {
+                    if (tab == PickerTab.Own && deleteSel != null) {
+                    // Knöpfe über den Fotos, wie bei „Durchsuchen“
+                    val sel = deleteSel.orEmpty()
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 12.dp)) {
+                        GlassButton(
+                            tr("Löschen (%d)").format(sel.size),
+                            {
+                                if (sel.isNotEmpty()) {
+                                    if (state.customWallpaper in sel) state.chooseBackground(state.background)
+                                    own.filter { it.path in sel }.forEach { wallpapers.delete(it) }
+                                    deleteSel = null; ownVersion++
+                                }
+                            },
+                            Modifier.focusRequester(deleteButton), icon = Icons.Outlined.Delete, danger = sel.isNotEmpty(),
+                        )
+                        GlassButton(
+                            if (sel.size == own.size) tr("Auswahl aufheben") else tr("Alle auswählen"),
+                            { deleteSel = if (sel.size == own.size) emptySet() else own.map { it.path }.toSet() },
+                        )
+                        GlassButton(tr("Abbrechen"), { deleteSel = null })
+                        Text(tr("OK: Foto auswählen / abwählen · „Löschen“ entfernt die markierten Fotos aus „Eigene“"), style = MaterialTheme.typography.bodySmall, color = Glass.TextDim)
+                    }
+                    }
                     // ▲ fest verdrahtet: eine Reihe höher (bei Bedarf hinscrollen), aus der ersten Reihe zu den Reitern
                     val gridState = remember(tab) { LazyGridState() }
                     val scope = rememberCoroutineScope()
@@ -173,21 +202,25 @@ fun WallpaperPicker(state: LauncherState, wallpapers: Wallpapers, onBack: () -> 
                                 modifier = Modifier.focusRequester(tileFocus[i]).onPreviewKeyEvent { e ->
                                     if (e.key != Key.DirectionUp) return@onPreviewKeyEvent false
                                     if (e.type == KeyEventType.KeyDown) {
-                                        if (i < 5) runCatching { chipFocus.getValue(tab).requestFocus() }
+                                        if (i < 5) runCatching { if (deleteSel != null && tab == PickerTab.Own) deleteButton.requestFocus() else chipFocus.getValue(tab).requestFocus() }
                                         else focusLazyItem(scope, i - 5, tileFocus[i - 5], gridState.layoutInfo.visibleItemsInfo.any { it.index == i - 5 }) { gridState.scrollToItem(it) }
                                     }
                                     true
                                 },
+                                checked = item is PickItem.Own && deleteSel?.contains(item.file.path) == true,
                                 onClick = {
-                                    when (item) {
-                                        is PickItem.BuiltIn -> state.chooseBackground(item.index)
-                                        is PickItem.Own -> state.chooseCustomWallpaper(item.file.path)
+                                    val sel = deleteSel
+                                    when {
+                                        // in der Löschauswahl: markieren / abwählen
+                                        sel != null && item is PickItem.Own ->
+                                            deleteSel = if (item.file.path in sel) sel - item.file.path else sel + item.file.path
+                                        item is PickItem.BuiltIn -> state.chooseBackground(item.index)
+                                        item is PickItem.Own -> state.chooseCustomWallpaper(item.file.path)
                                     }
                                 },
-                                // Eigene Bilder: OK lange drücken löscht
-                                onLongClick = (item as? PickItem.Own)?.let { o -> {
-                                    if (state.customWallpaper == o.file.path) state.chooseBackground(state.background)
-                                    wallpapers.delete(o.file); ownVersion++
+                                // Eigene: OK 2 s halten startet die Auswahl zum Löschen (mit diesem Foto markiert)
+                                onLongClick = (item as? PickItem.Own)?.takeIf { tab == PickerTab.Own }?.let { o -> {
+                                    deleteSel = (deleteSel ?: emptySet()) + o.file.path
                                 } },
                             )
                         }
@@ -198,7 +231,7 @@ fun WallpaperPicker(state: LauncherState, wallpapers: Wallpapers, onBack: () -> 
             Text(
                 when (tab) {
                     PickerTab.Browse -> tr("OK: Ordner öffnen / Foto auswählen  •  Zurück: Ordner zurück")
-                    PickerTab.Own -> tr("OK: als Hintergrund festlegen  •  OK lange drücken: löschen  •  Zurück: abbrechen")
+                    PickerTab.Own -> tr(if (deleteSel != null) "OK: auswählen / abwählen  •  Zurück: Auswahl beenden" else "OK: als Hintergrund festlegen  •  OK 2 s halten: Fotos zum Löschen auswählen")
                     else -> tr("Steuerkreuz: navigieren  •  OK: als Hintergrund festlegen  •  Zurück: abbrechen")
                 },
                 style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.85f),

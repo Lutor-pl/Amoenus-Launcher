@@ -238,7 +238,7 @@ fun RadioDot(selected: Boolean) {
 
 /** Knopf im Fenster-Design (Verbinden, Abbrechen, Aktualisieren …). */
 @Composable
-fun GlassButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false, icon: ImageVector? = null, enabled: Boolean = true, styled: Boolean = false) {
+fun GlassButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false, icon: ImageVector? = null, enabled: Boolean = true, styled: Boolean = false, danger: Boolean = false) {
     val look = LocalLook.current
     val shape = RoundedCornerShape(12.dp)
     var focused by remember { mutableStateOf(false) }
@@ -249,9 +249,9 @@ fun GlassButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
             // styled (Aktualisieren bei Plex): „Dunkler Hintergrund“ dunkelt den Knopf ab, „Unschärfe“ gibt einen Schleier
-            containerColor = if (primary) Glass.PlexOrange else if (styled && look.darkBackground) Color.Black.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.08f),
+            containerColor = if (danger) Color(0xFFC0392B) else if (primary) Glass.PlexOrange else if (styled && look.darkBackground) Color.Black.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.08f),
             contentColor = if (primary) Color(0xFF111111) else Color.White,
-            focusedContainerColor = if (primary) Glass.PlexOrange else Color.White.copy(alpha = 0.28f),
+            focusedContainerColor = if (danger) Color(0xFFE04A3A) else if (primary) Glass.PlexOrange else Color.White.copy(alpha = 0.28f),
             focusedContentColor = if (primary) Color(0xFF111111) else Color.White,
         ),
         border = ClickableSurfaceDefaults.border(

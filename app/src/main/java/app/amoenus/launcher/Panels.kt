@@ -412,6 +412,12 @@ fun WeatherPanel(state: LauncherState, weather: WeatherController, onOpen: (Pane
             item { GlassRow(tr("Ort"), { onOpen(Panel.WeatherLocation) }, icon = Icons.Outlined.Place, value = weather.locationName ?: tr("Nicht festgelegt"), chevron = true) }
             item { GlassRow(tr("Einheit"), weather::toggleUnits, icon = Icons.Outlined.Thermostat, value = if (weather.imperial) "°F · mph" else "°C · km/h") }
         }
+        // Quellenangabe (verlangt von DWD und MET Norway); auf der Startseite ausgeblendet
+        Text(
+            tr("Wetterdaten: Deutscher Wetterdienst (Deutschland) · MET Norway (weltweit)"),
+            fontSize = 8.sp, color = Glass.TextDim, modifier = Modifier.padding(top = 8.dp, start = 4.dp),
+            style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.6f), androidx.compose.ui.geometry.Offset(0f, 2f), 8f)),
+        )
     }
 }
 

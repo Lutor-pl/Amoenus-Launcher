@@ -313,8 +313,7 @@ private fun WeatherTop(weather: WeatherController, modifier: Modifier = Modifier
     ) {
         report.days.forEach { d -> WeatherDayView(d, weather.imperial) }
     }
-    Text(tr("Daten: %s").format(tr(report.source)), fontSize = 7.sp, color = PlexSoftWhite.copy(alpha = 0.65f), style = TextStyle(shadow = PlexShadow),
-        modifier = modifier.padding(top = 86.dp * WX))
+    // Quellenangabe steht nicht mehr auf der Startseite, sondern unter Einstellungen › Wetter
 }
 
 @Composable
