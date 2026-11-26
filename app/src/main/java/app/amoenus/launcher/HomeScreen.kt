@@ -142,7 +142,8 @@ fun HomeScreen(
     LaunchedEffect(showWeather, weather.settingsKey) {
         while (showWeather) {
             weather.refresh()
-            delay(WeatherController.REFRESH_MS)
+            // Nach einem Fehler (z. B. kurze Störung beim Dienst) schon nach 1 Minute erneut versuchen
+            delay(if (weather.failed) 60_000L else WeatherController.REFRESH_MS)
         }
     }
 
