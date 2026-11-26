@@ -47,10 +47,10 @@ fun AllAppsScreen(state: LauncherState, onLaunch: (AppEntry) -> Unit, onMenu: (A
         val i = lastTile.coerceAtMost(tileFocus.lastIndex)
         focusLazyItem(scope, i, tileFocus[i], gridState.layoutInfo.visibleItemsInfo.any { it.index == i }) { gridState.scrollToItem(it) }
     }
-    // Ausgefülltes Fenster ohne Rahmen und ohne weichen Übergang (der gilt nur für die Einstellungsfenster)
+    // Ausgefülltes Fenster: ohne Rahmen, ohne runde Ecken, ohne weichen Übergang (der gilt nur für die Einstellungsfenster)
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)).padding(horizontal = 30.dp, vertical = 20.dp)) {
         Column(
-            Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).windowFill().padding(horizontal = 18.dp, vertical = 14.dp).panelKeys(onBack),
+            Modifier.fillMaxSize().windowFill().padding(horizontal = 18.dp, vertical = 14.dp).panelKeys(onBack),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppsGridIcon(16.dp)

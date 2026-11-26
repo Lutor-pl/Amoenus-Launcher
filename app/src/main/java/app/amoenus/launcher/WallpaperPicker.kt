@@ -110,10 +110,10 @@ fun WallpaperPicker(state: LauncherState, wallpapers: Wallpapers, onBack: () -> 
         }
     }
 
-    // Ausgefülltes Fenster ohne Rahmen und ohne weichen Übergang (der gilt nur für die Einstellungsfenster)
+    // Ausgefülltes Fenster: ohne Rahmen, ohne runde Ecken, ohne weichen Übergang (der gilt nur für die Einstellungsfenster)
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)).padding(horizontal = 30.dp, vertical = 20.dp)) {
         Column(
-            Modifier.fillMaxSize().clip(RoundedCornerShape(22.dp)).windowFill().padding(horizontal = 18.dp, vertical = 14.dp).panelKeys(back),
+            Modifier.fillMaxSize().windowFill().padding(horizontal = 18.dp, vertical = 14.dp).panelKeys(back),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Image, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
