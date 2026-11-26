@@ -1,5 +1,8 @@
 package app.amoenus.launcher
 
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.animateFloatAsState
@@ -279,6 +282,7 @@ fun GlassTextField(
 ) {
     val interaction = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     androidx.compose.foundation.text.BasicTextField(
         value = value,
         onValueChange = onValueChange,
@@ -290,6 +294,17 @@ fun GlassTextField(
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { onSearch() }),
         modifier = modifier
+            // ▲/▼ verlassen das Feld (das Textfeld würde sie sonst für den Cursor behalten – man käme nicht weg);
+            // ◀/▶ bewegen weiter den Cursor im Text
+            .onPreviewKeyEvent { e ->
+                val dir = when (e.key) {
+                    androidx.compose.ui.input.key.Key.DirectionDown -> androidx.compose.ui.focus.FocusDirection.Down
+                    androidx.compose.ui.input.key.Key.DirectionUp -> androidx.compose.ui.focus.FocusDirection.Up
+                    else -> return@onPreviewKeyEvent false
+                }
+                if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) focusManager.moveFocus(dir)
+                true
+            }
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(Color.White.copy(alpha = if (focused) 0.22f else 0.08f))
