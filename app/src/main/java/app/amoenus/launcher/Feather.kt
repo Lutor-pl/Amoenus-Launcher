@@ -10,23 +10,23 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 
 /** Weiche Rampe (smoothstep) von unsichtbar zu sichtbar und zurück, wie im Plex Launcher. */
-internal fun ramp(edge: Float): Array<Pair<Float, Color>> {
-    val steps = 12
+internal fun ramp(edge: Float, smoother: Boolean = false): Array<Pair<Float, Color>> {
+    val steps = if (smoother) 20 else 12
     val list = ArrayList<Pair<Float, Color>>()
-    // smoothstep wie vor 0.12.9 (Blase „Neu bei Plex“, Weiterschauen, Leiste: Deckkraft wie früher)
-    fun smooth(t: Float) = t * t * (3 - 2 * t)
+    // smoothstep (Leiste); smootherstep = durchsichtiger auslaufend (Neu bei Plex, Weiterschauen wie 0.12.9–0.13.2)
+    fun smooth(t: Float) = if (smoother) t * t * t * (t * (t * 6 - 15) + 10) else t * t * (3 - 2 * t)
     for (i in 0..steps) { val t = i / steps.toFloat(); list += (edge * t) to Color.Black.copy(alpha = smooth(t)) }
     for (i in steps downTo 0) { val t = i / steps.toFloat(); list += (1 - edge * t) to Color.Black.copy(alpha = smooth(t)) }
     return list.toTypedArray()
 }
 
 /** Lässt den Inhalt zu allen vier Rändern weich auslaufen – ohne sichtbare Kante. */
-fun Modifier.feather(horizontalEdge: Float = 0.22f, verticalEdge: Float = 0.30f): Modifier = this
+fun Modifier.feather(horizontalEdge: Float = 0.22f, verticalEdge: Float = 0.30f, smoother: Boolean = false): Modifier = this
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     .drawWithContent {
         drawContent()
-        drawRect(Brush.horizontalGradient(*ramp(horizontalEdge)), blendMode = BlendMode.DstIn)
-        drawRect(Brush.verticalGradient(*ramp(verticalEdge)), blendMode = BlendMode.DstIn)
+        drawRect(Brush.horizontalGradient(*ramp(horizontalEdge, smoother)), blendMode = BlendMode.DstIn)
+        drawRect(Brush.verticalGradient(*ramp(verticalEdge, smoother)), blendMode = BlendMode.DstIn)
     }
 
 /** Wie [feather], aber mit fester Breite des Übergangs – unabhängig von der Größe der Fläche. */
