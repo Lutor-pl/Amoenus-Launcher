@@ -543,11 +543,10 @@ private fun ContinueWatchingPage(
             }
         }
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(bottom = 28.dp)) {
-            Row(Modifier.fillMaxWidth().padding(start = 48.dp, end = 36.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("Weiterschauen"), style = plexStyle(13f, FontWeight.Bold))
-                // „Aktualisieren“ links, direkt neben der Überschrift
-                PlexRefreshRow(plex, onRefresh, Modifier.padding(start = 20.dp).focusRequester(refreshFocus).verticalKeys(up = dockFocus, down = firstCard))
-                Spacer(Modifier.weight(1f))
+            // „Aktualisieren“ links über der Überschrift „Weiterschauen“
+            Column(Modifier.fillMaxWidth().padding(start = 48.dp, end = 36.dp)) {
+                PlexRefreshRow(plex, onRefresh, Modifier.focusRequester(refreshFocus).verticalKeys(up = dockFocus, down = firstCard))
+                Text(tr("Weiterschauen"), style = plexStyle(13f, FontWeight.Bold), modifier = Modifier.padding(top = 14.dp))
             }
             LazyRow(
                 modifier = Modifier.verticalKeys(up = refreshFocus, down = null),
