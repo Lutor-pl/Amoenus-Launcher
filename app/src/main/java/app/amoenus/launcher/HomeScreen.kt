@@ -362,14 +362,14 @@ fun PlexKicker(text: String) {
 /** „2025 · FSK 12 · 2 Std. 6 Min. · ★ 7,4 · Krimi“ wie im Plex Launcher. */
 @Composable
 fun PlexMetaLine(item: PlexMediaItem, showRemaining: Boolean = false, showGenres: Boolean = false) {
-    val style = plexStyle(12f, color = Color(0xEBFFFFFF))
+    val style = plexStyle(12f, color = PlexSoftWhite.copy(alpha = 0.92f))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         item.episodeLine?.let { Text(it, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         item.year?.let { Text(it, style = style) }
         item.contentRating?.takeIf { it.isNotBlank() }?.let { raw ->
             val v = raw.substringAfterLast('/')
             val label = if (raw.lowercase().startsWith("de/")) tr("FSK %s").format(v) else v
-            Text(label, style = style.copy(fontSize = 10.5.sp), modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(3.dp)).padding(horizontal = 4.dp))
+            Text(label, style = style.copy(fontSize = 10.5.sp), modifier = Modifier.border(1.dp, PlexSoftWhite.copy(alpha = 0.55f), RoundedCornerShape(3.dp)).padding(horizontal = 4.dp))
         }
         item.durationMinutes?.let { Text(formatMinutes(it), style = style) }
         item.rating?.let { Text("★ " + String.format(I18n.locale, "%.1f", it), style = style) }
@@ -475,7 +475,7 @@ private fun NewOnPlexBanner(
                         Text(it.displayTitle, style = plexStyle(30f, FontWeight.ExtraBold, color = PlexSoftWhite, line = 1.05f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp))
                         Box(Modifier.padding(top = 8.dp)) { PlexMetaLine(it, showGenres = true) }
                         it.summary?.takeIf { s -> s.isNotBlank() }?.let { s ->
-                            Text(s, style = plexStyle(12f, color = Color(0xE0FFFFFF), line = 1.45f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
+                            Text(s, style = plexStyle(12f, color = PlexSoftWhite.copy(alpha = 0.88f), line = 1.45f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
                         }
                     }
                 }
@@ -521,14 +521,14 @@ private fun ContinueWatchingPage(
                     Text(it.displayTitle, style = plexStyle(30f, FontWeight.ExtraBold, color = PlexSoftWhite, line = 1.05f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp))
                     Box(Modifier.padding(top = 8.dp)) { PlexMetaLine(it) }
                     it.summary?.takeIf { s -> s.isNotBlank() }?.let { s ->
-                        Text(s, style = plexStyle(12f, color = Color(0xE0FFFFFF), line = 1.45f), maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
+                        Text(s, style = plexStyle(12f, color = PlexSoftWhite.copy(alpha = 0.88f), line = 1.45f), maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
                     }
                     it.progress?.let { p ->
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
                             Box(Modifier.width(210.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.25f))) {
                                 Box(Modifier.fillMaxHeight().fillMaxWidth(p).background(Glass.PlexOrange))
                             }
-                            it.remainingMinutes?.let { r -> Text(tr("noch %s").format(formatMinutes(r)), style = plexStyle(11f, FontWeight.Bold), modifier = Modifier.padding(start = 10.dp)) }
+                            it.remainingMinutes?.let { r -> Text(tr("noch %s").format(formatMinutes(r)), style = plexStyle(11f, FontWeight.Bold, color = PlexSoftWhite), modifier = Modifier.padding(start = 10.dp)) }
                         }
                     }
                 }
@@ -538,7 +538,7 @@ private fun ContinueWatchingPage(
             // „Aktualisieren“ links über der Überschrift „Weiterschauen“
             Column(Modifier.fillMaxWidth().padding(start = 48.dp, end = 36.dp)) {
                 PlexRefreshRow(plex, onRefresh, Modifier.focusRequester(refreshFocus).verticalKeys(up = dockFocus, down = firstCard))
-                Text(tr("Weiterschauen"), style = plexStyle(13f, FontWeight.Bold), modifier = Modifier.padding(top = 14.dp))
+                Text(tr("Weiterschauen"), style = plexStyle(13f, FontWeight.Bold, color = PlexSoftWhite), modifier = Modifier.padding(top = 14.dp))
             }
             LazyRow(
                 modifier = Modifier.verticalKeys(up = refreshFocus, down = null),
@@ -580,9 +580,9 @@ private fun ContinueCard(plex: PlexEngine, item: PlexMediaItem, onFocus: () -> U
                 }
             }
         }
-        Text(item.displayTitle, style = plexStyle(12f, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+        Text(item.displayTitle, style = plexStyle(12f, FontWeight.Bold, color = PlexSoftWhite), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
         val sub = listOfNotNull(item.episodeLine?.substringBeforeLast(" · "), item.remainingMinutes?.let { tr("noch %s").format(formatMinutes(it)) }).joinToString(" · ")
-        if (sub.isNotBlank()) Text(sub, style = plexStyle(10f, color = Color.White.copy(alpha = 0.7f)), maxLines = 1)
+        if (sub.isNotBlank()) Text(sub, style = plexStyle(10f, color = PlexSoftWhite.copy(alpha = 0.75f)), maxLines = 1)
     }
 }
 
