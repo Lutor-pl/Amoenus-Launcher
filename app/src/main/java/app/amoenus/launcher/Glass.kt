@@ -142,37 +142,45 @@ fun Modifier.softWindow(fade: Dp = 96.dp, outset: Dp = 72.dp, corner: Dp = 28.dp
     }
 }
 
-/** Zeichnet Füllung und weichen, abgerundeten Rand einmalig in ein Bitmap (android.graphics). */
+/**
+ * Zeichnet Füllung und weichen, abgerundeten Rand einmalig in ein Bitmap.
+ * Der Verlauf wird Punkt für Punkt berechnet (Abstand zu einem abgerundeten Rechteck, smootherstep),
+ * ohne Mischmodi – die wirkten auf der Mi Box nicht, das Fenster war dann hart und eckig.
+ */
 private fun softWindowBitmap(w: Int, h: Int, fadePx: Float, cornerPx: Float, opaque: Float, dark: Boolean, frosted: Boolean): android.graphics.Bitmap {
-    val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
-    val c = android.graphics.Canvas(bmp)
-    val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-    // Füllung nach „Darstellung“
-    p.color = Glass.Graphite.copy(alpha = opaque).toArgb(); c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
-    if (dark) { p.color = Color.Black.copy(alpha = 0.30f).toArgb(); c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p) }
-    if (frosted) {
-        p.shader = android.graphics.LinearGradient(0f, 0f, 0f, h.toFloat(),
-            Color.White.copy(alpha = 0.10f).toArgb(), Color.White.copy(alpha = 0.03f).toArgb(), android.graphics.Shader.TileMode.CLAMP)
-        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p); p.shader = null
+    val f = fadePx.coerceIn(1f, minOf(w, h) / 2f)
+    // inneres Rechteck (volle Deckkraft) mit Eckenradius; außen davon läuft die Fläche über f aus
+    val left = f; val top = f; val right = w - f; val bottom = h - f
+    val r = cornerPx.coerceAtMost(minOf(right - left, bottom - top) / 2f).coerceAtLeast(0f)
+    val g = Glass.Graphite
+    val px = IntArray(w * h)
+    for (y in 0 until h) {
+        // Füllfarbe dieser Zeile: Graphit (opaque) → optional 30 % Schwarz → optional heller Schleier (oben 10 %, unten 3 %)
+        var cr = g.red; var cg = g.green; var cb = g.blue; var ca = opaque
+        fun over(r2: Float, g2: Float, b2: Float, a2: Float) {
+            val na = a2 + ca * (1 - a2)
+            if (na > 0f) {
+                cr = (r2 * a2 + cr * ca * (1 - a2)) / na; cg = (g2 * a2 + cg * ca * (1 - a2)) / na; cb = (b2 * a2 + cb * ca * (1 - a2)) / na
+            }
+            ca = na
+        }
+        if (dark) over(0f, 0f, 0f, 0.30f)
+        if (frosted) over(1f, 1f, 1f, 0.10f + (0.03f - 0.10f) * (y / (h - 1f).coerceAtLeast(1f)))
+        val rgb = ((cr * 255).toInt() shl 16) or ((cg * 255).toInt() shl 8) or (cb * 255).toInt()
+        val fy = y + 0.5f
+        for (x in 0 until w) {
+            val fx = x + 0.5f
+            // Abstand zum inneren abgerundeten Rechteck (0 = innen)
+            val qx = maxOf(left + r - fx, 0f, fx - (right - r))
+            val qy = maxOf(top + r - fy, 0f, fy - (bottom - r))
+            val d = (kotlin.math.sqrt(qx * qx + qy * qy) - r).coerceAtLeast(0f)
+            val t = (1f - d / f).coerceIn(0f, 1f)
+            val m = t * t * t * (t * (t * 6 - 15) + 10) // smootherstep
+            val a = (ca * m * 255f + 0.5f).toInt().coerceIn(0, 255)
+            px[y * w + x] = (a shl 24) or rgb
+        }
     }
-    // Maske: ineinanderliegende Rundrechtecke von außen (unsichtbar) nach innen (voll), smootherstep
-    val mask = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ALPHA_8)
-    val mc = android.graphics.Canvas(mask)
-    val mp = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC) }
-    val f = fadePx.coerceAtMost(minOf(w, h) / 2f)
-    val steps = 40
-    for (k in 1..steps) {
-        val t = k / steps.toFloat()
-        val a = t * t * t * (t * (t * 6 - 15) + 10)
-        val inset = f * (k - 1) / steps
-        val r = cornerPx + (f - inset)
-        mp.alpha = (a * 255).toInt()
-        mc.drawRoundRect(inset, inset, w - inset, h - inset, r, r, mp)
-    }
-    val dst = android.graphics.Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN) }
-    c.drawBitmap(mask, 0f, 0f, dst)
-    mask.recycle()
-    return bmp
+    return android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888)
 }
 
 /** Deckkraft aller Fensterflächen (vorher 80 %, auf Wunsch 10 % mehr). */
