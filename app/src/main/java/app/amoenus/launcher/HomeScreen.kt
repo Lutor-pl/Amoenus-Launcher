@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.SettingsEthernet
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material.icons.outlined.AcUnit
+import androidx.compose.material.icons.outlined.Air
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Dehaze
 import androidx.compose.material.icons.outlined.Input
@@ -137,8 +138,12 @@ fun HomeScreen(
     val showBanner = state.showNewOnPlex.on && plex.configured && plex.featured.isNotEmpty()
     val showContinue = state.showContinueWatching.on && plex.configured && plex.continueWatching.isNotEmpty()
     val showWeather = state.showWeather.on && weather.hasLocation
-    LaunchedEffect(showWeather, weather.provider, weather.imperial, weather.locationName, focusTick) {
-        if (showWeather) weather.refreshIfStale()
+    // Wie im Plex Launcher: sofort bei jeder Änderung der Einstellungen, danach alle 30 Minuten
+    LaunchedEffect(showWeather, weather.settingsKey) {
+        while (showWeather) {
+            weather.refresh()
+            delay(WeatherController.REFRESH_MS)
+        }
     }
 
     val dockFocus = remember { FocusRequester() }
@@ -303,6 +308,8 @@ private fun WeatherTop(weather: WeatherController, modifier: Modifier = Modifier
     ) {
         report.days.forEach { d -> WeatherDayView(d, weather.imperial) }
     }
+    Text(tr("Daten: %s").format(tr(report.source)), fontSize = 7.sp, color = Color.White.copy(alpha = 0.55f),
+        modifier = modifier.padding(top = 86.dp))
 }
 
 @Composable
@@ -312,22 +319,22 @@ private fun WeatherDayView(d: WeatherDay, imperial: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(tr(d.label), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, color = Color.White.copy(alpha = 0.75f))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(weatherIcon(d.code), contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+            Icon(weatherIcon(d.condition), contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
             Text(if (d.now != null) t(d.now) else t(d.max), fontSize = 27.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 6.dp))
         }
-        Text("${tr(WeatherController.describe(d.code))} · ${t(d.max)} / ${t(d.min)}", fontSize = 11.sp, color = Color.White.copy(alpha = 0.78f))
+        Text("${tr(d.condition.title)} · ${t(d.max)} / ${t(d.min)}", fontSize = 11.sp, color = Color.White.copy(alpha = 0.78f))
     }
 }
 
-private fun weatherIcon(code: Int) = when (code) {
-    0 -> Icons.Outlined.WbSunny
-    1, 2 -> Icons.Outlined.WbCloudy
-    3 -> Icons.Outlined.Cloud
-    45, 48 -> Icons.Outlined.Dehaze
-    in 51..67, in 80..82 -> Icons.Outlined.WaterDrop
-    in 71..77, 85, 86 -> Icons.Outlined.AcUnit
-    in 95..99 -> Icons.Outlined.Thunderstorm
-    else -> Icons.Outlined.Cloud
+private fun weatherIcon(c: WeatherCondition) = when (c) {
+    WeatherCondition.Clear -> Icons.Outlined.WbSunny
+    WeatherCondition.PartlyCloudy -> Icons.Outlined.WbCloudy
+    WeatherCondition.Cloudy -> Icons.Outlined.Cloud
+    WeatherCondition.Fog -> Icons.Outlined.Dehaze
+    WeatherCondition.Drizzle, WeatherCondition.Rain, WeatherCondition.HeavyRain -> Icons.Outlined.WaterDrop
+    WeatherCondition.Sleet, WeatherCondition.Snow, WeatherCondition.Hail -> Icons.Outlined.AcUnit
+    WeatherCondition.Thunderstorm -> Icons.Outlined.Thunderstorm
+    WeatherCondition.Wind -> Icons.Outlined.Air
 }
 
 // ---------------------------------------------------------------- Plex: gemeinsame Bausteine

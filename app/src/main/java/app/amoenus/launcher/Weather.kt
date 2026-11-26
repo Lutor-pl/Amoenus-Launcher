@@ -11,32 +11,42 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
 /**
- * Wetter aus freien, öffentlichen Quellen ohne Konto und ohne API-Schlüssel:
- *  - Open-Meteo (open-meteo.com, Daten unter CC BY 4.0) inkl. Ortssuche
- *  - MET Norway (api.met.no, der Dienst hinter yr.no, Daten unter CC BY 4.0)
+ * Wetter-Engine, übertragen aus dem Plex Launcher (dort Dart/Flutter).
+ *
+ * Quellen (beide frei, ohne API-Schlüssel): Bright Sky (brightsky.dev) mit den offenen Daten des
+ * Deutschen Wetterdienstes für Deutschland, und Open-Meteo (open-meteo.com) weltweit.
+ * „Automatisch“ nimmt den DWD für Orte in Deutschland und Open-Meteo überall sonst.
  */
-enum class WeatherProvider(val title: String, val description: String, val source: String) {
-    Auto("Automatisch", "Open-Meteo, bei Ausfall MET Norway", "Open-Meteo"),
-    OpenMeteo("Open-Meteo", "Weltweit · frei und ohne Anmeldung", "Open-Meteo"),
-    MetNorway("MET Norway", "Weltweit · Wetterdienst hinter yr.no", "MET Norway"),
+enum class WeatherProvider(val title: String, val description: String) {
+    Auto("Automatisch", "Deutschland: Deutscher Wetterdienst · sonst Open-Meteo"),
+    Dwd("Deutscher Wetterdienst", "Nur Deutschland · über Bright Sky"),
+    OpenMeteo("Open-Meteo", "Weltweit · nutzt für Deutschland das DWD-Modell ICON"),
 }
 
-data class WeatherPlace(val name: String, val region: String?, val lat: Double, val lon: Double)
+/** Wetterlage auf den Kacheln; Text und Symbol kommen aus der Oberfläche. */
+enum class WeatherCondition(val title: String) {
+    Clear("Klar"), PartlyCloudy("Teilweise bewölkt"), Cloudy("Bewölkt"), Fog("Nebel"), Drizzle("Nieselregen"),
+    Rain("Regen"), HeavyRain("Starker Regen"), Sleet("Schneeregen"), Snow("Schnee"), Hail("Hagel"),
+    Thunderstorm("Gewitter"), Wind("Windig"),
+}
 
-/** Ein Tag: aktuelle Werte nur für heute. */
+data class WeatherPlace(val name: String, val region: String?, val lat: Double, val lon: Double, val countryCode: String? = null)
+
+/** Ein Tag: heute mit aktueller Temperatur, später mit dem Tageshöchstwert. */
 data class WeatherDay(
     val label: String,         // „HEUTE“ / „MORGEN“
-    val code: Int,             // WMO-Wettercode (Open-Meteo-Schema, MET wird umgerechnet)
-    val now: Double?,          // aktuelle Temperatur
+    val condition: WeatherCondition,
+    val now: Double?,
     val max: Double?,
     val min: Double?,
-    val rainChance: Int?,      // %
-    val wind: Double?,         // km/h bzw. mph
+    val rainChance: Int?,
+    val wind: Double?,
 )
 
 data class WeatherReport(val days: List<WeatherDay>, val source: String)
@@ -49,152 +59,210 @@ class WeatherController(context: Context) {
     var locationName by mutableStateOf(sp.getString("name", null)); private set
     private var lat by mutableStateOf(sp.getFloat("lat", Float.NaN).toDouble())
     private var lon by mutableStateOf(sp.getFloat("lon", Float.NaN).toDouble())
+    private var countryCode by mutableStateOf(sp.getString("country", null))
 
     var report by mutableStateOf<WeatherReport?>(null); private set
     var loading by mutableStateOf(false); private set
     var failed by mutableStateOf(false); private set
-    private var lastLoad = 0L
 
     val hasLocation get() = !lat.isNaN() && !lon.isNaN()
 
-    fun chooseProvider(p: WeatherProvider) { provider = p; sp.edit().putString("provider", p.name).apply(); lastLoad = 0 }
-    fun toggleUnits() { imperial = !imperial; sp.edit().putBoolean("imperial", imperial).apply(); lastLoad = 0 }
+    /** Ändert sich etwas davon, wird sofort neu geladen (wie im Plex Launcher). */
+    val settingsKey get() = listOf(lat, lon, provider, imperial, I18n.lang).joinToString("|")
+
+    fun chooseProvider(p: WeatherProvider) { provider = p; sp.edit().putString("provider", p.name).apply() }
+    fun toggleUnits() { imperial = !imperial; sp.edit().putBoolean("imperial", imperial).apply() }
     fun choosePlace(p: WeatherPlace) {
-        lat = p.lat; lon = p.lon; locationName = p.name
-        sp.edit().putFloat("lat", p.lat.toFloat()).putFloat("lon", p.lon.toFloat()).putString("name", p.name).apply()
-        lastLoad = 0
+        lat = p.lat; lon = p.lon; locationName = p.name; countryCode = p.countryCode
+        sp.edit().putFloat("lat", p.lat.toFloat()).putFloat("lon", p.lon.toFloat())
+            .putString("name", p.name).putString("country", p.countryCode).apply()
     }
 
-    /** Ortssuche über Open-Meteo (Stadt oder Postleitzahl). */
+    // ------------------------------------------------------------------ Abgleich
+
+    suspend fun refresh() {
+        if (!hasLocation || loading) return
+        loading = true
+        android.util.Log.i(TAG, "Wetter wird abgerufen ($provider, $lat/$lon, $countryCode)")
+        try {
+            val r = withContext(Dispatchers.IO) {
+                runCatching {
+                    if (resolveProvider() == WeatherProvider.Dwd) {
+                        try {
+                            WeatherReport(loadBrightSky(), "Deutscher Wetterdienst")
+                        } catch (e: Exception) {
+                            // Kein DWD außerhalb Deutschlands oder nicht erreichbar: Open-Meteo
+                            android.util.Log.w(TAG, "Bright Sky fehlgeschlagen, nehme Open-Meteo", e)
+                            WeatherReport(loadOpenMeteo(), "Open-Meteo")
+                        }
+                    } else WeatherReport(loadOpenMeteo(), "Open-Meteo")
+                }
+            }
+            failed = r.isFailure
+            r.exceptionOrNull()?.let { android.util.Log.w(TAG, "Wetter-Abruf fehlgeschlagen", it) }
+            r.getOrNull()?.let { report = it; android.util.Log.i(TAG, "Wetter geladen: ${it.source}, ${it.days.size} Tage") }
+        } finally {
+            loading = false
+        }
+    }
+
+    /** Kompatibel zu älterem Aufruf. */
+    suspend fun refreshIfStale() = refresh()
+
+    private fun resolveProvider(): WeatherProvider {
+        if (provider != WeatherProvider.Auto) return provider
+        return if (countryCode.orEmpty().uppercase() == "DE") WeatherProvider.Dwd else WeatherProvider.OpenMeteo
+    }
+
+    private fun temp(c: Double) = if (imperial) c * 9 / 5 + 32 else c
+    private fun windOf(kmh: Double) = if (imperial) kmh / 1.609344 else kmh
+
+    // ------------------------------------------------------------------ Open-Meteo
+
+    private fun loadOpenMeteo(): List<WeatherDay> {
+        val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m" +
+            "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max" +
+            "&timezone=auto&forecast_days=2"
+        val json = JSONObject(get(url))
+        val daily = json.getJSONObject("daily")
+        val times = daily.getJSONArray("time")
+        val current = json.optJSONObject("current")?.let { if (it.isNull("temperature_2m")) null else it.optDouble("temperature_2m") }
+        fun arr(k: String) = daily.optJSONArray(k)
+        val days = ArrayList<WeatherDay>()
+        for (i in 0 until minOf(times.length(), 2)) {
+            val high = arr("temperature_2m_max")!!.getDouble(i)
+            val low = arr("temperature_2m_min")!!.getDouble(i)
+            val rain = arr("precipitation_probability_max")?.let { if (it.isNull(i)) null else Math.round(it.getDouble(i)).toInt() }
+            val wind = arr("wind_speed_10m_max")?.let { if (it.isNull(i)) null else windOf(it.getDouble(i)) }
+            days += WeatherDay(
+                label = if (i == 0) "HEUTE" else "MORGEN",
+                condition = fromWmo(arr("weather_code")?.optInt(i, 0) ?: 0),
+                now = temp(if (i == 0 && current != null) current else high),
+                max = temp(high), min = temp(low), rainChance = rain, wind = wind,
+            )
+        }
+        return days
+    }
+
+    // ------------------------------------------------------------------ Bright Sky (DWD)
+
+    private fun loadBrightSky(): List<WeatherDay> {
+        val dayFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val cal = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
+        val today = cal.time
+        val last = Date(today.time + 2 * 86_400_000L)
+        val url = "https://api.brightsky.dev/weather?lat=$lat&lon=$lon&date=${dayFmt.format(today)}&last_date=${dayFmt.format(last)}&tz=Europe/Berlin"
+        val records = JSONObject(get(url)).optJSONArray("weather") ?: throw java.io.IOException("Keine DWD-Daten")
+        if (records.length() == 0) throw java.io.IOException("Keine DWD-Daten für diesen Ort")
+
+        // „2026-11-26T00:00:00+01:00“ → Doppelpunkt im Versatz entfernen (Muster „X“ gibt es erst ab Android 7)
+        val iso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.US)
+        class Rec(val cal: Calendar, val o: JSONObject)
+        val recs = (0 until records.length()).mapNotNull { i ->
+            val o = records.optJSONObject(i) ?: return@mapNotNull null
+            val raw = o.optString("timestamp").replace(Regex("([+-]\\d{2}):(\\d{2})$"), "$1$2").replace(Regex("Z$"), "+0000")
+            val t = runCatching { iso.parse(raw) }.getOrNull() ?: return@mapNotNull null
+            Rec(Calendar.getInstance().apply { time = t }, o)
+        }
+        fun num(o: JSONObject, k: String) = if (o.isNull(k) || !o.has(k)) null else o.optDouble(k).takeIf { !it.isNaN() }
+        val nowHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val days = ArrayList<WeatherDay>()
+        for (offset in 0..1) {
+            val day = Calendar.getInstance().apply { time = Date(today.time + offset * 86_400_000L) }
+            val hours = recs.filter { it.cal.get(Calendar.YEAR) == day.get(Calendar.YEAR) && it.cal.get(Calendar.DAY_OF_YEAR) == day.get(Calendar.DAY_OF_YEAR) }
+            if (hours.isEmpty()) continue
+            val temps = hours.mapNotNull { num(it.o, "temperature") }
+            if (temps.isEmpty()) continue
+            val precip = hours.mapNotNull { num(it.o, "precipitation_probability") }
+            val winds = hours.mapNotNull { num(it.o, "wind_speed") }
+            // Heute: Temperatur der aktuellen Stunde; später: Tageshöchstwert
+            var current = temps.max()
+            if (offset == 0) hours.firstOrNull { it.cal.get(Calendar.HOUR_OF_DAY) == nowHour }?.let { h -> num(h.o, "temperature")?.let { current = it } }
+            days += WeatherDay(
+                label = if (offset == 0) "HEUTE" else "MORGEN",
+                condition = dominantBrightSky(hours.map { it.cal to it.o }),
+                now = temp(current), max = temp(temps.max()), min = temp(temps.min()),
+                rainChance = precip.maxOrNull()?.let { Math.round(it).toInt() },
+                wind = winds.maxOrNull()?.let { windOf(it) },
+            )
+        }
+        if (days.isEmpty()) throw java.io.IOException("Keine DWD-Daten für diesen Ort")
+        return days
+    }
+
+    /** Häufigste Wetterlage am Tag (7–20 Uhr); Gewitter, Hagel, Schnee, Schneeregen und Starkregen haben Vorrang. */
+    private fun dominantBrightSky(hours: List<Pair<Calendar, JSONObject>>): WeatherCondition {
+        val counts = HashMap<WeatherCondition, Int>()
+        for ((c, o) in hours) {
+            val h = c.get(Calendar.HOUR_OF_DAY)
+            if (h < 7 || h > 20) continue
+            val cond = fromBrightSkyIcon(o.optString("icon"), if (o.isNull("precipitation")) 0.0 else o.optDouble("precipitation", 0.0))
+            counts[cond] = (counts[cond] ?: 0) + 1
+        }
+        if (counts.isEmpty()) return WeatherCondition.Cloudy
+        for (severe in listOf(WeatherCondition.Thunderstorm, WeatherCondition.Hail, WeatherCondition.Snow, WeatherCondition.Sleet, WeatherCondition.HeavyRain)) {
+            if ((counts[severe] ?: 0) >= 2) return severe
+        }
+        return counts.entries.maxByOrNull { it.value }!!.key
+    }
+
+    // ------------------------------------------------------------------ Ortssuche
+
+    /**
+     * Sucht Orte nach Name (Open-Meteo, weltweit) oder nach Postleitzahl.
+     * Postleitzahlen („10115“, „00-001“) gehen über Zippopotam für DE, PL, AT/CH,
+     * weil Open-Meteo sie ungenau trifft (10115 → New York).
+     */
     suspend fun search(query: String): Result<List<WeatherPlace>> = withContext(Dispatchers.IO) {
         runCatching {
-            val lang = Locale.getDefault().language
-            val o = JSONObject(get("https://geocoding-api.open-meteo.com/v1/search?count=8&format=json&language=$lang&name=" + URLEncoder.encode(query.trim(), "UTF-8")))
+            val q = query.trim()
+            if (q.length < 2) return@runCatching emptyList()
+            if (Regex("^[0-9][0-9 -]{2,9}$").matches(q)) {
+                val byPostcode = searchPostcode(q)
+                if (byPostcode.isNotEmpty()) return@runCatching byPostcode
+            }
+            val o = JSONObject(get("https://geocoding-api.open-meteo.com/v1/search?count=8&format=json&language=${I18n.lang}&name=" + URLEncoder.encode(q, "UTF-8")))
             val arr = o.optJSONArray("results") ?: return@runCatching emptyList()
             List(arr.length()) { arr.getJSONObject(it) }.map { r ->
+                val name = r.optString("name")
+                val region = r.optString("admin1").takeIf { it.isNotBlank() && it != name }
                 WeatherPlace(
-                    name = r.optString("name"),
-                    region = listOf(r.optString("admin1"), r.optString("country")).filter { it.isNotBlank() }.joinToString(", ").ifBlank { null },
+                    name = name,
+                    region = listOfNotNull(region, r.optString("country").takeIf { it.isNotBlank() }).joinToString(", ").ifBlank { null },
                     lat = r.getDouble("latitude"), lon = r.getDouble("longitude"),
+                    countryCode = r.optString("country_code").takeIf { it.isNotBlank() },
                 )
             }
         }
     }
 
-    /** Höchstens alle 30 Minuten neu laden. */
-    suspend fun refreshIfStale() {
-        if (!hasLocation || loading) return
-        if (report != null && System.currentTimeMillis() - lastLoad < 30 * 60_000L) return
-        loading = true
-        val r = withContext(Dispatchers.IO) {
-            when (provider) {
-                WeatherProvider.OpenMeteo -> runCatching { openMeteo() }
-                WeatherProvider.MetNorway -> runCatching { metNorway() }
-                WeatherProvider.Auto -> runCatching { openMeteo() }.recoverCatching { metNorway() }
+    private fun searchPostcode(code: String): List<WeatherPlace> {
+        val countries = if (code.contains('-')) listOf("pl") else if (code.length == 4) listOf("at", "ch") else listOf("de", "pl")
+        val out = ArrayList<WeatherPlace>()
+        for (country in countries) {
+            runCatching {
+                val json = JSONObject(get("https://api.zippopotam.us/$country/${code.replace(" ", "")}", timeout = 8_000))
+                val places = json.optJSONArray("places") ?: return@runCatching
+                for (i in 0 until places.length()) {
+                    val p = places.getJSONObject(i)
+                    out += WeatherPlace(
+                        name = p.optString("place name"),
+                        region = "${json.optString("post code")} · ${p.optString("state")}",
+                        lat = p.optString("latitude").toDouble(), lon = p.optString("longitude").toDouble(),
+                        countryCode = json.optString("country abbreviation").takeIf { it.isNotBlank() },
+                    )
+                }
             }
         }
-        loading = false
-        failed = r.isFailure
-        r.exceptionOrNull()?.let { android.util.Log.w("AmoenusWeather", "Wetter-Abruf fehlgeschlagen ($provider, $lat/$lon)", it) }
-        r.getOrNull()?.let {
-            report = it; lastLoad = System.currentTimeMillis()
-            android.util.Log.i("AmoenusWeather", "Wetter geladen: ${it.source}, ${it.days.size} Tage")
-        }
+        return out
     }
 
-    private fun openMeteo(): WeatherReport {
-        val units = if (imperial) "&temperature_unit=fahrenheit&wind_speed_unit=mph" else ""
-        val o = JSONObject(get(
-            "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&timezone=auto&forecast_days=2" +
-                "&current=temperature_2m,weather_code,wind_speed_10m" +
-                "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max$units"
-        ))
-        val cur = o.optJSONObject("current")
-        val d = o.getJSONObject("daily")
-        fun dbl(name: String, i: Int) = d.optJSONArray(name)?.optDouble(i)?.takeIf { !it.isNaN() }
-        fun int(name: String, i: Int) = d.optJSONArray(name)?.optInt(i, -1)?.takeIf { it >= 0 }
-        val days = (0..1).map { i ->
-            WeatherDay(
-                label = if (i == 0) "HEUTE" else "MORGEN",
-                code = if (i == 0) cur?.optInt("weather_code", int("weather_code", 0) ?: 0) ?: 0 else int("weather_code", i) ?: 0,
-                now = if (i == 0) cur?.optDouble("temperature_2m")?.takeIf { !it.isNaN() } else null,
-                max = dbl("temperature_2m_max", i), min = dbl("temperature_2m_min", i),
-                rainChance = int("precipitation_probability_max", i),
-                wind = if (i == 0) cur?.optDouble("wind_speed_10m")?.takeIf { !it.isNaN() } else null,
-            )
-        }
-        return WeatherReport(days, "Open-Meteo")
-    }
-
-    private fun metNorway(): WeatherReport {
-        val o = JSONObject(get("https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=%.4f&lon=%.4f".format(Locale.US, lat, lon)))
-        val series = o.getJSONObject("properties").getJSONArray("timeseries")
-        val dayFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = TimeZone.getDefault() }
-        val iso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
-        val today = dayFmt.format(Date())
-        val tomorrow = dayFmt.format(Date(System.currentTimeMillis() + 86_400_000L))
-        class Acc { var max = -999.0; var min = 999.0; var symbol: String? = null }
-        val acc = mapOf(today to Acc(), tomorrow to Acc())
-        var nowT: Double? = null; var nowWind: Double? = null; var nowSym: String? = null
-        for (i in 0 until series.length()) {
-            val e = series.getJSONObject(i)
-            val day = dayFmt.format(iso.parse(e.getString("time"))!!)
-            val data = e.getJSONObject("data")
-            val t = data.getJSONObject("instant").getJSONObject("details").optDouble("air_temperature")
-            val sym = data.optJSONObject("next_1_hours")?.optJSONObject("summary")?.optString("symbol_code")
-                ?: data.optJSONObject("next_6_hours")?.optJSONObject("summary")?.optString("symbol_code")
-            if (i == 0) {
-                nowT = t; nowSym = sym
-                nowWind = data.getJSONObject("instant").getJSONObject("details").optDouble("wind_speed") * 3.6 // m/s → km/h
-            }
-            acc[day]?.let { a ->
-                if (t > a.max) a.max = t
-                if (t < a.min) a.min = t
-                if (a.symbol == null || e.getString("time").contains("T12:")) sym?.let { a.symbol = it }
-            }
-        }
-        fun conv(c: Double?) = c?.let { if (imperial) it * 9 / 5 + 32 else it }
-        fun convWind(k: Double?) = k?.let { if (imperial) it / 1.609 else it }
-        val days = listOf(today to "HEUTE", tomorrow to "MORGEN").map { (key, label) ->
-            val a = acc.getValue(key)
-            WeatherDay(
-                label = label,
-                code = metToWmo(if (label == "HEUTE") nowSym ?: a.symbol else a.symbol),
-                now = if (label == "HEUTE") conv(nowT) else null,
-                max = conv(a.max.takeIf { it > -999 }), min = conv(a.min.takeIf { it < 999 }),
-                rainChance = null,
-                wind = if (label == "HEUTE") convWind(nowWind) else null,
-            )
-        }
-        return WeatherReport(days, "MET Norway")
-    }
-
-    /** MET-Symbolnamen grob auf WMO-Codes abbilden, damit beide Quellen gleich aussehen. */
-    private fun metToWmo(symbol: String?): Int {
-        val s = symbol.orEmpty()
-        return when {
-            s.startsWith("clearsky") || s.startsWith("fair") -> if (s.startsWith("fair")) 1 else 0
-            s.startsWith("partlycloudy") -> 2
-            s.startsWith("cloudy") -> 3
-            s.startsWith("fog") -> 45
-            s.contains("thunder") -> 95
-            s.contains("sleet") -> 66
-            s.contains("snow") -> 73
-            s.startsWith("heavyrain") || s.startsWith("heavyrainshowers") -> 65
-            s.contains("drizzle") || s.startsWith("lightrain") -> 51
-            s.contains("rain") -> 61
-            else -> 3
-        }
-    }
-
-    private fun get(url: String): String {
+    private fun get(url: String, timeout: Int = 12_000): String {
         val c = URL(url).openConnection() as HttpURLConnection
-        c.connectTimeout = 8_000; c.readTimeout = 12_000
+        c.connectTimeout = timeout; c.readTimeout = timeout
         c.setRequestProperty("Accept", "application/json")
-        // MET Norway verlangt eine erkennbare App-Kennung
-        c.setRequestProperty("User-Agent", "AmoenusLauncher/1.0 (Android TV launcher)")
         try {
-            if (c.responseCode !in 200..299) throw java.io.IOException("HTTP ${c.responseCode}")
+            if (c.responseCode != 200) throw java.io.IOException("HTTP ${c.responseCode}")
             return c.inputStream.bufferedReader().use { it.readText() }
         } finally {
             c.disconnect()
@@ -202,20 +270,36 @@ class WeatherController(context: Context) {
     }
 
     companion object {
-        /** WMO-Wettercode → deutscher Text. */
-        fun describe(code: Int) = when (code) {
-            0 -> "Klar"
-            1, 2 -> "Teilweise bewölkt"
-            3 -> "Bewölkt"
-            45, 48 -> "Nebel"
-            51, 53, 55, 56, 57 -> "Nieselregen"
-            61, 63, 80, 81 -> "Regen"
-            65, 82 -> "Starker Regen"
-            66, 67 -> "Schneeregen"
-            71, 73, 75, 77, 85, 86 -> "Schnee"
-            96, 99 -> "Hagel"
-            95 -> "Gewitter"
-            else -> "Bewölkt"
+        private const val TAG = "AmoenusWeather"
+        const val REFRESH_MS = 30 * 60_000L
+
+        fun fromWmo(code: Int): WeatherCondition = when {
+            code == 0 || code == 1 -> WeatherCondition.Clear
+            code == 2 -> WeatherCondition.PartlyCloudy
+            code == 3 -> WeatherCondition.Cloudy
+            code == 45 || code == 48 -> WeatherCondition.Fog
+            code in 51..57 -> WeatherCondition.Drizzle
+            code == 66 || code == 67 -> WeatherCondition.Sleet
+            code == 65 || code == 82 -> WeatherCondition.HeavyRain
+            code in 61..63 || code == 80 || code == 81 -> WeatherCondition.Rain
+            code in 71..77 || code == 85 || code == 86 -> WeatherCondition.Snow
+            code == 96 || code == 99 -> WeatherCondition.Hail
+            code == 95 -> WeatherCondition.Thunderstorm
+            else -> WeatherCondition.Cloudy
+        }
+
+        fun fromBrightSkyIcon(icon: String, precipitation: Double): WeatherCondition = when (icon) {
+            "clear-day", "clear-night" -> WeatherCondition.Clear
+            "partly-cloudy-day", "partly-cloudy-night" -> WeatherCondition.PartlyCloudy
+            "cloudy" -> WeatherCondition.Cloudy
+            "fog" -> WeatherCondition.Fog
+            "wind" -> WeatherCondition.Wind
+            "rain" -> if (precipitation >= 2.5) WeatherCondition.HeavyRain else WeatherCondition.Rain
+            "sleet" -> WeatherCondition.Sleet
+            "snow" -> WeatherCondition.Snow
+            "hail" -> WeatherCondition.Hail
+            "thunderstorm" -> WeatherCondition.Thunderstorm
+            else -> WeatherCondition.Cloudy
         }
     }
 }

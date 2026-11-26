@@ -49,6 +49,11 @@ object I18n {
 
     private val T: Map<String, Array<String>> = mapOf(
         // Neu in 0.12
+        "Deutscher Wetterdienst" to t("German Weather Service (DWD)", "Niemiecka Służba Meteorologiczna (DWD)", "Servizio meteorologico tedesco (DWD)", "Service météo allemand (DWD)", "Servicio Meteorológico Alemán (DWD)"),
+        "Deutschland: Deutscher Wetterdienst · sonst Open-Meteo" to t("Germany: DWD · elsewhere Open-Meteo", "Niemcy: DWD · gdzie indziej Open-Meteo", "Germania: DWD · altrove Open-Meteo", "Allemagne : DWD · ailleurs Open-Meteo", "Alemania: DWD · en otros lugares Open-Meteo"),
+        "Nur Deutschland · über Bright Sky" to t("Germany only · via Bright Sky", "Tylko Niemcy · przez Bright Sky", "Solo Germania · tramite Bright Sky", "Allemagne uniquement · via Bright Sky", "Solo Alemania · a través de Bright Sky"),
+        "Weltweit · nutzt für Deutschland das DWD-Modell ICON" to t("Worldwide · uses the DWD ICON model for Germany", "Cały świat · dla Niemiec model DWD ICON", "In tutto il mondo · per la Germania il modello DWD ICON", "Monde entier · modèle DWD ICON pour l'Allemagne", "Todo el mundo · usa el modelo DWD ICON para Alemania"),
+        "Windig" to t("Windy", "Wietrznie", "Ventoso", "Venteux", "Ventoso"),
         "Integrierte Apps" to t("Built-in apps", "Wbudowane aplikacje", "App integrate", "Applications intégrées", "Apps integradas"),
         "Apps-Design" to t("App design", "Wygląd aplikacji", "Design app", "Design des applications", "Diseño de apps"),
         "Monochrome Apps" to t("Monochrome apps", "Aplikacje monochromatyczne", "App monocromatiche", "Applications monochromes", "Aplicaciones monocromas"),
