@@ -460,14 +460,14 @@ private fun NewOnPlexBanner(
             }
             .focusable(),
     ) {
-        // Blase „Neu bei Plex“: nur noch das Filmbild (ohne graue Fläche und Glanz), 70 % Deckkraft,
+        // Blase „Neu bei Plex“: nur noch das Filmbild (ohne graue Fläche und Glanz), 80 % Deckkraft,
         // zu allen Rändern weich ins Hintergrundbild ausgeblendet; die Schrift hat einen Schatten
         // Bild im Format 16:9 (rechts, volle Höhe der Blase); der weiche Rand liegt direkt am Bild
         Box(Modifier.fillMaxSize()) {
             Box(
                 Modifier.align(Alignment.CenterEnd).fillMaxHeight().aspectRatio(16f / 9f, matchHeightConstraintsFirst = true)
                     // bündig am rechten Bildschirmrand: rechts kein Übergang, links/oben/unten weich
-                    .alpha(0.70f).featherSides(left = 0.22f, top = 0.30f, bottom = 0.30f),
+                    .alpha(0.80f).featherSides(left = 0.22f, top = 0.30f, bottom = 0.30f),
             ) { PlexBackdrop(plex, item) }
         }
         Column(Modifier.fillMaxSize().padding(start = 100.dp, end = 100.dp, top = 44.dp, bottom = 12.dp)) {
@@ -517,8 +517,8 @@ private fun ContinueWatchingPage(
     val item = focusedItem ?: return
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Bild des gewählten Titels: rechte Seite, zu allen Rändern weich
-        // Vorschaubild 16:9 bündig in der oberen rechten Ecke, 70 % Deckkraft; weicher Übergang nur links und unten
-        Box(Modifier.align(Alignment.TopEnd).height(maxHeight * 0.74f).aspectRatio(16f / 9f, matchHeightConstraintsFirst = true).alpha(0.70f).featherSides(left = 0.22f, bottom = 0.30f)) { PlexBackdrop(plex, item) }
+        // Vorschaubild 16:9 bündig in der oberen rechten Ecke, 80 % Deckkraft; weicher Übergang nur links und unten
+        Box(Modifier.align(Alignment.TopEnd).height(maxHeight * 0.74f).aspectRatio(16f / 9f, matchHeightConstraintsFirst = true).alpha(0.80f).featherSides(left = 0.22f, bottom = 0.30f)) { PlexBackdrop(plex, item) }
         Column(Modifier.padding(start = 48.dp, top = 40.dp).width(maxWidth * 0.5f)) {
             AnimatedContent(targetState = item, transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) }, label = "info") { it ->
                 Column {
