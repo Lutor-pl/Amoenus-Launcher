@@ -95,13 +95,13 @@ fun WallpaperPicker(state: LauncherState, wallpapers: Wallpapers, onBack: () -> 
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)).padding(horizontal = 48.dp, vertical = 30.dp)) {
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)).padding(horizontal = 30.dp, vertical = 20.dp)) {
         Column(
-            Modifier.fillMaxSize().glass(RoundedCornerShape(30.dp), alpha = 0.85f).padding(horizontal = 26.dp, vertical = 20.dp).panelKeys(back),
+            Modifier.fillMaxSize().window(RoundedCornerShape(22.dp)).padding(horizontal = 18.dp, vertical = 14.dp).panelKeys(back),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Image, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
-                Text(tr("Bild auswählen"), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 18.dp))
+                Text(tr("Bild auswählen"), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 18.dp))
                 Spacer(Modifier.weight(1f))
                 if (tab != PickerTab.Browse) Text(tr("%d Einträge").format(items.size), style = MaterialTheme.typography.titleMedium, color = Color.White)
             }

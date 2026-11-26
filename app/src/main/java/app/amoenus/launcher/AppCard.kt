@@ -16,6 +16,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,13 +58,28 @@ fun AppCard(
     val enabled = LocalArtworkEnabled.current
     val source = LocalArtworkSource.current
     val look = LocalLook.current
+    val mono = look.monochrome
+    val key = (if (mono) "mono:" else "") + app.packageName
     val artwork by produceState(
-        initialValue = if (enabled) source.cache.get(app.packageName) else null,
-        app.packageName, enabled,
+        initialValue = if (enabled) source.cache.get(key) else null,
+        key, enabled,
     ) {
-        value = if (!enabled) null else source.cache.get(app.packageName)
-            ?: withContext(Dispatchers.IO) { source.repo.loadArtwork(app) }
-                ?.also { source.cache.put(app.packageName, it) }
+        value = if (!enabled) null else source.cache.get(key)
+            ?: withContext(Dispatchers.IO) {
+                val a = source.repo.loadArtwork(app) ?: return@withContext null
+                if (!mono) a else {
+                    val m = Monochrome.convert(a.bitmap)
+                    Artwork(m.bitmap, a.isBanner, m.darkTile)
+                }
+            }?.also { source.cache.put(key, it) }
+    }
+    var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(14.dp)
+    val art = artwork
+    val tileBg = when {
+        !mono -> Color(0x33FFFFFF)
+        art?.darkTile == true -> Color(0xFF17181B)
+        else -> Color.White
     }
 
     Card(
@@ -67,23 +87,30 @@ fun AppCard(
         onLongClick = onMenu,
         modifier = modifier
             .aspectRatio(16f / 9f)
+            .onFocusChanged { focused = it.isFocused }
             .okKeys(onClick, onMenu),
-        shape = CardDefaults.shape(RoundedCornerShape(14.dp)),
-        colors = CardDefaults.colors(containerColor = Color(0x33FFFFFF)),
-        scale = CardDefaults.scale(focusedScale = 1.1f),
+        shape = CardDefaults.shape(shape),
+        colors = CardDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = Color.Transparent),
+        scale = CardDefaults.scale(focusedScale = if (look.waterdropApps) 1.12f else 1.1f),
         border = CardDefaults.border(
-            focusedBorder = if (look.focusBorder > 0.dp) Border(BorderStroke(look.focusBorder, Glass.Accent), shape = RoundedCornerShape(14.dp)) else Border.None,
+            focusedBorder = if (look.focusBorder > 0.dp) Border(BorderStroke(look.focusBorder + 1.dp, Glass.Accent), shape = shape) else Border.None,
         ),
-        glow = CardDefaults.glow(focusedGlow = androidx.tv.material3.Glow(Glass.Accent.copy(alpha = 0.6f), 14.dp)),
+        // Sehr helles Blau, ca. 30 % kräftiger als zuvor
+        glow = CardDefaults.glow(focusedGlow = androidx.tv.material3.Glow(Glass.Glow.copy(alpha = 0.85f), 18.dp)),
     ) {
-        val art = artwork
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = if (mono) 0.8f else 1f }   // Monochrom: 80 % Deckkraft
+                .background(tileBg)
+                .waterdrop(look.waterdropApps && focused, shape, strength = 1.4f),
+            contentAlignment = Alignment.Center,
+        ) {
             when {
                 art != null && art.isBanner -> Image(
                     bitmap = art.image,
                     contentDescription = app.label,
                     contentScale = ContentScale.Crop,
-                    colorFilter = look.iconFilter,
                     modifier = Modifier.fillMaxSize(),
                 )
                 else -> Column(
@@ -92,18 +119,12 @@ fun AppCard(
                     modifier = Modifier.fillMaxSize().padding(6.dp),
                 ) {
                     if (art != null) {
-                        // Icon wächst mit der Kachel: passt in die kleine Leiste und ins große Raster
-                        Image(
-                            bitmap = art.image,
-                            contentDescription = null,
-                            colorFilter = look.iconFilter,
-                            modifier = Modifier.fillMaxHeight(0.55f).aspectRatio(1f),
-                        )
+                        Image(bitmap = art.image, contentDescription = null, modifier = Modifier.fillMaxHeight(0.55f).aspectRatio(1f))
                     }
                     Text(
                         text = app.label,
                         style = MaterialTheme.typography.labelMedium,
-                        color = Color.White,
+                        color = if (mono && art?.darkTile != true) Color(0xFF111111) else Color.White,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
@@ -130,10 +151,9 @@ fun AppIcon(app: AppEntry, modifier: Modifier = Modifier) {
         Image(
             bitmap = art.image,
             contentDescription = null,
-            colorFilter = LocalLook.current.iconFilter,
-            modifier = modifier.size(48.dp).clip(RoundedCornerShape(10.dp)),
+            modifier = modifier.size(Glass.IconBox).clip(RoundedCornerShape(7.dp)),
         )
     } else {
-        Box(modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.12f)))
+        Box(modifier.size(Glass.IconBox).clip(RoundedCornerShape(7.dp)).background(Color.White.copy(alpha = 0.12f)))
     }
 }

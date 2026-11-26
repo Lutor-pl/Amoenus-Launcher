@@ -10,7 +10,8 @@ class LauncherState(private val prefs: LauncherPrefs) {
     /** Eine Ein/Aus-Einstellung, die sich selbst speichert. */
     inner class Toggle(private val key: String, default: Boolean) {
         var on by mutableStateOf(prefs.bool(key, default)); private set
-        fun toggle() { on = !on; prefs.setBool(key, on) }
+        fun toggle() { set(!on) }
+        fun set(value: Boolean) { on = value; prefs.setBool(key, value) }
     }
 
     // Statusleiste
@@ -27,16 +28,24 @@ class LauncherState(private val prefs: LauncherPrefs) {
     val focusBorders = Toggle("focus_borders", true)
     var focusThickness by mutableIntStateOf(prefs.int("focus_thickness", 3).coerceIn(0, 3)); private set
     fun chooseFocusThickness(i: Int) { focusThickness = i; prefs.setInt("focus_thickness", i) }
-    val monochrome = Toggle("monochrome", false)
+    val glassWindows = Toggle("glass_windows", false)
+    val waterdropMenus = Toggle("waterdrop_menus", false)
+
+    /** Interface → Apps-Design (früher nur der Schalter „Monochrome Apps“). */
+    var appsDesign by mutableStateOf(
+        runCatching { AppsDesign.valueOf(prefs.string("apps_design") ?: "") }.getOrNull()
+            ?: if (prefs.bool("monochrome", false)) AppsDesign.Monochrome else AppsDesign.Standard
+    ); private set
+    fun chooseAppsDesign(d: AppsDesign) { appsDesign = d; prefs.setString("apps_design", d.name) }
 
     // Apps auf der Startseite
-    val showNewOnPlex = Toggle("show_hero", true)
+    val showNewOnPlex = Toggle("plex_new", false)
     val showWeather = Toggle("show_weather", false)
 
     /** Eigenes Hintergrundbild (Pfad) oder null für einen eingebauten Verlauf. */
     var customWallpaper by mutableStateOf(prefs.string("custom_wallpaper")?.takeIf { java.io.File(it).exists() }); private set
     fun chooseCustomWallpaper(path: String) { customWallpaper = path; prefs.setString("custom_wallpaper", path) }
-    val showContinueWatching = Toggle("show_continue", true)
+    val showContinueWatching = Toggle("plex_integration", false)
 
     var apps by mutableStateOf<List<AppEntry>>(emptyList())
     var favorites by mutableStateOf(prefs.favorites); private set

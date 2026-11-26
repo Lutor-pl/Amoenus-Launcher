@@ -5,7 +5,7 @@ import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 
-class Artwork(bitmap: Bitmap, val isBanner: Boolean) {
+class Artwork(val bitmap: Bitmap, val isBanner: Boolean, val darkTile: Boolean = false) {
     val byteCount: Int = bitmap.byteCount
     val image: ImageBitmap = bitmap.asImageBitmap()
 }

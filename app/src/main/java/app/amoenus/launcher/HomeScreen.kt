@@ -1,48 +1,54 @@
 package app.amoenus.launcher
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.WbSunny
-import androidx.compose.material.icons.outlined.WbCloudy
-import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.Dehaze
-import androidx.compose.material.icons.outlined.WaterDrop
-import androidx.compose.material.icons.outlined.AcUnit
-import androidx.compose.material.icons.outlined.Thunderstorm
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import androidx.compose.material.icons.outlined.Mic
-import androidx.compose.material.icons.outlined.Input
+import androidx.compose.material.icons.filled.SettingsEthernet
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
-import androidx.compose.material.icons.filled.SettingsEthernet
-import androidx.compose.ui.draw.shadow
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.AcUnit
+import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.Dehaze
+import androidx.compose.material.icons.outlined.Input
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Thunderstorm
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material.icons.outlined.WbCloudy
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,16 +56,24 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -67,7 +81,9 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -80,21 +96,27 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 private val TileShape = RoundedCornerShape(14.dp)
+private val PlexShadow = Shadow(Color(0x73000000), Offset(0f, 1f), 10f)
+private fun plexStyle(size: Float, weight: FontWeight = FontWeight.Normal, color: Color = Color.White, line: Float = 0f) =
+    TextStyle(fontSize = size.sp, fontWeight = weight, color = color, shadow = PlexShadow, lineHeight = if (line > 0) (size * line).sp else androidx.compose.ui.unit.TextUnit.Unspecified)
 
 /**
- * Startseite: großes Plex-Hintergrundbild mit Infos, Uhr oben rechts, Zahnrad oben links
- * und unten die Glasleiste mit Favoriten + „Alle Apps“.
+ * Startseite. Seite 1: Statusleiste, Wetter oben mittig, „Neu bei Plex“ und die Favoritenleiste.
+ * Seite 2 (mit ▼ aus der Leiste): „Weiterschauen“ aus der Plex-Integration.
  */
 @Composable
 fun HomeScreen(
     state: LauncherState,
-    plex: PlexController,
+    plex: PlexEngine,
     weather: WeatherController,
     wallpapers: Wallpapers,
     homeButtonReady: Boolean,
@@ -103,8 +125,7 @@ fun HomeScreen(
     onMenu: (AppEntry) -> Unit,
     onOpenAllApps: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenPlexSetup: () -> Unit,
-    onOpenPlexItem: (PlexItem) -> Unit,
+    onOpenPlexItem: (PlexMediaItem) -> Unit,
     onRefreshPlex: () -> Unit,
     onVoiceSearch: () -> Unit = {},
     onOpenInputs: () -> Unit = {},
@@ -113,86 +134,58 @@ fun HomeScreen(
     onReorderDone: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    // Plex-Vorschau nur, wenn Plex verbunden ist und etwas zu zeigen hat; sonst ggf. Wetter
-    val showHero = plex.isConnected && (state.showNewOnPlex.on || state.showContinueWatching.on)
-    val showWeatherTiles = state.showWeather.on && !state.showNewOnPlex.on && weather.hasLocation
-    LaunchedEffect(showWeatherTiles, weather.provider, weather.imperial, weather.locationName, focusTick) {
-        if (showWeatherTiles) weather.refreshIfStale()
+    val showBanner = state.showNewOnPlex.on && plex.configured && plex.featured.isNotEmpty()
+    val showContinue = state.showContinueWatching.on && plex.configured && plex.continueWatching.isNotEmpty()
+    val showWeather = state.showWeather.on && weather.hasLocation
+    LaunchedEffect(showWeather, weather.provider, weather.imperial, weather.locationName, focusTick) {
+        if (showWeather) weather.refreshIfStale()
     }
-    val heroItems = plex.heroItems(state.showContinueWatching.on, state.showNewOnPlex.on)
-    var index by remember { mutableIntStateOf(0) }
-    if (index >= heroItems.size) index = 0
-    val current = heroItems.getOrNull(index)
-    var heroFocused by remember { mutableStateOf(false) }
-    val dockFocus = remember { FocusRequester() }
 
+    val dockFocus = remember { FocusRequester() }
+    val gearFocus = remember { FocusRequester() }
+    val bannerFocus = remember { FocusRequester() }
+    val refreshFocus = remember { FocusRequester() }
     LaunchedEffect(focusTick) { runCatching { dockFocus.requestFocus() } }
 
-    // Automatisch weiterblättern, solange die Vorschau nicht ausgewählt ist
-    LaunchedEffect(index, heroItems.size, heroFocused) {
-        if (heroItems.size < 2 || heroFocused) return@LaunchedEffect
-        delay(12_000)
-        index = (index + 1) % heroItems.size
-    }
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
 
-    Box(modifier.fillMaxSize().launcherBackground(Backgrounds[state.background])) {
+    BoxWithConstraints(modifier.fillMaxSize().launcherBackground(Backgrounds[state.background])) {
+        val pageH = maxHeight
         state.customWallpaper?.let { CustomWallpaper(it, wallpapers) }
-        if (current != null && showHero) HeroBackdrop(plex, current)
 
-        Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 26.dp)) {
-            TopBar(state, homeButtonReady, onOpenSettings, onVoiceSearch, onOpenInputs)
-            Spacer(Modifier.weight(0.35f))
-
-            if (showHero && current != null) {
-                HeroInfo(
-                    item = current,
-                    onOpen = { onOpenPlexItem(current) },
-                    onStep = { d -> if (heroItems.isNotEmpty()) index = (index + d + heroItems.size) % heroItems.size },
-                    onFocusChanged = { heroFocused = it },
-                )
-            } else if (showWeatherTiles) {
-                WeatherTiles(weather)
-            }
-            Spacer(Modifier.weight(0.65f))
-
-            if (showHero && heroItems.isNotEmpty()) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    PagerDots(count = heroItems.size, current = index)
-                    Spacer(Modifier.weight(1f))
-                    plex.lastUpdated?.let {
-                        Text(
-                            tr("Zuletzt aktualisiert: ") + android.text.format.DateFormat.getTimeFormat(LocalContext.current).format(Date(it)),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Glass.TextDim,
-                            modifier = Modifier.padding(end = 16.dp),
-                        )
-                    }
-                    PillButton(tr("Aktualisieren"), onRefreshPlex)
+        Column(Modifier.fillMaxSize().verticalScroll(scroll, enabled = false)) {
+            // ------------------------------------------------ Seite 1
+            Box(
+                Modifier.fillMaxWidth().height(pageH)
+                    .onFocusChanged { if (it.hasFocus && scroll.value != 0) scope.launch { scroll.animateScrollTo(0, tween(260)) } },
+            ) {
+                if (showBanner) {
+                    NewOnPlexBanner(
+                        plex = plex,
+                        onOpen = onOpenPlexItem,
+                        onRefresh = onRefreshPlex,
+                        bannerFocus = bannerFocus, refreshFocus = refreshFocus, gearFocus = gearFocus, dockFocus = dockFocus,
+                        modifier = Modifier.fillMaxWidth().padding(top = 56.dp).height(pageH - 56.dp - 140.dp),
+                    )
                 }
-                Spacer(Modifier.height(14.dp))
+                TopBar(state, homeButtonReady, gearFocus, onOpenSettings, onVoiceSearch, onOpenInputs, Modifier.align(Alignment.TopStart))
+                if (showWeather) WeatherTop(weather, Modifier.align(Alignment.TopCenter))
+                Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp)) {
+                    Dock(
+                        state, dockFocus, onLaunch, onMenu, onOpenAllApps, reorderPkg, onReorderMove, onReorderDone,
+                        upTarget = if (showBanner) bannerFocus else gearFocus,
+                    )
+                }
             }
-
-            Dock(state, dockFocus, onLaunch, onMenu, onOpenAllApps, reorderPkg, onReorderMove, onReorderDone)
-        }
-    }
-}
-
-// ---------------------------------------------------------------- Hintergrund
-
-@Composable
-private fun HeroBackdrop(plex: PlexController, item: PlexItem) {
-    val enabled = LocalArtworkEnabled.current
-    val bitmap by produceState(if (enabled) plex.cachedImage(item) else null, item.art, enabled) {
-        value = if (enabled) plex.loadImage(item) else null
-    }
-    Crossfade(targetState = bitmap, animationSpec = tween(700), label = "backdrop") { bmp ->
-        if (bmp != null) {
-            Box(Modifier.fillMaxSize()) {
-                Image(bmp.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                // Abdunkeln: links für die Schrift, unten für die Leiste
-                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.78f), 0.55f to Color.Black.copy(alpha = 0.25f), 1f to Color.Transparent)))
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.7f))))
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.45f), 0.2f to Color.Transparent)))
+            // ------------------------------------------------ Seite 2: Weiterschauen
+            if (showContinue) {
+                Box(
+                    Modifier.fillMaxWidth().height(pageH)
+                        .onFocusChanged { if (it.hasFocus) scope.launch { scroll.animateScrollTo(scroll.maxValue, tween(260)) } },
+                ) {
+                    ContinueWatchingPage(plex, onOpenPlexItem, onRefreshPlex, dockFocus)
+                }
             }
         }
     }
@@ -204,41 +197,47 @@ private fun HeroBackdrop(plex: PlexController, item: PlexItem) {
 private fun TopBar(
     state: LauncherState,
     homeButtonReady: Boolean,
+    gearFocus: FocusRequester,
     onOpenSettings: () -> Unit,
     onVoiceSearch: () -> Unit,
     onOpenInputs: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        RoundIconButton(Icons.Outlined.Settings, tr("Einstellungen"), onOpenSettings)
-        if (state.showVoiceSearch.on) RoundIconButton(Icons.Outlined.Mic, tr("Sprachsuche"), onVoiceSearch, Modifier.padding(start = 8.dp))
-        if (state.showInputs.on) RoundIconButton(Icons.Outlined.Input, tr("Eingänge"), onOpenInputs, Modifier.padding(start = 8.dp))
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth().padding(start = 26.dp, end = 33.dp, top = 12.dp)) {
+        StatusButton(Icons.Outlined.Settings, tr("Einstellungen"), onOpenSettings, Modifier.focusRequester(gearFocus))
+        if (state.showNetwork.on) NetworkIndicator(Modifier.padding(start = 4.dp, end = 4.dp))
+        if (state.showVoiceSearch.on) StatusButton(Icons.Outlined.Mic, tr("Sprachsuche"), onVoiceSearch)
+        if (state.showInputs.on) StatusButton(Icons.Outlined.Input, tr("Eingänge"), onOpenInputs)
         if (!homeButtonReady) {
-            Text(
-                tr("Home-Taste einrichten"),
-                style = MaterialTheme.typography.titleSmall,
-                color = Color(0xFFFFC37A),
-                modifier = Modifier.padding(start = 12.dp),
-            )
+            Text(tr("Home-Taste einrichten"), fontSize = 10.sp, color = Color(0xFFFFC37A), modifier = Modifier.padding(start = 8.dp))
         }
         Spacer(Modifier.weight(1f))
-        if (state.showNetwork.on) NetworkIndicator(Modifier.padding(end = 22.dp))
         Clock(showDate = state.showDate.on, showTime = state.showTime.on)
     }
 }
 
+/** Symbol der Statusleiste (30 % kleiner). Mit „Wassertropfen“ als kleine Glasblase. */
 @Composable
-private fun RoundIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun StatusButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val look = LocalLook.current
+    var focused by remember { mutableStateOf(false) }
     Surface(
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(CircleShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color.Transparent, contentColor = Color.White,
+            containerColor = if (look.waterdropMenus) Color.White.copy(alpha = 0.10f) else Color.Transparent, contentColor = Color.White,
             focusedContainerColor = Color.White.copy(alpha = 0.25f), focusedContentColor = Color.White,
         ),
-        border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, Glass.Accent), shape = CircleShape)),
-        modifier = modifier.size(52.dp),
+        border = ClickableSurfaceDefaults.border(
+            border = if (look.waterdropMenus) Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)), shape = CircleShape) else Border.None,
+            focusedBorder = Border(BorderStroke(look.focusBorder.coerceAtLeast(1.dp), Glass.Accent), shape = CircleShape),
+        ),
+        glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(Glass.Glow.copy(alpha = 0.6f), 8.dp)),
+        modifier = modifier.size(30.dp).onFocusChanged { focused = it.isFocused },
     ) {
-        Icon(icon, contentDescription = label, modifier = Modifier.align(Alignment.Center).size(30.dp))
+        Box(Modifier.fillMaxSize().waterdrop(look.waterdropMenus && focused, CircleShape, 1.6f), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = label, modifier = Modifier.size(15.dp))
+        }
     }
 }
 
@@ -249,22 +248,13 @@ private fun NetworkIndicator(modifier: Modifier = Modifier) {
     val kind by produceState(networkKind(context)) {
         while (true) { value = networkKind(context); delay(10_000) }
     }
-    val icon = when (kind) {
-        1 -> Icons.Filled.Wifi
-        2 -> Icons.Filled.SettingsEthernet
-        else -> Icons.Filled.WifiOff
+    val icon = when (kind) { 1 -> Icons.Filled.Wifi; 2 -> Icons.Filled.SettingsEthernet; else -> Icons.Filled.WifiOff }
+    Box(modifier.size(30.dp), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(14.dp))
     }
-    Icon(icon, contentDescription = null, tint = Color.White, modifier = modifier.size(30.dp))
 }
 
-@Suppress("DEPRECATION")
-private fun networkKind(context: android.content.Context): Int {
-    val cm = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
-    val info = cm.activeNetworkInfo ?: return 0
-    if (!info.isConnected) return 0
-    return if (info.type == android.net.ConnectivityManager.TYPE_ETHERNET) 2 else 1
-}
-
+/** Wochentag, Tag und Uhrzeit in einem Schriftbild, dezent. */
 @Composable
 private fun Clock(showDate: Boolean, showTime: Boolean) {
     if (!showDate && !showTime) return
@@ -272,180 +262,52 @@ private fun Clock(showDate: Boolean, showTime: Boolean) {
     val timeFormat = remember { android.text.format.DateFormat.getTimeFormat(context) }
     val dayFormat = remember(I18n.lang) { SimpleDateFormat("EEEE d", I18n.locale) }
     val now by produceState(Date()) {
-        while (true) {
-            value = Date()
-            delay(1000L - System.currentTimeMillis() % 1000L + 5L)
-        }
+        while (true) { value = Date(); delay(1000L - System.currentTimeMillis() % 1000L + 5L) }
     }
-    Row(verticalAlignment = Alignment.Bottom) {
-        if (showDate) Text(dayFormat.format(now), fontSize = 30.sp, color = Color.White)
-        if (showTime) Text(timeFormat.format(now), fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = if (showDate) 22.dp else 0.dp))
-    }
+    val text = listOfNotNull(if (showDate) dayFormat.format(now) else null, if (showTime) timeFormat.format(now) else null).joinToString("   ")
+    Text(text, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = 0.72f), letterSpacing = 0.3.sp)
 }
 
-// ---------------------------------------------------------------- Vorschau (Hero)
+// ---------------------------------------------------------------- Wetter
 
+/** Eine Anzeige für heute und morgen, ganz oben mittig; der Hintergrund läuft weich ins Bild aus. */
 @Composable
-private fun HeroInfo(item: PlexItem, onOpen: () -> Unit, onStep: (Int) -> Unit, onFocusChanged: (Boolean) -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    Surface(
-        onClick = onOpen,
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(24.dp)),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color.Transparent, contentColor = Color.White,
-            focusedContainerColor = Color.White.copy(alpha = 0.06f), focusedContentColor = Color.White,
-        ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-        modifier = Modifier
-            .widthIn(max = 560.dp)
-            .onFocusChanged { focused = it.isFocused; onFocusChanged(it.isFocused) }
-            .onPreviewKeyEvent {
-                if (it.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                when (it.key) {
-                    Key.DirectionLeft -> { onStep(-1); true }
-                    Key.DirectionRight -> { onStep(+1); true }
-                    else -> false
-                }
-            },
-    ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            // Etikett „● NEU BEI PLEX · FILM“
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .border(1.dp, if (focused) Glass.Accent else Color.White.copy(alpha = 0.5f), CircleShape)
-                    .background(if (focused) Glass.Accent.copy(alpha = 0.2f) else Color.Transparent, CircleShape)
-                    .padding(horizontal = 14.dp, vertical = 5.dp),
-            ) {
-                Box(Modifier.size(7.dp).background(Color.White, CircleShape))
-                Text(
-                    (if (item.continueWatching) tr("WEITERSCHAUEN · ") else tr("NEU BEI PLEX · ")) + tr(item.kind).uppercase(I18n.locale),
-                    fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp,
-                    color = Color.White.copy(alpha = 0.9f), modifier = Modifier.padding(start = 8.dp),
-                )
-            }
-            Text(
-                item.title,
-                fontSize = 40.sp, fontWeight = FontWeight.Bold, color = Color.White,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 14.dp),
-            )
-            item.episodeLabel?.let {
-                Text(it, style = MaterialTheme.typography.titleLarge, color = Color.White.copy(alpha = 0.92f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
-            }
-            MetaRow(item)
-            if (item.summary.isNotBlank()) {
-                Text(
-                    item.summary,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Color.White.copy(alpha = 0.88f),
-                    maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-            }
-            if (focused) {
-                Text(
-                    tr("OK: in Plex öffnen   ◀ ▶ blättern"),
-                    style = MaterialTheme.typography.labelLarge, color = Glass.Accent,
-                    modifier = Modifier.padding(top = 10.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun MetaRow(item: PlexItem) {
+private fun WeatherTop(weather: WeatherController, modifier: Modifier = Modifier) {
+    val report = weather.report ?: return
     Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier.padding(top = 10.dp),
-    ) {
-        val meta = MaterialTheme.typography.titleMedium
-        item.year?.let { Text("$it", style = meta, color = Color.White) }
-        item.contentRating?.let {
-            Text(
-                it, style = MaterialTheme.typography.labelLarge, color = Color.White,
-                modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.7f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 1.dp),
-            )
-        }
-        val remaining = item.remainingMs
-        if (remaining != null) Text(tr("noch ") + formatDuration(remaining), style = meta, color = Glass.Accent)
-        else item.durationMs?.let { Text(formatDuration(it), style = meta, color = Color.White) }
-        item.rating?.let {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Star, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                Text(String.format(Locale.getDefault(), " %.1f", it), style = meta, color = Color.White)
-            }
-        }
-        if (item.genres.isNotEmpty()) Text(item.genres.joinToString(" · "), style = meta, color = Color.White)
-    }
-}
-
-private fun formatDuration(ms: Long): String {
-    val h = ms / 3_600_000
-    val m = (ms / 60_000) % 60
-    return if (h > 0) tr("%d Std. %d Min.").format(h, m) else tr("%d Min.").format(m)
-}
-
-@Composable
-private fun PagerDots(count: Int, current: Int) {
-    if (count < 2) return
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        repeat(count) { i ->
-            Box(
-                Modifier
-                    .height(8.dp)
-                    .width(if (i == current) 30.dp else 8.dp)
-                    .background(Color.White.copy(alpha = if (i == current) 0.95f else 0.5f), CircleShape),
-            )
-        }
-    }
-}
-
-/** Eigenes Hintergrundbild; wird im Hintergrund (nach 30 s) wie alle Bilder freigegeben. */
-@Composable
-private fun CustomWallpaper(path: String, wallpapers: Wallpapers) {
-    val enabled = LocalArtworkEnabled.current
-    val bmp by produceState<android.graphics.Bitmap?>(null, path, enabled) {
-        value = if (enabled) withContext(Dispatchers.IO) { wallpapers.fullImage(path) } else null
-    }
-    bmp?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-}
-
-/** Zwei Glas-Kacheln „HEUTE“ und „MORGEN“ mit Symbol, Temperatur und Regenwahrscheinlichkeit. */
-@Composable
-private fun WeatherTiles(weather: WeatherController) {
-    val report = weather.report
-    Column(Modifier.padding(horizontal = 16.dp)) {
-        weather.locationName?.let { Text(it, fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(bottom = 14.dp)) }
-        when {
-            report == null && weather.loading -> Text(tr("Wetter wird geladen …"), style = MaterialTheme.typography.titleMedium, color = Glass.TextDim)
-            report == null -> Text(tr("Wetter nicht verfügbar"), style = MaterialTheme.typography.titleMedium, color = Glass.TextDim)
-            else -> {
-                Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                    report.days.forEach { d -> WeatherTile(d, weather.imperial) }
+        horizontalArrangement = Arrangement.spacedBy(31.dp),
+        modifier = modifier
+            .drawBehind {
+                // elliptischer Verlauf: oben mittig 60 % Graphit, nach außen ganz weich auf 0
+                val r = size.width / 2f
+                scale(scaleX = 1f, scaleY = size.height / r, pivot = Offset(size.width / 2f, 0f)) {
+                    drawCircle(
+                        Brush.radialGradient(
+                            0f to Glass.Graphite.copy(alpha = 0.6f), 0.45f to Glass.Graphite.copy(alpha = 0.6f),
+                            0.70f to Glass.Graphite.copy(alpha = 0.35f), 0.88f to Glass.Graphite.copy(alpha = 0.12f), 1f to Color.Transparent,
+                            center = Offset(size.width / 2f, 0f), radius = r,
+                        ),
+                        radius = r, center = Offset(size.width / 2f, 0f),
+                    )
                 }
-                Text(tr("Daten: %s").format(report.source), style = MaterialTheme.typography.bodySmall, color = Glass.TextDim, modifier = Modifier.padding(top = 10.dp))
             }
-        }
+            .padding(start = 55.dp, end = 55.dp, top = 5.dp, bottom = 24.dp),
+    ) {
+        report.days.forEach { d -> WeatherDayView(d, weather.imperial) }
     }
 }
 
 @Composable
-private fun WeatherTile(d: WeatherDay, imperial: Boolean) {
+private fun WeatherDayView(d: WeatherDay, imperial: Boolean) {
     val unit = if (imperial) "°F" else "°"
     fun t(v: Double?) = v?.let { "%.0f".format(Locale.getDefault(), it) + unit } ?: "–"
-    Column(Modifier.width(250.dp).glass(RoundedCornerShape(24.dp), alpha = 0.6f).padding(18.dp)) {
-        Text(tr(d.label), fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, color = Color.White.copy(alpha = 0.85f))
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-            Icon(weatherIcon(d.code), contentDescription = null, tint = Color.White, modifier = Modifier.size(44.dp))
-            Text(if (d.now != null) t(d.now) else t(d.max), fontSize = 40.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 12.dp))
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(tr(d.label), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, color = Color.White.copy(alpha = 0.75f))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(weatherIcon(d.code), contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+            Text(if (d.now != null) t(d.now) else t(d.max), fontSize = 27.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 6.dp))
         }
-        Text(tr(WeatherController.describe(d.code)), style = MaterialTheme.typography.titleMedium, color = Color.White, modifier = Modifier.padding(top = 4.dp))
-        Text("${t(d.max)} / ${t(d.min)}", style = MaterialTheme.typography.bodyLarge, color = Glass.TextDim)
-        d.rainChance?.let { Text(tr("Regen %d %%").format(it), style = MaterialTheme.typography.bodyLarge, color = Glass.TextDim) }
-        d.wind?.let { Text(tr("Wind %.0f %s").format(Locale.getDefault(), it, if (imperial) "mph" else "km/h"), style = MaterialTheme.typography.bodyLarge, color = Glass.TextDim) }
+        Text("${tr(WeatherController.describe(d.code))} · ${t(d.max)} / ${t(d.min)}", fontSize = 11.sp, color = Color.White.copy(alpha = 0.78f))
     }
 }
 
@@ -460,29 +322,246 @@ private fun weatherIcon(code: Int) = when (code) {
     else -> Icons.Outlined.Cloud
 }
 
+// ---------------------------------------------------------------- Plex: gemeinsame Bausteine
+
 @Composable
-private fun PillButton(text: String, onClick: () -> Unit, icon: Boolean = true) {
-    Surface(
-        onClick = onClick,
-        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(16.dp)),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color.White.copy(alpha = 0.08f), contentColor = Color.White,
-            focusedContainerColor = Color.White.copy(alpha = 0.28f), focusedContentColor = Color.White,
-        ),
-        border = ClickableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.5.dp, Color.White.copy(alpha = 0.6f)), shape = RoundedCornerShape(16.dp)),
-            focusedBorder = Border(BorderStroke(2.dp, Glass.Accent), shape = RoundedCornerShape(16.dp)),
-        ),
+fun PlexKicker(text: String) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(Color.White.copy(alpha = 0.22f))
+            .border(1.dp, Color.White.copy(alpha = 0.4f), RoundedCornerShape(50))
+            .padding(horizontal = 9.dp, vertical = 3.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp)) {
-            if (icon) Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(22.dp).padding(end = 2.dp))
-            Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = if (icon) 8.dp else 0.dp))
+        Box(Modifier.size(6.dp).clip(CircleShape).background(Color.White))
+        Text(text, style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp, color = Color.White), modifier = Modifier.padding(start = 6.dp))
+    }
+}
+
+/** „2025 · FSK 12 · 2 Std. 6 Min. · ★ 7,4 · Krimi“ wie im Plex Launcher. */
+@Composable
+fun PlexMetaLine(item: PlexMediaItem, showRemaining: Boolean = false, showGenres: Boolean = false) {
+    val style = plexStyle(12f, color = Color(0xEBFFFFFF))
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        item.episodeLine?.let { Text(it, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        item.year?.let { Text(it, style = style) }
+        item.contentRating?.takeIf { it.isNotBlank() }?.let { raw ->
+            val v = raw.substringAfterLast('/')
+            val label = if (raw.lowercase().startsWith("de/")) tr("FSK %s").format(v) else v
+            Text(label, style = style.copy(fontSize = 10.5.sp), modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.55f), RoundedCornerShape(3.dp)).padding(horizontal = 4.dp))
+        }
+        item.durationMinutes?.let { Text(formatMinutes(it), style = style) }
+        item.rating?.let { Text("★ " + String.format(I18n.locale, "%.1f", it), style = style) }
+        if (showRemaining) item.remainingMinutes?.let { Text(tr("noch %s").format(formatMinutes(it)), style = style) }
+        if (showGenres && item.genres.isNotEmpty()) Text(item.genres.take(2).joinToString(" · "), style = style, maxLines = 1)
+    }
+}
+
+fun formatMinutes(min: Int): String {
+    val h = min / 60; val m = min % 60
+    return if (h > 0) tr("%d Std. %d Min.").format(h, m) else tr("%d Min.").format(m)
+}
+
+/** „Zuletzt aktualisiert: 08:02“ + „⟳ Aktualisieren“ (manueller Abgleich mit dem Plex-Server). */
+@Composable
+private fun PlexRefreshRow(plex: PlexEngine, onRefresh: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+        plex.lastUpdated?.let {
+            Text(tr("Zuletzt aktualisiert: ") + android.text.format.DateFormat.getTimeFormat(context).format(Date(it)),
+                style = plexStyle(10f, color = Color.White.copy(alpha = 0.8f)), modifier = Modifier.padding(end = 12.dp))
+        }
+        GlassButton(if (plex.loading) tr("Aktualisiere …") else tr("Aktualisieren"), onRefresh, icon = Icons.Filled.Refresh, enabled = !plex.loading)
+    }
+}
+
+@Composable
+private fun PlexBackdrop(plex: PlexEngine, item: PlexMediaItem) {
+    val enabled = LocalArtworkEnabled.current
+    val bmp by produceState(if (enabled) plex.cachedImage(item.backdropImage, true) else null, item.backdropImage, enabled) {
+        value = if (enabled) plex.image(item.backdropImage, true) else null
+    }
+    Crossfade(targetState = bmp, animationSpec = tween(600), label = "art") { b ->
+        if (b != null) Image(b.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        else Box(Modifier.fillMaxSize())
+    }
+}
+
+// ---------------------------------------------------------------- Neu bei Plex
+
+/**
+ * Banner über der Favoritenleiste, wie im Plex Launcher: ◀ ▶ blättert (nur manuell), OK öffnet den Titel in Plex,
+ * ▲ führt zum Zahnrad, ▼ zu „Aktualisieren“.
+ */
+@Composable
+private fun NewOnPlexBanner(
+    plex: PlexEngine,
+    onOpen: (PlexMediaItem) -> Unit,
+    onRefresh: () -> Unit,
+    bannerFocus: FocusRequester,
+    refreshFocus: FocusRequester,
+    gearFocus: FocusRequester,
+    dockFocus: FocusRequester,
+    modifier: Modifier = Modifier,
+) {
+    val items = plex.featured
+    var index by remember { mutableIntStateOf(0) }
+    if (index >= items.size) index = 0
+    val item = items.getOrNull(index) ?: return
+    var focused by remember { mutableStateOf(false) }
+    val look = LocalLook.current
+
+    Box(
+        modifier
+            .focusRequester(bannerFocus)
+            .onFocusChanged { focused = it.isFocused }
+            .onPreviewKeyEvent { e ->
+                if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                when (e.key) {
+                    Key.DirectionRight -> { index = (index + 1) % items.size; true }
+                    Key.DirectionLeft -> { index = (index - 1 + items.size) % items.size; true }
+                    Key.DirectionUp -> { runCatching { gearFocus.requestFocus() }; true }
+                    Key.DirectionDown -> { runCatching { refreshFocus.requestFocus() }; true }
+                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { onOpen(item); true }
+                    else -> false
+                }
+            }
+            .focusable(),
+    ) {
+        // Milchige Fläche + Bild + Glanz, zu allen Rändern weich ausgeblendet
+        Box(Modifier.fillMaxSize().feather()) {
+            Box(Modifier.fillMaxSize().background(Color(0xFF96A6B6).copy(alpha = (if (focused) 0.72f else 0.65f) * (if (look.glassWindows) 0.7f else 1f))))
+            Box(Modifier.fillMaxHeight().fillMaxWidth(0.6f).align(Alignment.CenterEnd).fadeLeft()) { PlexBackdrop(plex, item) }
+            Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0x2EFFFFFF), Color.Transparent), center = Offset(200f, 0f), radius = 1400f)))
+        }
+        Column(Modifier.fillMaxSize().padding(start = 100.dp, end = 100.dp, top = 44.dp, bottom = 12.dp)) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                AnimatedContent(targetState = item, transitionSpec = { fadeIn(tween(450)) togetherWith fadeOut(tween(450)) }, label = "text") { it ->
+                    Column(Modifier.fillMaxWidth(0.5f)) {
+                        PlexKicker(if (it.isMovie) tr("NEU BEI PLEX · FILM") else tr("NEU BEI PLEX · SERIE"))
+                        Text(it.displayTitle, style = plexStyle(30f, FontWeight.ExtraBold, line = 1.05f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp))
+                        Box(Modifier.padding(top = 8.dp)) { PlexMetaLine(it, showGenres = true) }
+                        it.summary?.takeIf { s -> s.isNotBlank() }?.let { s ->
+                            Text(s, style = plexStyle(12f, color = Color(0xE0FFFFFF), line = 1.45f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
+                        }
+                    }
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                items.indices.forEach { i ->
+                    val w by animateDpAsState(if (i == index) 22.dp else 6.dp, tween(300), label = "dot")
+                    Box(Modifier.padding(end = 6.dp).size(width = w, height = 6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = if (i == index) 0.95f else 0.5f)))
+                }
+                Spacer(Modifier.weight(1f))
+                if (focused) Text(tr("OK: In Plex öffnen   ◀ ▶ blättern"), style = plexStyle(11f, color = Color(0xD9FFFFFF)))
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                Spacer(Modifier.weight(1f))
+                PlexRefreshRow(
+                    plex, onRefresh,
+                    Modifier.focusRequester(refreshFocus).focusProperties { up = bannerFocus; down = dockFocus; left = FocusRequester.Cancel; right = FocusRequester.Cancel },
+                )
+            }
         }
     }
 }
 
-// ---------------------------------------------------------------- Leiste
+// ---------------------------------------------------------------- Plex-Integration: Weiterschauen
 
+@Composable
+private fun ContinueWatchingPage(plex: PlexEngine, onOpen: (PlexMediaItem) -> Unit, onRefresh: () -> Unit, dockFocus: FocusRequester) {
+    val items = plex.continueWatching
+    var focusedItem by remember(items) { mutableStateOf(items.firstOrNull()) }
+    val item = focusedItem ?: return
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Bild des gewählten Titels: rechte Seite, zu allen Rändern weich
+        Box(Modifier.align(Alignment.TopEnd).width(maxWidth * 0.62f).height(maxHeight * 0.74f).feather(0.22f, 0.30f)) { PlexBackdrop(plex, item) }
+        Column(Modifier.padding(start = 48.dp, top = 40.dp).width(maxWidth * 0.5f)) {
+            AnimatedContent(targetState = item, transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) }, label = "info") { it ->
+                Column {
+                    PlexKicker(if (it.isEpisode) tr("WEITERSCHAUEN · FOLGE") else tr("WEITERSCHAUEN · FILM"))
+                    Text(it.displayTitle, style = plexStyle(30f, FontWeight.ExtraBold, line = 1.05f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp))
+                    Box(Modifier.padding(top = 8.dp)) { PlexMetaLine(it) }
+                    it.summary?.takeIf { s -> s.isNotBlank() }?.let { s ->
+                        Text(s, style = plexStyle(12f, color = Color(0xE0FFFFFF), line = 1.45f), maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
+                    }
+                    it.progress?.let { p ->
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
+                            Box(Modifier.width(210.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.25f))) {
+                                Box(Modifier.fillMaxHeight().fillMaxWidth(p).background(Glass.PlexOrange))
+                            }
+                            it.remainingMinutes?.let { r -> Text(tr("noch %s").format(formatMinutes(r)), style = plexStyle(11f, FontWeight.Bold), modifier = Modifier.padding(start = 10.dp)) }
+                        }
+                    }
+                }
+            }
+        }
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(bottom = 28.dp)) {
+            Row(Modifier.fillMaxWidth().padding(start = 48.dp, end = 36.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Weiterschauen"), style = plexStyle(13f, FontWeight.Bold))
+                Spacer(Modifier.weight(1f))
+                PlexRefreshRow(plex, onRefresh)
+            }
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = PaddingValues(horizontal = 48.dp, vertical = 14.dp),
+            ) {
+                itemsIndexed(items, key = { _, it -> it.key }) { _, it ->
+                    ContinueCard(plex, it, onFocus = { focusedItem = it }, onOpen = { onOpen(it) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContinueCard(plex: PlexEngine, item: PlexMediaItem, onFocus: () -> Unit, onOpen: () -> Unit) {
+    val look = LocalLook.current
+    val enabled = LocalArtworkEnabled.current
+    val bmp by produceState(if (enabled) plex.cachedImage(item.landscapeImage, false) else null, item.landscapeImage, enabled) {
+        value = if (enabled) plex.image(item.landscapeImage, false) else null
+    }
+    Column(Modifier.width(200.dp)) {
+        Card(
+            onClick = onOpen,
+            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).onFocusChanged { if (it.isFocused) onFocus() },
+            shape = CardDefaults.shape(TileShape),
+            colors = CardDefaults.colors(containerColor = Color.White.copy(alpha = 0.10f)),
+            scale = CardDefaults.scale(focusedScale = 1.06f),
+            border = CardDefaults.border(focusedBorder = if (look.focusBorder > 0.dp) Border(BorderStroke(look.focusBorder + 1.dp, Glass.Accent), shape = TileShape) else Border.None),
+            glow = CardDefaults.glow(focusedGlow = Glow(Glass.Glow.copy(alpha = 0.85f), 18.dp)),
+        ) {
+            Box(Modifier.fillMaxSize()) {
+                bmp?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+                item.progress?.let { p ->
+                    Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp).background(Color.Black.copy(alpha = 0.4f))) {
+                        Box(Modifier.fillMaxHeight().fillMaxWidth(p).background(Glass.PlexOrange))
+                    }
+                }
+            }
+        }
+        Text(item.displayTitle, style = plexStyle(12f, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+        val sub = listOfNotNull(item.episodeLine?.substringBeforeLast(" · "), item.remainingMinutes?.let { tr("noch %s").format(formatMinutes(it)) }).joinToString(" · ")
+        if (sub.isNotBlank()) Text(sub, style = plexStyle(10f, color = Color.White.copy(alpha = 0.7f)), maxLines = 1)
+    }
+}
+
+// ---------------------------------------------------------------- Hintergrund
+
+/** Eigenes Hintergrundbild; wird im Hintergrund (nach 30 s) wie alle Bilder freigegeben. */
+@Composable
+private fun CustomWallpaper(path: String, wallpapers: Wallpapers) {
+    val enabled = LocalArtworkEnabled.current
+    val bmp by produceState<android.graphics.Bitmap?>(null, path, enabled) {
+        value = if (enabled) withContext(Dispatchers.IO) { wallpapers.fullImage(path) } else null
+    }
+    bmp?.let { Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+}
+
+// ---------------------------------------------------------------- Favoritenleiste
+
+/** Nur echte Favoriten (keine Platzhalter) und „Alle Apps“; wächst bis zur eingestellten Anzahl. */
 @Composable
 private fun Dock(
     state: LauncherState,
@@ -493,37 +572,34 @@ private fun Dock(
     reorderPkg: String?,
     onReorderMove: (Int) -> Unit,
     onReorderDone: () -> Unit,
+    upTarget: FocusRequester,
 ) {
     val favorites = state.favoriteApps()
     val slots = state.dockSlots
     val requesters = remember(slots) { List(slots) { FocusRequester() } }
-    // Beim Verschieben wandert der Fokus mit der App mit
     LaunchedEffect(reorderPkg, favorites) {
         val i = favorites.indexOfFirst { it.packageName == reorderPkg }
         if (i >= 0) runCatching { requesters[i].requestFocus() }
     }
+    val allAppsFocus = remember { FocusRequester() }
     if (reorderPkg != null) {
         Text(
             tr("◀ ▶  verschieben      OK  fertig"),
-            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp), textAlign = TextAlign.Center,
         )
     }
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        // Kachelbreite so wählen, dass Plätze + „Alle Apps“ immer in eine Reihe passen (max. 150 dp)
+        // Kachelbreite nach der eingestellten Anzahl, damit die Leiste beim Hinzufügen nur wächst
         val gap = if (slots >= 7) 12.dp else 16.dp
         val tiles = slots + 1
         val tileWidth = ((maxWidth - 36.dp - gap * (tiles - 1)) / tiles).coerceAtMost(150.dp)
         Row(
             horizontalArrangement = Arrangement.spacedBy(gap),
             modifier = Modifier
-                .let { if (state.dockShadow.on) it.shadow(18.dp, RoundedCornerShape(28.dp), ambientColor = Color.Black, spotColor = Color.Black) else it }
-                .let { if (state.dockDark.on) it.background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(28.dp)) else it }
-                // „Unschärfe“: echte Weichzeichnung gibt es unter Android 9 nicht, eine dichtere Glasfläche wirkt ähnlich
-                .glass(RoundedCornerShape(28.dp), alpha = if (state.dockFrosted.on) 0.72f else 0.35f)
+                .window(RoundedCornerShape(28.dp))
                 .padding(horizontal = 18.dp, vertical = 16.dp)
-                // Im Verschiebe-Modus gehören alle Tasten der Leiste
+                .focusProperties { up = upTarget }
                 .onPreviewKeyEvent { e ->
                     if (reorderPkg == null) return@onPreviewKeyEvent false
                     when (e.key) {
@@ -536,26 +612,18 @@ private fun Dock(
                     true
                 },
         ) {
-            for (slot in 0 until slots) {
+            favorites.forEachIndexed { slot, app ->
                 val tile = Modifier.width(tileWidth).focusRequester(requesters[slot]).let { if (slot == 0) it.focusRequester(firstFocus) else it }
-                val app = favorites.getOrNull(slot)
-                if (app != null) {
-                    val moving = app.packageName == reorderPkg
-                    AppCard(
-                        app = app, onClick = { onLaunch(app) }, onMenu = { onMenu(app) },
-                        modifier = if (moving) tile.border(4.dp, Color.White, TileShape) else tile,
-                    )
-                } else {
-                    DockTile(onClick = onOpenAllApps, onLongClick = onOpenAllApps, modifier = tile) {
-                        Icon(Icons.Filled.Add, contentDescription = tr("App hinzufügen"), tint = Color.White.copy(alpha = 0.6f))
-                    }
-                }
+                AppCard(
+                    app = app, onClick = { onLaunch(app) }, onMenu = { onMenu(app) },
+                    modifier = if (app.packageName == reorderPkg) tile.border(4.dp, Color.White, TileShape) else tile,
+                )
             }
-            DockTile(onClick = onOpenAllApps, modifier = Modifier.width(tileWidth)) {
+            val allMod = Modifier.width(tileWidth).focusRequester(allAppsFocus).let { if (favorites.isEmpty()) it.focusRequester(firstFocus) else it }
+            DockTile(onClick = onOpenAllApps, modifier = allMod) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     AppsGridIcon(if (tileWidth < 100.dp) 20.dp else 24.dp)
-                    // Bei sehr schmalen Kacheln nur das Symbol
-                    if (tileWidth >= 100.dp) Text(tr("Alle Apps"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(top = 6.dp))
+                    if (tileWidth >= 100.dp) Text(tr("Alle Apps"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(top = 6.dp))
                 }
             }
         }
@@ -563,21 +631,31 @@ private fun Dock(
 }
 
 @Composable
-private fun DockTile(onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
+private fun DockTile(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val look = LocalLook.current
+    var focused by remember { mutableStateOf(false) }
     Card(
         onClick = onClick,
-        modifier = modifier.aspectRatio(16f / 9f).okKeys(onClick, onLongClick),
+        modifier = modifier.aspectRatio(16f / 9f).onFocusChanged { focused = it.isFocused }.okKeys(onClick, onClick),
         shape = CardDefaults.shape(TileShape),
         colors = CardDefaults.colors(containerColor = Color.White.copy(alpha = 0.12f)),
-        scale = CardDefaults.scale(focusedScale = 1.1f),
+        scale = CardDefaults.scale(focusedScale = if (look.waterdropApps) 1.12f else 1.1f),
         border = CardDefaults.border(
             border = Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)), shape = TileShape),
-            focusedBorder = LocalLook.current.focusBorder.let { w -> if (w > 0.dp) Border(BorderStroke(w, Glass.Accent), shape = TileShape) else Border.None },
+            focusedBorder = if (look.focusBorder > 0.dp) Border(BorderStroke(look.focusBorder + 1.dp, Glass.Accent), shape = TileShape) else Border.None,
         ),
-        glow = CardDefaults.glow(focusedGlow = Glow(Glass.Accent.copy(alpha = 0.6f), 14.dp)),
+        glow = CardDefaults.glow(focusedGlow = Glow(Glass.Glow.copy(alpha = 0.85f), 18.dp)),
     ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content() }
+        Box(Modifier.fillMaxSize().waterdrop(look.waterdropApps && focused, TileShape, 1.4f), contentAlignment = Alignment.Center) { content() }
     }
+}
+
+@Suppress("DEPRECATION")
+private fun networkKind(context: android.content.Context): Int {
+    val cm = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+    val info = cm.activeNetworkInfo ?: return 0
+    if (!info.isConnected) return 0
+    return if (info.type == android.net.ConnectivityManager.TYPE_ETHERNET) 2 else 1
 }
 
 /** 3×3 Quadrate, das Symbol für „Alle Apps“. */

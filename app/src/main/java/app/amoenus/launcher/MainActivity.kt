@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var repo: AppRepository
     private lateinit var cache: ArtworkCache
     private lateinit var state: LauncherState
-    private lateinit var plex: PlexController
+    private lateinit var plex: PlexEngine
     private lateinit var weather: WeatherController
     private lateinit var wallpapers: Wallpapers
     private var afterStoragePermission: (() -> Unit)? = null
@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
         repo = AppRepository(this)
         state = LauncherState(LauncherPrefs(this))
         I18n.init(this)
-        plex = PlexController(this)
+        plex = PlexEngine(this)
         weather = WeatherController(this)
         wallpapers = Wallpapers(this)
         if (intent?.getBooleanExtra(HomeIntegration.EXTRA_OPEN_ALL_APPS, false) == true) state.requestAllApps()
@@ -113,16 +113,18 @@ class MainActivity : ComponentActivity() {
                         if (state.allAppsRequested > 0) { menuApp = null; reorderPkg = null; panel = Panel.AllApps }
                     }
 
-                    // Plex: beim Start und alle 30 Minuten aktualisieren, nach Rückkehr wenn älter als 10 Minuten
-                    LaunchedEffect(plex.isConnected) {
-                        while (plex.isConnected) {
-                            plex.refresh()
-                            kotlinx.coroutines.delay(30 * 60_000L)
+                    // Plex: automatisch höchstens alle 6 Stunden abgleichen (Daten und Vorschaubilder).
+                    // Dazwischen zeigt Amoenus den Zwischenspeicher; „Aktualisieren“ gleicht sofort ab.
+                    val plexWanted = plex.configured && (state.showNewOnPlex.on || state.showContinueWatching.on)
+                    LaunchedEffect(plexWanted) {
+                        while (plexWanted) {
+                            if (plex.isDue()) plex.refresh()
+                            kotlinx.coroutines.delay(15 * 60_000L)
                         }
                     }
-                    LaunchedEffect(state.refreshTick) {
-                        if (plex.isConnected && plex.status != PlexController.Status.Loading && plex.isStale(10 * 60_000L)) plex.refresh()
-                    }
+                    LaunchedEffect(state.refreshTick) { if (plexWanted && plex.isDue()) plex.refresh() }
+                    // Welcher Schalter nach erfolgreicher Plex-Verbindung eingeschaltet wird
+                    var plexToggle by remember { mutableStateOf<LauncherState.Toggle?>(null) }
 
                     // Zurück: jeweils eine Ebene höher, ganz oben zur Startseite. Auf der Startseite passiert nichts.
                     val goBack: () -> Unit = {
@@ -146,7 +148,6 @@ class MainActivity : ComponentActivity() {
                             onMenu = { menuApp = it },
                             onOpenAllApps = { panel = Panel.AllApps },
                             onOpenSettings = { panel = Panel.Settings },
-                            onOpenPlexSetup = {}, // Einstellungen nur über das Zahnrad
                             onOpenPlexItem = ::openInPlex,
                             onRefreshPlex = { scope.launch { plex.refresh() } },
                             onVoiceSearch = ::voiceSearch,
@@ -165,7 +166,18 @@ class MainActivity : ComponentActivity() {
                             )
                             Panel.Language -> LanguagePanel()
                             Panel.Interface -> InterfacePanel(state) { panel = it }
-                            Panel.InterfaceApps -> InterfaceAppsPanel(state) { panel = it }
+                            Panel.InterfaceApps -> InterfaceAppsPanel(state, plex, onConnectFor = { plexToggle = it; panel = Panel.PlexConnect }) { panel = it }
+                            Panel.AppsDesign -> AppsDesignPanel(state)
+                            Panel.PlexConnect, Panel.TokenHelp -> {
+                                InterfaceAppsPanel(state, plex, onConnectFor = {}) {}
+                                PlexConnectDialog(
+                                    plex,
+                                    onConnected = { plexToggle?.set(true); plexToggle = null; panel = Panel.InterfaceApps },
+                                    onCancel = { plexToggle = null; panel = Panel.InterfaceApps },
+                                    onTokenHelp = { panel = Panel.TokenHelp },
+                                )
+                                if (panel == Panel.TokenHelp) TokenHelpDialog { panel = Panel.PlexConnect }
+                            }
                             Panel.Weather -> WeatherPanel(state, weather) { panel = it }
                             Panel.WeatherProvider -> WeatherProviderPanel(weather)
                             Panel.WeatherLocation -> WeatherLocationPanel(weather) { panel = Panel.Weather }
@@ -174,7 +186,6 @@ class MainActivity : ComponentActivity() {
                             Panel.StatusBar -> StatusBarPanel(state)
                             Panel.Appearance -> AppearancePanel(state) { panel = it }
                             Panel.FocusThickness -> FocusThicknessPanel(state)
-                            Panel.Plex -> PlexPanel(plex)
                             Panel.HomeButton -> HomeButtonPanel(isDefault, serviceOn) {
                                 openSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS)
                             }
@@ -187,17 +198,6 @@ class MainActivity : ComponentActivity() {
                             )
                             Panel.AllApps -> AllAppsScreen(state, onLaunch = ::launch, onMenu = { menuApp = it }, onBack = goBack)
                             Panel.Inputs -> InputsPanel(::openInput)
-                            Panel.Plex -> PlexPanel(plex)
-                            Panel.HomeButton -> HomeButtonPanel(isDefault, serviceOn) {
-                                openSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                            }
-                            Panel.Apps -> AppsPanel(
-                                state = state,
-                                tab = appsTab,
-                                onTab = { appsTab = it },
-                                onLaunch = ::launch,
-                                onMenu = { menuApp = it },
-                            )
                         }
                       }
                     }
@@ -254,7 +254,7 @@ class MainActivity : ComponentActivity() {
     private fun freeArtwork() {
         artworkEnabled.value = false // Kacheln lassen ihre Bitmaps los
         cache.clear()                // Cache gibt seine Referenzen frei
-        plex.clearImages()           // Plex-Hintergrundbilder ebenso
+        plex.clearMemory()           // Plex-Bilder ebenso (liegen weiter auf der Box)
         wallpapers.clearThumbs()     // Vorschaubilder eigener Hintergründe
     }
 
@@ -288,12 +288,14 @@ class MainActivity : ComponentActivity() {
         safeStart(Intent(Intent.ACTION_VIEW, android.media.tv.TvContract.buildChannelUriForPassthroughInput(inputId)))
     }
 
-    /** Titel direkt in der Plex-App öffnen; wenn das nicht geht, wenigstens Plex starten. */
-    private fun openInPlex(item: PlexItem) {
-        val key = Uri.encode("/library/metadata/${item.openKey}")
-        val deepLink = Intent(Intent.ACTION_VIEW, Uri.parse("plex://preplay/?metadataKey=$key&server=${plex.machineId.orEmpty()}"))
-            .setPackage(PLEX_PACKAGE)
-        if (safeStart(deepLink, toast = false)) return
+    /** Öffnet die Seite des Titels in der Plex-App (Link wie im Plex Launcher); danach wird nicht neu geladen. */
+    private fun openInPlex(item: PlexMediaItem) {
+        val link = plex.deepLink(item)
+        if (link != null) {
+            val view = Intent(Intent.ACTION_VIEW, Uri.parse(link))
+            if (link.startsWith("plex://")) view.setPackage(PLEX_PACKAGE)
+            if (safeStart(view, toast = false)) return
+        }
         val launch = packageManager.getLeanbackLaunchIntentForPackage(PLEX_PACKAGE)
             ?: packageManager.getLaunchIntentForPackage(PLEX_PACKAGE)
         if (launch != null) safeStart(launch)

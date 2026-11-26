@@ -6,61 +6,47 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.ClickableSurfaceDefaults
-import androidx.tv.material3.Icon
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 
-/** „Alle Apps“ aus der Favoritenleiste: ganzer Bildschirm, alle installierten Apps als Banner in 6 Spalten. */
+/** „Alle Apps“ aus der Favoritenleiste: großes Fenster wie „Bild auswählen“, alle installierten Apps in 6 Spalten. */
 @Composable
 fun AllAppsScreen(state: LauncherState, onLaunch: (AppEntry) -> Unit, onMenu: (AppEntry) -> Unit, onBack: () -> Unit) {
     val apps = state.visibleApps()
     val first = rememberFirstFocus()
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Color(0xFF0B1430).copy(alpha = 0.94f))
-            .panelKeys(onBack),
-    ) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 40.dp, vertical = 26.dp)) {
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)).padding(horizontal = 30.dp, vertical = 20.dp)) {
+        Column(
+            Modifier.fillMaxSize().window(RoundedCornerShape(22.dp)).padding(horizontal = 18.dp, vertical = 14.dp).panelKeys(onBack),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    onClick = onBack,
-                    shape = ClickableSurfaceDefaults.shape(CircleShape),
-                    colors = ClickableSurfaceDefaults.colors(
-                        containerColor = Color.Transparent, contentColor = Color.White,
-                        focusedContainerColor = Color.White.copy(alpha = 0.25f), focusedContentColor = Color.White,
-                    ),
-                    modifier = Modifier.size(48.dp),
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Zurück"), modifier = Modifier.align(Alignment.Center).size(30.dp))
-                }
-                Text(tr("Alle Apps"), fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 40.dp))
-                Text(tr("%d Einträge").format(apps.size), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.85f), modifier = Modifier.padding(start = 16.dp, top = 6.dp))
+                AppsGridIcon(16.dp)
+                Text(tr("Alle Apps"), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 10.dp))
+                Spacer(Modifier.weight(1f))
+                Text(tr("%d Einträge").format(apps.size), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = 0.8f))
             }
+            GlassDivider(Modifier.padding(top = 2.dp))
             LazyVerticalGrid(
                 columns = GridCells.Fixed(6),
-                contentPadding = PaddingValues(top = 26.dp, bottom = 26.dp, start = 10.dp, end = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp),
+                contentPadding = PaddingValues(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.weight(1f),
             ) {
                 items(apps, key = { it.packageName }) { app ->
                     AppCard(
@@ -71,6 +57,11 @@ fun AllAppsScreen(state: LauncherState, onLaunch: (AppEntry) -> Unit, onMenu: (A
                     )
                 }
             }
+            Text(
+                tr("Steuerkreuz: navigieren  •  OK: öffnen  •  OK 2 s halten: Menü  •  Zurück: schließen"),
+                fontSize = 10.sp, color = Color.White.copy(alpha = 0.8f), textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            )
         }
     }
 }

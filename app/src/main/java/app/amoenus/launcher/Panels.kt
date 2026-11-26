@@ -47,6 +47,7 @@ import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.Thermostat
 import androidx.compose.material.icons.outlined.TipsAndUpdates
 import androidx.compose.material.icons.outlined.ViewCarousel
+import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -82,9 +83,10 @@ import java.util.Locale
 /** Alle Fenster; `parentName` ist das Fenster, zu dem Zurück führt (null = Startseite). */
 enum class Panel(val parentName: String?) {
     None(null), Settings(null), Interface("Settings"), InterfaceApps("Interface"), Weather("InterfaceApps"),
-    WeatherLocation("Weather"), WeatherProvider("Weather"), DockCount(tr("Interface")), Wallpaper(tr("Interface")),
-    StatusBar(tr("Interface")), Appearance(tr("Interface")), FocusThickness("Appearance"), Language("Settings"),
-    Plex("InterfaceApps"), HomeButton("Settings"), Apps("Settings"), AllApps(null), Inputs(null);
+    WeatherLocation("Weather"), WeatherProvider("Weather"), DockCount("Interface"), Wallpaper("Interface"),
+    StatusBar("Interface"), Appearance("Interface"), FocusThickness("Appearance"), Language("Settings"),
+    AppsDesign("Interface"), PlexConnect("InterfaceApps"), TokenHelp("PlexConnect"),
+    HomeButton("Settings"), Apps("Settings"), AllApps(null), Inputs(null);
 
     val parent: Panel get() = parentName?.let { valueOf(it) } ?: None
 }
@@ -114,14 +116,14 @@ fun GlassPanel(title: String, content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f)), contentAlignment = Alignment.TopStart) {
         Column(
             Modifier
-                .padding(start = 36.dp, top = 76.dp, bottom = 24.dp)
-                .width(420.dp)
+                .padding(start = 26.dp, top = 50.dp, bottom = 20.dp)
+                .width(Glass.PanelWidth)
                 .fillMaxHeight()
-                .glass(RoundedCornerShape(30.dp), alpha = 0.93f)
-                .padding(horizontal = 18.dp, vertical = 20.dp)
+                .window(RoundedCornerShape(22.dp))
+                .padding(horizontal = 12.dp, vertical = 14.dp)
                 .panelKeys(back),
         ) {
-            Text(title, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 6.dp))
+            Text(title, fontSize = Glass.TitleSize, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(start = 4.dp))
             GlassDivider(Modifier.padding(top = 4.dp, bottom = 4.dp))
             content()
         }
@@ -138,7 +140,7 @@ fun rememberFirstFocus(): FocusRequester {
 /** Liste in einem Fenster: gleicher Abstand wie auf den Fotos. */
 @Composable
 private fun PanelList(content: LazyListScope.() -> Unit) {
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 8.dp), content = content)
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(7.dp), contentPadding = PaddingValues(vertical = 6.dp), content = content)
 }
 
 @Composable
@@ -153,8 +155,8 @@ private fun RadioRow(title: String, selected: Boolean, onClick: () -> Unit, modi
 
 @Composable
 private fun AppsGridIconBox() {
-    Box(Modifier.size(40.dp).background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-        AppsGridIcon(20.dp)
+    Box(Modifier.size(Glass.IconBox).background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+        AppsGridIcon(14.dp)
     }
 }
 
@@ -172,7 +174,7 @@ fun SettingsPanel(
         PanelList {
             item { GlassRow(tr("Apps"), { onOpen(Panel.Apps) }, Modifier.focusRequester(first), leading = { AppsGridIconBox() }, chevron = true) }
             item { GlassRow(tr("Interface"), { onOpen(Panel.Interface) }, icon = Icons.Outlined.SpaceDashboard, chevron = true) }
-            item { GlassRow(tr("Sprache"), { onOpen(Panel.Language) }, icon = Icons.Outlined.Language, value = I18n.name()) }
+            item { GlassRow(tr("Sprache"), { onOpen(Panel.Language) }, icon = Icons.Outlined.Language, value = I18n.name(), chevron = true) }
             item { GlassDivider() }
             item { GlassRow(tr("TV-Einstellungen"), onSystemSettings, icon = Icons.Outlined.Settings) }
             item {
@@ -204,8 +206,8 @@ fun InterfacePanel(state: LauncherState, onOpen: (Panel) -> Unit) {
     val first = rememberFirstFocus()
     GlassPanel(tr("Interface")) {
         PanelList {
-            item { GlassRow(tr("Apps"), { onOpen(Panel.InterfaceApps) }, Modifier.focusRequester(first), leading = { AppsGridIconBox() }, chevron = true) }
-            item { ToggleRow(tr("Monochrome Apps"), state.monochrome, icon = Icons.Outlined.Contrast) }
+            item { GlassRow(tr("Integrierte Apps"), { onOpen(Panel.InterfaceApps) }, Modifier.focusRequester(first), leading = { AppsGridIconBox() }, chevron = true) }
+            item { GlassRow(tr("Apps-Design"), { onOpen(Panel.AppsDesign) }, icon = Icons.Outlined.Contrast, value = tr(state.appsDesign.title), chevron = true) }
             item {
                 GlassRow(tr("Favoriten-Anzahl"), { onOpen(Panel.DockCount) }, icon = Icons.Outlined.StarBorder,
                     subtitle = tr("%d Apps in der Favoritenleiste").format(state.dockSlots), chevron = true)
@@ -213,6 +215,22 @@ fun InterfacePanel(state: LauncherState, onOpen: (Panel) -> Unit) {
             item { GlassRow(tr("Hintergrundbild"), { onOpen(Panel.Wallpaper) }, icon = Icons.Outlined.Image, chevron = true) }
             item { GlassRow(tr("Statusleiste"), { onOpen(Panel.StatusBar) }, icon = Icons.Outlined.TipsAndUpdates, chevron = true) }
             item { GlassRow(tr("Darstellung"), { onOpen(Panel.Appearance) }, icon = Icons.Outlined.Brush, chevron = true) }
+        }
+    }
+}
+
+/** Interface → Apps-Design: Standard, Monochrome Apps oder Wassertropfen (nur App-Kacheln). */
+@Composable
+fun AppsDesignPanel(state: LauncherState) {
+    val first = rememberFirstFocus()
+    GlassPanel(tr("Apps-Design")) {
+        PanelList {
+            AppsDesign.entries.forEach { d ->
+                item {
+                    RadioRow(tr(d.title), d == state.appsDesign, { state.chooseAppsDesign(d) },
+                        if (d == state.appsDesign) Modifier.focusRequester(first) else Modifier, subtitle = tr(d.subtitle))
+                }
+            }
         }
     }
 }
@@ -233,15 +251,101 @@ fun DockCountPanel(state: LauncherState) {
     }
 }
 
+/**
+ * Interface → Integrierte Apps. Einschalten von „Neu bei Plex“ oder „Plex-Integration“ ohne Verbindung
+ * öffnet „Plex verbinden“; erst nach erfolgreicher Verbindung wird der Schalter eingeschaltet.
+ */
 @Composable
-fun InterfaceAppsPanel(state: LauncherState, onOpen: (Panel) -> Unit) {
+fun InterfaceAppsPanel(state: LauncherState, plex: PlexEngine, onConnectFor: (LauncherState.Toggle) -> Unit, onOpen: (Panel) -> Unit) {
     val first = rememberFirstFocus()
-    GlassPanel(tr("Apps")) {
+    fun flip(t: LauncherState.Toggle) { if (!t.on && !plex.configured) onConnectFor(t) else t.toggle() }
+    GlassPanel(tr("Integrierte Apps")) {
         PanelList {
-            item { ToggleRow(tr("Neu bei Plex anzeigen"), state.showNewOnPlex, Modifier.focusRequester(first), icon = Icons.Outlined.ViewCarousel) }
-            item { ToggleRow(tr("Plex-Integration"), state.showContinueWatching, icon = Icons.Outlined.PlayCircleOutline) }
+            item {
+                GlassRow(tr("Neu bei Plex"), { flip(state.showNewOnPlex) }, Modifier.focusRequester(first), icon = Icons.Outlined.ViewCarousel,
+                    trailing = { GlassSwitch(state.showNewOnPlex.on && plex.configured) })
+            }
+            item {
+                GlassRow(tr("Plex-Integration"), { flip(state.showContinueWatching) }, icon = Icons.Outlined.PlayCircleOutline,
+                    trailing = { GlassSwitch(state.showContinueWatching.on && plex.configured) })
+            }
             item { GlassRow(tr("Wetter"), { onOpen(Panel.Weather) }, icon = Icons.Outlined.Cloud, chevron = true) }
         }
+    }
+}
+
+/** „Plex verbinden“ mit Token – übernommen aus dem Plex Launcher. */
+@Composable
+fun PlexConnectDialog(plex: PlexEngine, onConnected: () -> Unit, onCancel: () -> Unit, onTokenHelp: () -> Unit) {
+    val first = rememberFirstFocus()
+    val scope = rememberCoroutineScope()
+    var token by remember { mutableStateOf("") }
+    var manual by remember { mutableStateOf(plex.manualServerUrl.orEmpty()) }
+    var showManual by remember { mutableStateOf(plex.manualServerUrl != null) }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    fun connect() {
+        if (token.isBlank()) { message = tr("Plex-Token eingeben"); return }
+        busy = true; message = null
+        scope.launch {
+            val ok = plex.configure(token, if (showManual) manual else null)
+            busy = false
+            if (ok) onConnected()
+            else message = if (plex.serverUnreachable) tr("Plex-Server gerade nicht erreichbar – ist der Server-Rechner eingeschaltet?") else tr("Plex: %s").format(plex.error ?: "")
+        }
+    }
+    CenterWindow(width = 400.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(30.dp).background(Color(0xFF111111), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                Text("›", fontSize = 22.sp, fontWeight = FontWeight.Black, color = Glass.PlexOrange)
+            }
+            Column(Modifier.padding(start = 10.dp)) {
+                Text(tr("Plex verbinden"), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text(tr("Weiterschauen aus deiner Plex-Mediathek"), fontSize = 9.sp, color = Glass.TextDim)
+            }
+        }
+        GlassTextField(token, { token = it }, tr("Plex-Token"), onSearch = { connect() }, modifier = Modifier.padding(top = 10.dp).focusRequester(first), password = true)
+        Text(tr("Der Token wird verschlüsselt auf diesem Gerät gespeichert und nicht weitergegeben."), fontSize = 8.sp, color = Glass.TextDim, modifier = Modifier.padding(top = 4.dp))
+        Row(Modifier.padding(top = 8.dp).fillMaxWidth().background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(10.dp)).padding(8.dp)) {
+            Icon(Icons.Filled.Wifi, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+            Column(Modifier.padding(start = 8.dp)) {
+                Text(tr("Server wird automatisch gefunden"), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text(tr("Über dein Plex-Konto: zu Hause direkt im Heimnetz, unterwegs (z. B. Ferienwohnung) über das Internet. Keine Adresse nötig."), fontSize = 8.5.sp, color = Glass.TextDim)
+            }
+        }
+        if (showManual) GlassTextField(manual, { manual = it }, tr("Server-Adresse manuell (optional)"), onSearch = { connect() }, modifier = Modifier.padding(top = 8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+            if (!showManual) GlassButton("＋ " + tr("Server-Adresse manuell (optional)"), { showManual = true })
+            GlassButton("? " + tr("Token finden"), onTokenHelp)
+        }
+        message?.let { Text(it, fontSize = 9.sp, color = Color(0xFFFFC37A), modifier = Modifier.padding(top = 8.dp)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp).align(Alignment.End)) {
+            GlassButton(tr("Abbrechen"), onCancel)
+            GlassButton(if (busy) tr("Verbinde …") else tr("Verbinden"), { if (!busy) connect() }, primary = true)
+        }
+    }
+}
+
+/** Kleines Fenster hinter „? Token finden“. */
+@Composable
+fun TokenHelpDialog(onClose: () -> Unit) {
+    val first = rememberFirstFocus()
+    CenterWindow(width = 220.dp, scrim = false) {
+        Text(tr("So findest du deinen Plex-Token"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.align(Alignment.CenterHorizontally))
+        Text(tr("Fragen Sie KI."), fontSize = 10.sp, color = Color.White.copy(alpha = 0.85f), modifier = Modifier.padding(top = 8.dp).align(Alignment.CenterHorizontally))
+        GlassButton(tr("Schließen"), onClose, Modifier.padding(top = 12.dp).align(Alignment.CenterHorizontally).focusRequester(first))
+    }
+}
+
+/** Fenster in der Mitte (Dialoge) – gleiche Fensterfläche wie alle anderen. */
+@Composable
+fun CenterWindow(width: androidx.compose.ui.unit.Dp, scrim: Boolean = true, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    val back = LocalPanelBack.current
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (scrim) 0.45f else 0.25f)), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.width(width).window(RoundedCornerShape(18.dp), opaque = 0.97f).padding(16.dp).panelKeys(back),
+            content = content,
+        )
     }
 }
 
@@ -253,11 +357,10 @@ fun WeatherPanel(state: LauncherState, weather: WeatherController, onOpen: (Pane
     GlassPanel(tr("Wetter")) {
         PanelList {
             item {
-                ToggleRow(tr("Wetter anzeigen"), state.showWeather, Modifier.focusRequester(first), icon = Icons.Outlined.Cloud,
-                    subtitle = tr("Erscheint auf der Startseite, wenn Neu bei Plex aus ist"))
+                ToggleRow(tr("Wetter anzeigen"), state.showWeather, Modifier.focusRequester(first), icon = Icons.Outlined.Cloud)
             }
-            item { GlassRow(tr("Ort"), { onOpen(Panel.WeatherLocation) }, icon = Icons.Outlined.Place, value = weather.locationName ?: tr("Nicht festgelegt")) }
-            item { GlassRow(tr("Anbieter"), { onOpen(Panel.WeatherProvider) }, icon = Icons.Outlined.Cloud, value = tr(weather.provider.title)) }
+            item { GlassRow(tr("Ort"), { onOpen(Panel.WeatherLocation) }, icon = Icons.Outlined.Place, value = weather.locationName ?: tr("Nicht festgelegt"), chevron = true) }
+            item { GlassRow(tr("Anbieter"), { onOpen(Panel.WeatherProvider) }, icon = Icons.Outlined.Cloud, value = tr(weather.provider.title), chevron = true) }
             item { GlassRow(tr("Einheit"), weather::toggleUnits, icon = Icons.Outlined.Thermostat, value = if (weather.imperial) "°F · mph" else "°C · km/h") }
         }
     }
@@ -328,10 +431,12 @@ fun StatusBarPanel(state: LauncherState) {
 @Composable
 fun AppearancePanel(state: LauncherState, onOpen: (Panel) -> Unit) {
     val first = rememberFirstFocus()
-    val both = tr("Favoritenleiste & Menüs")
+    val both = tr("Alle Fenster")
     GlassPanel(tr("Darstellung")) {
         PanelList {
-            item { ToggleRow(tr("Unschärfe"), state.dockFrosted, Modifier.focusRequester(first), subtitle = both, icon = Icons.Outlined.BlurOn) }
+            item { ToggleRow(tr("Glasfenster"), state.glassWindows, Modifier.focusRequester(first), subtitle = tr("Alle Fenster und Leiste als dunkles Glas"), icon = Icons.Outlined.SpaceDashboard) }
+            item { ToggleRow(tr("Wassertropfen"), state.waterdropMenus, subtitle = tr("Kacheln in Menüs & Symbole der Statusleiste"), icon = Icons.Outlined.WaterDrop) }
+            item { ToggleRow(tr("Unschärfe"), state.dockFrosted, subtitle = both, icon = Icons.Outlined.BlurOn) }
             item { ToggleRow(tr("Schatten"), state.dockShadow, subtitle = both, icon = Icons.Outlined.Layers) }
             item { ToggleRow(tr("Dunkler Hintergrund"), state.dockDark, subtitle = both, icon = Icons.Outlined.DarkMode) }
             item { ToggleRow(tr("Fokusrahmen anzeigen"), state.focusBorders, icon = Icons.Outlined.CenterFocusStrong) }
@@ -379,49 +484,6 @@ fun InputsPanel(onOpenInput: (String) -> Unit) {
         PanelList {
             inputs.forEachIndexed { i, (id, label) ->
                 item(key = id) { GlassRow(label, { onOpenInput(id) }, if (i == 0) Modifier.focusRequester(first) else Modifier, icon = Icons.Outlined.Input) }
-            }
-        }
-    }
-}
-
-// ---------------------------------------------------------------- Plex
-
-@Composable
-fun PlexPanel(plex: PlexController) {
-    val first = rememberFirstFocus()
-    val scope = rememberCoroutineScope()
-    GlassPanel("Plex") {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
-            val pin = plex.pin
-            when {
-                pin != null -> {
-                    Text("Öffne auf Handy oder Computer", style = MaterialTheme.typography.titleMedium, color = Glass.TextDim)
-                    Text("plex.tv/link", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Glass.Accent)
-                    Text("und gib diesen Code ein:", style = MaterialTheme.typography.titleMedium, color = Glass.TextDim)
-                    Text(pin.code, fontSize = 64.sp, fontWeight = FontWeight.Bold, letterSpacing = 12.sp, color = Color.White, modifier = Modifier.padding(vertical = 8.dp))
-                    Text("Warte auf Bestätigung …", style = MaterialTheme.typography.bodyLarge, color = Glass.TextDim)
-                    GlassRow("Abbrechen", plex::cancelLogin, Modifier.focusRequester(first))
-                }
-                plex.isConnected -> {
-                    GlassRow("Server", {}, Modifier.focusRequester(first), value = plex.serverName ?: "Plex")
-                    GlassRow("Jetzt aktualisieren", { scope.launch { plex.refresh() } },
-                        subtitle = when (plex.status) {
-                            PlexController.Status.Loading -> "Wird geladen …"
-                            PlexController.Status.Error -> plex.message
-                            else -> "${plex.items.size} neue Filme und Serien"
-                        })
-                    GlassRow("Abmelden", plex::logout, subtitle = "Plex-Verbindung von diesem Gerät entfernen")
-                }
-                else -> {
-                    Text(
-                        "Melde dich mit deinem Plex-Konto an. Der Server wird danach automatisch gefunden, du musst keinen Token eingeben.",
-                        style = MaterialTheme.typography.bodyLarge, color = Glass.TextDim,
-                    )
-                    GlassRow("Mit Plex anmelden", { scope.launch { plex.login() } }, Modifier.focusRequester(first), icon = Icons.Outlined.Movie)
-                }
-            }
-            plex.message?.takeIf { plex.pin == null && plex.status != PlexController.Status.Ready }?.let {
-                Text(it, style = MaterialTheme.typography.bodyLarge, color = Color(0xFFFFC37A))
             }
         }
     }
