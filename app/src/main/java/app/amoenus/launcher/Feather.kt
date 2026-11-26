@@ -27,3 +27,17 @@ fun Modifier.feather(horizontalEdge: Float = 0.22f, verticalEdge: Float = 0.30f,
         drawRect(Brush.horizontalGradient(*ramp(horizontalEdge, smoother)), blendMode = BlendMode.DstIn)
         drawRect(Brush.verticalGradient(*ramp(verticalEdge, smoother)), blendMode = BlendMode.DstIn)
     }
+
+/**
+ * Nur links und unten weich auslaufen (oben und rechts scharf bis zum Bildschirmrand) –
+ * für das Vorschaubild auf „Weiterschauen“ in der oberen rechten Ecke.
+ */
+fun Modifier.featherLeftBottom(leftEdge: Float = 0.22f, bottomEdge: Float = 0.30f, smoother: Boolean = true): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val l = ramp(leftEdge, smoother).filter { it.first <= 0.5f }.toMutableList().apply { add(1f to Color.Black) }
+        val b = ramp(bottomEdge, smoother).filter { it.first >= 0.5f }.toMutableList().apply { add(0, 0f to Color.Black) }
+        drawRect(Brush.horizontalGradient(*l.toTypedArray()), blendMode = BlendMode.DstIn)
+        drawRect(Brush.verticalGradient(*b.toTypedArray()), blendMode = BlendMode.DstIn)
+    }
