@@ -1,5 +1,6 @@
 package app.amoenus.launcher
 
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -93,12 +94,6 @@ fun Modifier.window(shape: Shape, opaque: Float = WindowOpacity): Modifier = com
     this
         .clip(shape)
         .background(Glass.Graphite.copy(alpha = base))
-        .let { if (look.darkBackground) it.background(Color.Black.copy(alpha = 0.30f)) else it }
-        // „Unschärfe“: echte Weichzeichnung gibt es unter Android 9 nicht; ein matter Schleier wirkt ähnlich
-        .let {
-            if (look.frosted) it.background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.03f))))
-            else it
-        }
         .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.07f))), shape)
 }
 
@@ -110,11 +105,6 @@ fun Modifier.windowFill(opaque: Float = WindowOpacity): Modifier = composed {
     val look = LocalLook.current
     this
         .background(Glass.Graphite.copy(alpha = opaque))
-        .let { if (look.darkBackground) it.background(Color.Black.copy(alpha = 0.30f)) else it }
-        .let {
-            if (look.frosted) it.background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.03f))))
-            else it
-        }
 }
 
 /**
@@ -183,6 +173,14 @@ private fun softWindowBitmap(w: Int, h: Int, fadePx: Float, cornerPx: Float, opa
     return android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888)
 }
 
+/** Grundfarbe der Kacheln; mit „Dunkler Hintergrund“ deutlich dunkler. */
+fun tileBase(look: Look): Color = if (look.darkBackground) Color(0xFF0E0F11) else Color(0xFF1C1E22)
+
+/** „Unschärfe“: matter heller Schleier (echte Weichzeichnung gibt es unter Android 9 nicht), etwas stärker als früher. */
+fun Modifier.frostVeil(on: Boolean): Modifier = if (!on) this else drawBehind {
+    drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.06f))))
+}
+
 /** Deckkraft aller Fensterflächen (vorher 80 %, auf Wunsch 10 % mehr). */
 const val WindowOpacity = 0.90f
 
@@ -247,13 +245,14 @@ fun GlassRow(
         modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.okKeys(onClick, onLongClick),
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
-            // eigene dunkle Fläche, damit die Kacheln auch frei schwebend auf jedem Bild lesbar sind
-            containerColor = Color(0xFF1C1E22).copy(alpha = 0.97f), // Einstellungskacheln 97 %
+            // eigene dunkle Fläche (97 %), damit die Kacheln frei schwebend auf jedem Bild lesbar sind;
+            // „Dunkler Hintergrund“ dunkelt sie weiter ab. Ausgewählt: hell, aber genauso deckend.
+            containerColor = tileBase(look).copy(alpha = 0.97f),
             contentColor = Color.White,
-            focusedContainerColor = Color.White.copy(alpha = if (look.waterdropMenus) 0.20f else 0.28f),
+            focusedContainerColor = lerp(tileBase(look), Color.White, if (look.waterdropMenus) 0.20f else 0.28f).copy(alpha = 0.97f),
             focusedContentColor = Color.White,
-            pressedContainerColor = Color.White.copy(alpha = 0.34f),
-            disabledContainerColor = Color.White.copy(alpha = 0.03f),
+            pressedContainerColor = lerp(tileBase(look), Color.White, 0.34f).copy(alpha = 0.97f),
+            disabledContainerColor = tileBase(look).copy(alpha = 0.80f),
             disabledContentColor = Color.White.copy(alpha = 0.4f),
         ),
         border = ClickableSurfaceDefaults.border(
@@ -265,7 +264,7 @@ fun GlassRow(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.waterdrop(drop, shape).padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.frostVeil(look.frosted).waterdrop(drop, shape).padding(horizontal = 10.dp, vertical = 6.dp),
         ) {
             when {
                 leading != null -> Box(Modifier.size(Glass.IconBox), contentAlignment = Alignment.Center, content = leading)
@@ -327,7 +326,7 @@ fun RadioDot(selected: Boolean) {
 
 /** Knopf im Fenster-Design (Verbinden, Abbrechen, Aktualisieren …). */
 @Composable
-fun GlassButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false, icon: ImageVector? = null, enabled: Boolean = true) {
+fun GlassButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false, icon: ImageVector? = null, enabled: Boolean = true, styled: Boolean = false) {
     val look = LocalLook.current
     val shape = RoundedCornerShape(12.dp)
     var focused by remember { mutableStateOf(false) }
@@ -337,7 +336,8 @@ fun GlassButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
         modifier = modifier.onFocusChanged { focused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (primary) Glass.PlexOrange else Color.White.copy(alpha = 0.08f),
+            // styled (Aktualisieren bei Plex): „Dunkler Hintergrund“ dunkelt den Knopf ab, „Unschärfe“ gibt einen Schleier
+            containerColor = if (primary) Glass.PlexOrange else if (styled && look.darkBackground) Color.Black.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.08f),
             contentColor = if (primary) Color(0xFF111111) else Color.White,
             focusedContainerColor = if (primary) Glass.PlexOrange else Color.White.copy(alpha = 0.28f),
             focusedContentColor = if (primary) Color(0xFF111111) else Color.White,
@@ -350,7 +350,7 @@ fun GlassButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.waterdrop(look.waterdropMenus && focused, shape).padding(horizontal = 14.dp, vertical = 6.dp),
+            modifier = Modifier.frostVeil(styled && look.frosted).waterdrop(look.waterdropMenus && focused, shape).padding(horizontal = 14.dp, vertical = 6.dp),
         ) {
             if (icon != null) Icon(icon, contentDescription = null, modifier = Modifier.size(13.dp).padding(end = 2.dp))
             Text(text, style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold), modifier = Modifier.padding(start = if (icon != null) 4.dp else 0.dp))

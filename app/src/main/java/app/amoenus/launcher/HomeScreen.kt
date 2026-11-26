@@ -404,7 +404,7 @@ private fun PlexRefreshRow(plex: PlexEngine, onRefresh: () -> Unit, modifier: Mo
     val context = LocalContext.current
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
         // Bleibt fokussierbar (sonst springt der Fokus aufs Banner und OK öffnet Plex); während des Abgleichs wirkungslos
-        GlassButton(if (plex.loading) tr("Aktualisiere …") else tr("Aktualisieren"), { if (!plex.loading) onRefresh() }, icon = Icons.Filled.Refresh)
+        GlassButton(if (plex.loading) tr("Aktualisiere …") else tr("Aktualisieren"), { if (!plex.loading) onRefresh() }, icon = Icons.Filled.Refresh, styled = true)
         plex.lastUpdated?.let {
             Text(tr("Zuletzt aktualisiert: ") + android.text.format.DateFormat.getTimeFormat(context).format(Date(it)),
                 style = plexStyle(10f, color = Color.White.copy(alpha = 0.8f)), modifier = Modifier.padding(start = 12.dp))

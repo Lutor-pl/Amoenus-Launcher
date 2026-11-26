@@ -473,12 +473,11 @@ fun StatusBarPanel(state: LauncherState) {
 @Composable
 fun AppearancePanel(state: LauncherState) {
     val first = rememberFirstFocus()
-    val both = tr("Alle Fenster")
     GlassPanel(tr("Darstellung")) {
         PanelList {
             item { ToggleRow(tr("Vergrößerungsglas"), state.waterdropMenus, Modifier.focusRequester(first), subtitle = tr("Kacheln in Menüs & Symbole der Statusleiste"), icon = Icons.Outlined.ZoomIn) }
-            item { ToggleRow(tr("Unschärfe"), state.dockFrosted, subtitle = both, icon = Icons.Outlined.BlurOn) }
-            item { ToggleRow(tr("Dunkler Hintergrund"), state.dockDark, subtitle = both, icon = Icons.Outlined.DarkMode) }
+            item { ToggleRow(tr("Unschärfe"), state.dockFrosted, icon = Icons.Outlined.BlurOn) }
+            item { ToggleRow(tr("Dunkler Hintergrund"), state.dockDark, icon = Icons.Outlined.DarkMode) }
         }
     }
 }
