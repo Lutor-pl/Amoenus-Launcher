@@ -463,8 +463,12 @@ private fun NewOnPlexBanner(
     ) {
         // Blase „Neu bei Plex“: nur noch das Filmbild (ohne graue Fläche und Glanz), 65 % Deckkraft,
         // zu allen Rändern weich ins Hintergrundbild ausgeblendet; die Schrift hat einen Schatten
-        Box(Modifier.fillMaxSize().alpha(0.65f).feather(smoother = true)) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth(0.6f).align(Alignment.CenterEnd).fadeLeft()) { PlexBackdrop(plex, item) }
+        // Bild im Format 16:9 (rechts, volle Höhe der Blase); der weiche Rand liegt direkt am Bild
+        Box(Modifier.fillMaxSize()) {
+            Box(
+                Modifier.align(Alignment.CenterEnd).fillMaxHeight().aspectRatio(16f / 9f, matchHeightConstraintsFirst = true)
+                    .alpha(0.65f).feather(0.22f, 0.30f, smoother = true),
+            ) { PlexBackdrop(plex, item) }
         }
         Column(Modifier.fillMaxSize().padding(start = 100.dp, end = 100.dp, top = 44.dp, bottom = 12.dp)) {
             // Titeltext oben; unten links Punkte, Hinweis und „Aktualisieren“
@@ -513,7 +517,8 @@ private fun ContinueWatchingPage(
     val item = focusedItem ?: return
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Bild des gewählten Titels: rechte Seite, zu allen Rändern weich
-        Box(Modifier.align(Alignment.TopEnd).width(maxWidth * 0.62f).height(maxHeight * 0.74f).alpha(0.65f).feather(0.22f, 0.30f, smoother = true)) { PlexBackdrop(plex, item) } // Vorschaubild 65 % Deckkraft
+        // Vorschaubild im Format 16:9, 65 % Deckkraft, zu allen Rändern weich ausgeblendet
+        Box(Modifier.align(Alignment.TopEnd).height(maxHeight * 0.74f).aspectRatio(16f / 9f, matchHeightConstraintsFirst = true).alpha(0.65f).feather(0.22f, 0.30f, smoother = true)) { PlexBackdrop(plex, item) }
         Column(Modifier.padding(start = 48.dp, top = 40.dp).width(maxWidth * 0.5f)) {
             AnimatedContent(targetState = item, transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) }, label = "info") { it ->
                 Column {

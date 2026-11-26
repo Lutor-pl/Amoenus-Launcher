@@ -27,14 +27,3 @@ fun Modifier.feather(horizontalEdge: Float = 0.22f, verticalEdge: Float = 0.30f,
         drawRect(Brush.horizontalGradient(*ramp(horizontalEdge, smoother)), blendMode = BlendMode.DstIn)
         drawRect(Brush.verticalGradient(*ramp(verticalEdge, smoother)), blendMode = BlendMode.DstIn)
     }
-
-/** Bild nach links ausblenden (Banner: 0 → 63 % → 100 % bei 0 / 30 / 60 % der Breite). */
-fun Modifier.fadeLeft(): Modifier = this
-    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-    .drawWithContent {
-        drawContent()
-        drawRect(
-            Brush.horizontalGradient(0f to Color.Transparent, 0.3f to Color.Black.copy(alpha = 0.63f), 0.6f to Color.Black),
-            blendMode = BlendMode.DstIn,
-        )
-    }
