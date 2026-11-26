@@ -156,13 +156,13 @@ fun GlassPanel(title: String, content: @Composable () -> Unit) {
         Box(
             Modifier
                 .padding(start = 26.dp - PanelFade, top = 50.dp - PanelFade, bottom = (20.dp - PanelFade).coerceAtLeast(0.dp))
-                .width(Glass.PanelWidth + PanelFade * 2)
-                .fillMaxHeight(),
+                .width(Glass.PanelWidth + PanelFade * 2),
         ) {
-            Box(Modifier.matchParentSize().feather(horizontalEdge = 0.075f, verticalEdge = 0.05f).windowFill())
+            // Fläche nur so groß wie der Inhalt (Titel + Kacheln), nicht bis zum unteren Bildrand
+            Box(Modifier.matchParentSize().featherDp(PanelFade, PanelFade).windowFill())
             Column(
                 Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
                     .padding(horizontal = 12.dp + PanelFade, vertical = 14.dp + PanelFade)
                     .panelKeys(back),
             ) {
