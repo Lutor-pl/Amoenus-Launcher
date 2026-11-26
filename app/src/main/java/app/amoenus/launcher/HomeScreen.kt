@@ -444,6 +444,8 @@ private fun NewOnPlexBanner(
             .focusRequester(bannerFocus)
             .onFocusChanged { focused = it.isFocused; if (!it.isFocused) okArmed = false }
             .onPreviewKeyEvent { e ->
+                // Nur wenn das Banner selbst ausgewählt ist – sonst gehören die Tasten dem „Aktualisieren“-Knopf darin
+                if (!focused) return@onPreviewKeyEvent false
                 val ok = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
                 // OK nur auslösen, wenn der Druck auch hier begonnen hat (nicht, wenn der Fokus mitten im Druck herkommt)
                 if (ok) {
