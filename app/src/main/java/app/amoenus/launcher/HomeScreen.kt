@@ -63,6 +63,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
@@ -482,7 +483,7 @@ private fun NewOnPlexBanner(
             Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0x2EFFFFFF), Color.Transparent), center = Offset(200f, 0f), radius = 1400f)))
         }
         Column(Modifier.fillMaxSize().padding(start = 100.dp, end = 100.dp, top = 44.dp, bottom = 12.dp)) {
-            // Text, direkt darunter die Punkte der Vorschauen; „Aktualisieren“ ganz unten in der Blase
+            // Titeltext oben; unten links Punkte, Hinweis und „Aktualisieren“
             Column(Modifier.weight(1f).fillMaxWidth()) {
                 AnimatedContent(targetState = item, transitionSpec = { fadeIn(tween(450)) togetherWith fadeOut(tween(450)) }, label = "text") { it ->
                     Column(Modifier.fillMaxWidth(0.5f)) {
@@ -494,22 +495,23 @@ private fun NewOnPlexBanner(
                         }
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 16.dp)) {
-                    items.indices.forEach { i ->
-                        val w by animateDpAsState(if (i == index) 22.dp else 6.dp, tween(300), label = "dot")
-                        Box(Modifier.padding(end = 6.dp).size(width = w, height = 6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = if (i == index) 0.95f else 0.5f)))
-                    }
+            }
+            // Unten links übereinander: Punkte der Vorschauen, Bedienhinweis, „Aktualisieren“
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                items.indices.forEach { i ->
+                    val w by animateDpAsState(if (i == index) 22.dp else 6.dp, tween(300), label = "dot")
+                    Box(Modifier.padding(end = 6.dp).size(width = w, height = 6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = if (i == index) 0.95f else 0.5f)))
                 }
             }
-            // Unten links „Aktualisieren“, rechts der Bedienhinweis
+            // Platz bleibt immer reserviert, damit nichts springt; sichtbar nur, wenn die Blase ausgewählt ist
+            Text(tr("OK: In Plex öffnen   ◀ ▶ blättern"), style = plexStyle(11f, color = Color(0xD9FFFFFF)),
+                modifier = Modifier.padding(top = 8.dp, bottom = 12.dp).alpha(if (focused) 1f else 0f))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 PlexRefreshRow(
                     plex, onRefresh,
                     Modifier.focusRequester(refreshFocus).verticalKeys(up = bannerFocus, down = dockFocus)
                         .focusProperties { left = FocusRequester.Cancel; right = FocusRequester.Cancel },
                 )
-                Spacer(Modifier.weight(1f))
-                if (focused) Text(tr("OK: In Plex öffnen   ◀ ▶ blättern"), style = plexStyle(11f, color = Color(0xD9FFFFFF)))
             }
         }
     }
