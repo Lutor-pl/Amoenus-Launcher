@@ -476,7 +476,8 @@ private fun NewOnPlexBanner(
             Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color(0x2EFFFFFF), Color.Transparent), center = Offset(200f, 0f), radius = 1400f)))
         }
         Column(Modifier.fillMaxSize().padding(start = 100.dp, end = 100.dp, top = 44.dp, bottom = 12.dp)) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            // Text, direkt darunter die Punkte der Vorschauen; „Aktualisieren“ ganz unten in der Blase
+            Column(Modifier.weight(1f).fillMaxWidth()) {
                 AnimatedContent(targetState = item, transitionSpec = { fadeIn(tween(450)) togetherWith fadeOut(tween(450)) }, label = "text") { it ->
                     Column(Modifier.fillMaxWidth(0.5f)) {
                         PlexKicker(if (it.isMovie) tr("NEU BEI PLEX · FILM") else tr("NEU BEI PLEX · SERIE"))
@@ -487,16 +488,15 @@ private fun NewOnPlexBanner(
                         }
                     }
                 }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                items.indices.forEach { i ->
-                    val w by animateDpAsState(if (i == index) 22.dp else 6.dp, tween(300), label = "dot")
-                    Box(Modifier.padding(end = 6.dp).size(width = w, height = 6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = if (i == index) 0.95f else 0.5f)))
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 16.dp)) {
+                    items.indices.forEach { i ->
+                        val w by animateDpAsState(if (i == index) 22.dp else 6.dp, tween(300), label = "dot")
+                        Box(Modifier.padding(end = 6.dp).size(width = w, height = 6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = if (i == index) 0.95f else 0.5f)))
+                    }
                 }
-                Spacer(Modifier.weight(1f))
-                if (focused) Text(tr("OK: In Plex öffnen   ◀ ▶ blättern"), style = plexStyle(11f, color = Color(0xD9FFFFFF)))
             }
-            Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (focused) Text(tr("OK: In Plex öffnen   ◀ ▶ blättern"), style = plexStyle(11f, color = Color(0xD9FFFFFF)))
                 Spacer(Modifier.weight(1f))
                 PlexRefreshRow(
                     plex, onRefresh,
