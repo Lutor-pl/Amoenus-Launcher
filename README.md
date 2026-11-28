@@ -1,6 +1,6 @@
 # Amoenus Launcher
 
-![Amoenus Launcher](amoenus-0.12-interface.png)
+
 
 Schlanker Launcher für Android TV (getestet für Xiaomi Mi Box), geschrieben in Kotlin mit Jetpack Compose for TV.
 
