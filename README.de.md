@@ -4,7 +4,7 @@
 
 ![Amoenus Launcher – Startseite](screenshots/01-startseite.jpg)
 
-**Amoenus** (lateinisch für „lieblich, anmutig“) ist ein schlanker, moderner Launcher für Android TV, geschrieben in Kotlin mit Jetpack Compose for TV. Der Schwerpunkt liegt auf der **Integration mit deinem eigenen Plex-Server**: Weiterschauen, neue Filme und neue Serien erscheinen groß auf der Startseite, und mit einem Druck auf OK geht es direkt in die Plex-App. Dazu kommen eine frei einstellbare Favoritenleiste, Wetter, eigene Hintergrundbilder und eine Oberfläche im Glas-Look. Der Launcher ist schnell und sparsam und ersetzt auf Wunsch den Original-Launcher komplett.
+**Amoenus** (lateinisch für „lieblich, anmutig“) ist ein schlanker, moderner Launcher für Android TV, geschrieben in Kotlin mit Jetpack Compose for TV. Der Schwerpunkt liegt auf der **Integration mit deinem eigenen Plex-Server**: Weiterschauen, neue Filme und neue Serien erscheinen groß auf der Startseite, und mit einem Druck auf OK geht es direkt in die Plex-App. Dazu kommen Benutzerprofile für die ganze Familie, eine frei einstellbare Favoritenleiste, Wetter, eigene Hintergrundbilder und eine Oberfläche im Glas-Look. Der Launcher ist schnell und sparsam und ersetzt auf Wunsch den Original-Launcher komplett.
 
 **Getestet auf:**
 - **Philips UHD Android TV (2021/22), Android 11:** läuft dort als Haupt-Launcher, ganz ohne den Original-Launcher (siehe [Original-Launcher deaktivieren](#original-launcher-deaktivieren-philips-tv))
@@ -13,8 +13,9 @@
 ## Funktionen
 
 ### Plex-Integration
-- Verbindung mit dem **eigenen Plex-Server** per Plex-Token, mit eingebauter Hilfe „Token finden“. Der Token wird verschlüsselt auf dem Gerät gespeichert und nicht weitergegeben.
-- Server wird automatisch gefunden (über das Plex-Konto oder im Heimnetz), alternativ Adresse manuell eintragen
+- Einschalten unter Einstellungen → Interface → Kanäle → **Plex-Kanäle** („Neu bei Plex“ und „Plex Weiterschauen“)
+- **Einfache Anmeldung über plex.tv/link:** Der Fernseher zeigt einen 4-stelligen Code, den du am Handy oder Computer eingibst – kein Token-Kopieren. Der Zugang wird verschlüsselt auf dem Gerät gespeichert und nicht weitergegeben.
+- Der Server wird automatisch gefunden: zu Hause im Heimnetz, unterwegs (z. B. in der Ferienwohnung) über das Internet
 - Großes Titelbild auf der Startseite: **Weiterschauen**, **neu bei Plex (Filme)** und **neu bei Plex (Serien)**, mit ◀ ▶ zum Blättern
 - Titel, Jahr, Laufzeit, FSK, Bewertung, Genres und Beschreibung direkt im Launcher
 - Reihe „Weiterschauen“ mit Fortschritt („noch 1 Std. 15 Min.“)
@@ -22,9 +23,18 @@
 - Automatische Aktualisierung, Knopf „Aktualisieren“ und Bild-Cache, damit die Startseite sofort da ist
 
 ### Startseite & Favoriten
-- Uhrzeit, Datum, Netzwerkanzeige, Sprachsuche und Eingänge (HDMI usw.) in der Statusleiste, alles einzeln ein- und ausblendbar
+- Uhrzeit, Datum, Netzwerkanzeige, Sprachsuche und Eingänge in der Statusleiste, alles einzeln ein- und ausblendbar
+- **Eingänge** zeigen nur die echten Anschlüsse (HDMI, Antenne, …) – funktioniert auf Fernsehern jeder Marke
 - **Favoritenleiste mit 3 bis 8 Apps** plus Kachel „Alle Apps“, beim ersten Start liegt YouTube auf Platz 1
 - **Wetter** für heute und morgen: Ort per Stadt oder Postleitzahl, Einheit °C · km/h oder °F · mph, Daten vom Deutschen Wetterdienst bzw. MET Norway
+
+### Benutzerprofile
+- **Mehrere Benutzer** auf einem Fernseher, jeder mit eigenem Hintergrund, eigenen Favoriten, eigener Sprache und eigenem Plex-Konto
+- Vorname und Nachname (optional), **Foto** aus dem TV-Speicher oder vom USB-Stick oder Anfangsbuchstaben in einer Wunschfarbe
+- Optionale **4-stellige PIN** pro Benutzer
+- **„Wer schaut gerade?“** beim Einschalten des Fernsehers (abschaltbar)
+- Profil-Knopf oben links auf der Startseite: Benutzer wechseln oder abmelden
+- **Willkommensbildschirm** beim ersten Start: mehrere Benutzer einrichten oder einfach ein Profil für alle nutzen
 
 ### Alle Apps
 - Alle installierten Apps als Raster
@@ -40,8 +50,9 @@
 ### System
 - **Sprachen:** Deutsch, Englisch, Polnisch, Italienisch, Französisch, Spanisch
 - Direkter Weg zu den TV-Einstellungen
+- **Info-Seite** (Einstellungen → Info): was Amoenus kann, dazu ein freiwilliges **Trinkgeld** per PayPal-QR-Code (5 €, 10 €, 20 € oder eigener Betrag). Das Trinkgeld schaltet keine zusätzlichen Funktionen frei – Amoenus ist kostenlos und bleibt es auch.
 - **Home-Taste:** eigene Bedienungshilfe „Amoenus Home-Taste“ für Geräte ohne Launcher-Auswahl
-- Sparsam: APK etwa 1,3 MB, App-Bilder werden 30 s nach dem Wechsel in den Hintergrund freigegeben
+- Sparsam: APK etwa 1,4 MB, App-Bilder werden 30 s nach dem Wechsel in den Hintergrund freigegeben
 
 ## Screenshots
 

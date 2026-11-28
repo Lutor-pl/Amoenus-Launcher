@@ -4,7 +4,7 @@
 
 ![Amoenus Launcher – home screen](screenshots/01-startseite.jpg)
 
-**Amoenus** (Latin for "lovely, graceful") is a lightweight, modern launcher for Android TV, written in Kotlin with Jetpack Compose for TV. Its main focus is **integration with your own Plex server**: Continue watching, new movies and new shows appear large on the home screen, and one press of OK takes you straight into the Plex app. On top of that you get a customizable favorites bar, weather, your own wallpapers and a glass-style interface. The launcher is fast and light, and can fully replace the stock launcher if you want.
+**Amoenus** (Latin for "lovely, graceful") is a lightweight, modern launcher for Android TV, written in Kotlin with Jetpack Compose for TV. Its main focus is **integration with your own Plex server**: Continue watching, new movies and new shows appear large on the home screen, and one press of OK takes you straight into the Plex app. On top of that you get user profiles for the whole family, a customizable favorites bar, weather, your own wallpapers and a glass-style interface. The launcher is fast and light, and can fully replace the stock launcher if you want.
 
 **Tested on:**
 - **Philips UHD Android TV (2021/22), Android 11:** runs as the main launcher, with the stock launcher disabled (see [Disabling the stock launcher](#disabling-the-stock-launcher-philips-tv))
@@ -13,8 +13,9 @@
 ## Features
 
 ### Plex integration
-- Connects to **your own Plex server** with a Plex token, with a built-in "Find token" help. The token is stored encrypted on the device and never shared.
-- Finds the server automatically (via your Plex account or on your home network), or enter the address manually
+- Turn it on under Settings → Interface → Channels → **Plex channels** ("New on Plex" and "Plex Continue watching")
+- **Simple sign-in via plex.tv/link:** the TV shows a 4-digit code, you enter it on your phone or computer – no token copying. The access is stored encrypted on the device and never shared.
+- Finds your server automatically: at home on your local network, away (e.g. at a holiday flat) over the internet
 - Large hero banner on the home screen: **Continue watching**, **New on Plex (movies)** and **New on Plex (shows)**, browse with ◀ ▶
 - Title, year, runtime, age rating, score, genres and synopsis right in the launcher
 - "Continue watching" row with progress ("1 hr 15 min left")
@@ -22,9 +23,18 @@
 - Automatic refresh, a "Refresh" button and an image cache so the home screen shows up instantly
 
 ### Home screen & favorites
-- Time, date, network status, voice search and inputs (HDMI etc.) in the status bar, each can be shown or hidden
+- Time, date, network status, voice search and inputs in the status bar, each can be shown or hidden
+- **Inputs** list only the real physical inputs (HDMI, antenna, …) – works on TVs of any brand
 - **Favorites bar with 3 to 8 apps** plus an "All apps" tile; YouTube is in first place on first launch
 - **Weather** for today and tomorrow: location by city or postcode, units °C · km/h or °F · mph, data from Deutscher Wetterdienst (Germany) and MET Norway (worldwide)
+
+### User profiles
+- **Several users** on one TV, each with their own background, favorites, language and Plex account
+- First name and last name (optional), a **photo** from the TV storage or a USB stick, or initials with a color of your choice
+- Optional **4-digit PIN** per user
+- **"Who's watching?"** screen when the TV is switched on (can be turned off)
+- Profile button in the top left corner of the home screen: switch user or sign out
+- **Welcome screen** on first start: set up several users, or simply use one profile for everyone
 
 ### All apps
 - All installed apps in a grid
@@ -40,8 +50,9 @@
 ### System
 - **Languages:** German, English, Polish, Italian, French, Spanish
 - Quick access to the TV settings
+- **Info page** (Settings → Info): what Amoenus can do, plus an optional **tip** via PayPal QR code (5 €, 10 €, 20 € or a custom amount). Tips are voluntary and don't unlock any extra features – Amoenus is free and stays free.
 - **Home button:** a dedicated accessibility service "Amoenus Home button" for devices without a launcher picker
-- Lightweight: APK about 1.3 MB, app images are released 30 s after the launcher goes to the background
+- Lightweight: APK about 1.4 MB, app images are released 30 s after the launcher goes to the background
 
 ## Screenshots
 The screenshots show the German interface.
