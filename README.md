@@ -73,7 +73,9 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
 ## Original-Launcher deaktivieren (Philips TV)
-> ⚠️ **Auf eigene Gefahr.** Ohne Original-Launcher fehlen dir dessen Empfehlungen und Kacheln. Wenn Amoenus abstürzt oder deinstalliert wird, startet der Fernseher nur noch einen einfachen Ersatz-Bildschirm. Halte die Befehle zum Wiederherstellen bereit und lass ADB über das Netzwerk eingeschaltet.
+> ⚠️ **Haftungsausschluss: Alles in diesem Abschnitt geschieht auf eigene Gefahr.** Ich übernehme keine Verantwortung und keine Haftung für Schäden, Datenverlust, Fehlfunktionen oder sonstige Probleme, die durch das Deaktivieren des Original-Launchers oder durch die folgenden Befehle entstehen. Wer die Befehle ausführt, tut das freiwillig und in eigener Verantwortung.
+>
+> Ohne Original-Launcher fehlen dir dessen Empfehlungen und Kacheln. Wenn Amoenus abstürzt oder deinstalliert wird, startet der Fernseher nur noch einen einfachen Ersatz-Bildschirm. Halte die Befehle zum Wiederherstellen bereit und lass ADB über das Netzwerk eingeschaltet.
 
 Getestet auf einem Philips UHD Android TV (2021/22) mit Android 11. Der Original-Launcher heißt dort `com.google.android.tvlauncher`.
 
