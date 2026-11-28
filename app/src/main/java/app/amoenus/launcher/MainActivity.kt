@@ -173,12 +173,13 @@ class MainActivity : ComponentActivity() {
                             )
                             Panel.Language -> LanguagePanel()
                             Panel.Interface -> InterfacePanel(state) { panel = it }
-                            Panel.InterfaceApps -> InterfaceAppsPanel(state, plex, onConnectFor = { plexToggle = it; panel = Panel.PlexConnect }) { panel = it }
+                            Panel.InterfaceApps -> InterfaceAppsPanel { panel = it }
+                            Panel.PlexChannels -> PlexChannelsPanel(state, plex, onConnectFor = { plexToggle = it; panel = Panel.PlexConnect })
                             Panel.AppsDesign -> AppsDesignPanel(state)
                             Panel.PlexConnect, Panel.TokenHelp -> PlexConnectDialog(
                                 plex,
-                                onConnected = { plexToggle?.set(true); plexToggle = null; panel = Panel.InterfaceApps },
-                                onCancel = { plexToggle = null; panel = Panel.InterfaceApps },
+                                onConnected = { plexToggle?.set(true); plexToggle = null; panel = Panel.PlexChannels },
+                                onCancel = { plexToggle = null; panel = Panel.PlexChannels },
                             )
                             Panel.Weather -> WeatherPanel(state, weather) { panel = it }
                             Panel.WeatherLocation -> WeatherLocationPanel(weather) { panel = Panel.Weather }

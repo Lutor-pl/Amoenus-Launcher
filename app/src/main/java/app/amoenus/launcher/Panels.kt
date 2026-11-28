@@ -44,6 +44,7 @@ import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material.icons.outlined.Thermostat
 import androidx.compose.material.icons.outlined.TipsAndUpdates
 import androidx.compose.material.icons.outlined.ViewCarousel
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -81,10 +82,10 @@ import androidx.compose.runtime.setValue
 
 /** Alle Fenster; `parentName` ist das Fenster, zu dem Zurück führt (null = Startseite). */
 enum class Panel(val parentName: String?) {
-    None(null), Settings(null), Interface("Settings"), InterfaceApps("Interface"), Weather("InterfaceApps"),
+    None(null), Settings(null), Interface("Settings"), InterfaceApps("Interface"), Weather("Interface"),
     WeatherLocation("Weather"), DockCount("Interface"), Wallpaper("Interface"),
     StatusBar("Interface"), Appearance("Interface"), Language("Settings"),
-    AppsDesign("Interface"), PlexConnect("InterfaceApps"), TokenHelp("PlexConnect"),
+    AppsDesign("Interface"), PlexChannels("InterfaceApps"), PlexConnect("PlexChannels"), TokenHelp("PlexConnect"),
     HomeButton("Settings"), Apps("Settings"), AllApps(null), Inputs(null);
 
     val parent: Panel get() = parentName?.let { valueOf(it) } ?: None
@@ -243,7 +244,8 @@ fun InterfacePanel(state: LauncherState, onOpen: (Panel) -> Unit) {
     val first = rememberFirstFocus()
     GlassPanel(tr("Interface")) {
         PanelList {
-            item { GlassRow(tr("Integrierte Apps"), { onOpen(Panel.InterfaceApps) }, Modifier.focusRequester(first), leading = { AppsGridIconBox() }, chevron = true) }
+            item { GlassRow(tr("Kanäle"), { onOpen(Panel.InterfaceApps) }, Modifier.focusRequester(first), leading = { AppsGridIconBox() }, chevron = true) }
+            item { GlassRow(tr("Wetter"), { onOpen(Panel.Weather) }, icon = Icons.Outlined.Cloud, chevron = true) }
             item { GlassRow(tr("Apps-Design"), { onOpen(Panel.AppsDesign) }, icon = Icons.Outlined.Contrast, value = tr(state.appsDesign.title), chevron = true) }
             item {
                 GlassRow(tr("Favoriten-Anzahl"), { onOpen(Panel.DockCount) }, icon = Icons.Outlined.StarBorder,
@@ -290,25 +292,35 @@ fun DockCountPanel(state: LauncherState) {
     }
 }
 
+/** Interface → Kanäle: „Plex-Kanäle“ (Unterfenster); weitere Kanäle können hier dazukommen. */
+@Composable
+fun InterfaceAppsPanel(onOpen: (Panel) -> Unit) {
+    val first = rememberFirstFocus()
+    GlassPanel(tr("Kanäle")) {
+        PanelList {
+            item { GlassRow(tr("Plex-Kanäle"), { onOpen(Panel.PlexChannels) }, Modifier.focusRequester(first), icon = Icons.Outlined.VideoLibrary, chevron = true) }
+        }
+    }
+}
+
 /**
- * Interface → Integrierte Apps. Einschalten von „Neu bei Plex“ oder „Plex-Integration“ ohne Verbindung
- * öffnet „Plex verbinden“; erst nach erfolgreicher Verbindung wird der Schalter eingeschaltet.
+ * Interface → Kanäle → Plex-Kanäle. Einschalten von „Neu bei Plex“ oder „Plex Weiterschauen“
+ * ohne Verbindung öffnet „Plex verbinden“; erst nach erfolgreicher Verbindung wird der Schalter eingeschaltet.
  */
 @Composable
-fun InterfaceAppsPanel(state: LauncherState, plex: PlexEngine, onConnectFor: (LauncherState.Toggle) -> Unit, onOpen: (Panel) -> Unit) {
+fun PlexChannelsPanel(state: LauncherState, plex: PlexEngine, onConnectFor: (LauncherState.Toggle) -> Unit) {
     val first = rememberFirstFocus()
     fun flip(t: LauncherState.Toggle) { if (!t.on && !plex.configured) onConnectFor(t) else t.toggle() }
-    GlassPanel(tr("Integrierte Apps")) {
+    GlassPanel(tr("Plex-Kanäle")) {
         PanelList {
             item {
                 GlassRow(tr("Neu bei Plex"), { flip(state.showNewOnPlex) }, Modifier.focusRequester(first), icon = Icons.Outlined.ViewCarousel,
                     trailing = { GlassSwitch(state.showNewOnPlex.on && plex.configured) })
             }
             item {
-                GlassRow(tr("Plex-Integration"), { flip(state.showContinueWatching) }, icon = Icons.Outlined.PlayCircleOutline,
+                GlassRow(tr("Plex Weiterschauen"), { flip(state.showContinueWatching) }, icon = Icons.Outlined.PlayCircleOutline,
                     trailing = { GlassSwitch(state.showContinueWatching.on && plex.configured) })
             }
-            item { GlassRow(tr("Wetter"), { onOpen(Panel.Weather) }, icon = Icons.Outlined.Cloud, chevron = true) }
         }
     }
 }

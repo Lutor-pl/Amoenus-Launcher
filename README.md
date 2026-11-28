@@ -8,7 +8,7 @@
 
 **Tested on:**
 - **Philips UHD Android TV (2021/22), Android 11:** runs as the main launcher, with the stock launcher disabled (see [Disabling the stock launcher](#disabling-the-stock-launcher-philips-tv))
-- Xiaomi Mi Box
+- Xiaomi Mi Box 4, Android 9
 
 ## Features
 
@@ -41,7 +41,7 @@
 - **Languages:** German, English, Polish, Italian, French, Spanish
 - Quick access to the TV settings
 - **Home button:** a dedicated accessibility service "Amoenus Home button" for devices without a launcher picker
-- Lightweight: APK under 1 MB, app images are released 30 s after the launcher goes to the background
+- Lightweight: APK about 1.3 MB, app images are released 30 s after the launcher goes to the background
 
 ## Screenshots
 The screenshots show the German interface.
@@ -83,7 +83,7 @@ Requirements: JDK 17+, Android SDK (Platform 35).
 ```bash
 ./gradlew assembleRelease
 ```
-The APK ends up in `app/build/outputs/apk/release/`. The release build is currently signed with the debug key (for testing only).
+The APK ends up in `app/build/outputs/apk/release/`. It is signed with your own key from `keystore.properties` in the project folder (not in Git). Without that file, the debug key is used (for testing only).
 
 ## Installing (Mi Box, Philips TV)
 ```bash

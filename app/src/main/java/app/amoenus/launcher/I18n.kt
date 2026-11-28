@@ -51,7 +51,7 @@ object I18n {
         // Neu in 0.12
         "Deutscher Wetterdienst" to t("German Weather Service (DWD)", "Niemiecka Służba Meteorologiczna (DWD)", "Servizio meteorologico tedesco (DWD)", "Service météo allemand (DWD)", "Servicio Meteorológico Alemán (DWD)"),
         "Windig" to t("Windy", "Wietrznie", "Ventoso", "Venteux", "Ventoso"),
-        "Integrierte Apps" to t("Built-in apps", "Wbudowane aplikacje", "App integrate", "Applications intégrées", "Apps integradas"),
+        "Kanäle" to t("Channels", "Kanały", "Canali", "Chaînes", "Canales"),
         "Apps-Design" to t("App design", "Wygląd aplikacji", "Design app", "Design des applications", "Diseño de apps"),
         "Monochrome Apps" to t("Monochrome apps", "Aplikacje monochromatyczne", "App monocromatiche", "Applications monochromes", "Aplicaciones monocromas"),
         "Originale App-Farben" to t("Original app colours", "Oryginalne kolory aplikacji", "Colori originali delle app", "Couleurs d'origine", "Colores originales"),
@@ -113,7 +113,8 @@ object I18n {
         "Hintergrundbild" to t("Wallpaper", "Tapeta", "Sfondo", "Fond d'écran", "Fondo de pantalla"),
         "Statusleiste" to t("Status bar", "Pasek stanu", "Barra di stato", "Barre d'état", "Barra de estado"),
         "Darstellung" to t("Appearance", "Wygląd", "Aspetto", "Apparence", "Apariencia"),
-        "Plex-Integration" to t("Plex integration", "Integracja z Plex", "Integrazione Plex", "Intégration Plex", "Integración con Plex"),
+        "Plex-Kanäle" to t("Plex channels", "Kanały Plex", "Canali Plex", "Chaînes Plex", "Canales de Plex"),
+        "Plex Weiterschauen" to t("Plex Continue watching", "Plex – oglądaj dalej", "Plex – continua a guardare", "Plex – reprendre", "Plex – seguir viendo"),
         "Wetter" to t("Weather", "Pogoda", "Meteo", "Météo", "Tiempo"),
         "Wetter anzeigen" to t("Show weather", "Pokaż pogodę", "Mostra meteo", "Afficher la météo", "Mostrar el tiempo"),
         "Ort" to t("Location", "Miejsce", "Località", "Lieu", "Ubicación"),

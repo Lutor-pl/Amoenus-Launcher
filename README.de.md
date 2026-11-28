@@ -8,7 +8,7 @@
 
 **Getestet auf:**
 - **Philips UHD Android TV (2021/22), Android 11:** läuft dort als Haupt-Launcher, ganz ohne den Original-Launcher (siehe [Original-Launcher deaktivieren](#original-launcher-deaktivieren-philips-tv))
-- Xiaomi Mi Box
+- Xiaomi Mi Box 4, Android 9
 
 ## Funktionen
 
@@ -41,7 +41,7 @@
 - **Sprachen:** Deutsch, Englisch, Polnisch, Italienisch, Französisch, Spanisch
 - Direkter Weg zu den TV-Einstellungen
 - **Home-Taste:** eigene Bedienungshilfe „Amoenus Home-Taste“ für Geräte ohne Launcher-Auswahl
-- Sparsam: APK unter 1 MB, App-Bilder werden 30 s nach dem Wechsel in den Hintergrund freigegeben
+- Sparsam: APK etwa 1,3 MB, App-Bilder werden 30 s nach dem Wechsel in den Hintergrund freigegeben
 
 ## Screenshots
 
@@ -82,7 +82,7 @@ Voraussetzungen: JDK 17+, Android SDK (Platform 35).
 ```bash
 ./gradlew assembleRelease
 ```
-Die APK liegt danach unter `app/build/outputs/apk/release/`. Der Release-Build ist derzeit mit dem Debug-Schlüssel signiert (nur zum Testen).
+Die APK liegt danach unter `app/build/outputs/apk/release/`. Signiert wird mit dem eigenen Schlüssel aus `keystore.properties` im Projektordner (nicht im Git). Fehlt die Datei, wird mit dem Debug-Schlüssel signiert (nur zum Testen).
 
 ## Installieren (Mi Box, Philips TV)
 ```bash
