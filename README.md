@@ -2,27 +2,43 @@
 
 ![Amoenus Launcher – Startseite](screenshots/01-startseite.jpg)
 
-Schlanker Launcher für Android TV, geschrieben in Kotlin mit Jetpack Compose for TV. Der Schwerpunkt liegt auf der **Integration mit deinem eigenen Plex-Server**: Weiterschauen, neue Filme und neue Serien erscheinen direkt auf der Startseite.
+**Amoenus** (lateinisch für „lieblich, anmutig“) ist ein schlanker, moderner Launcher für Android TV, geschrieben in Kotlin mit Jetpack Compose for TV. Der Schwerpunkt liegt auf der **Integration mit deinem eigenen Plex-Server**: Weiterschauen, neue Filme und neue Serien erscheinen groß auf der Startseite, und mit einem Druck auf OK geht es direkt in die Plex-App. Dazu kommen eine frei einstellbare Favoritenleiste, Wetter, eigene Hintergrundbilder und eine Oberfläche im Glas-Look. Der Launcher ist schnell und sparsam und ersetzt auf Wunsch den Original-Launcher komplett.
 
 **Getestet auf:**
 - **Philips UHD Android TV (2021/22), Android 11:** läuft dort als Haupt-Launcher, ganz ohne den Original-Launcher (siehe [Original-Launcher deaktivieren](#original-launcher-deaktivieren-philips-tv))
 - Xiaomi Mi Box
 
 ## Funktionen
-### Plex
-- Verbindung mit dem **eigenen Plex-Server** per Plex-Token. Der Token wird verschlüsselt auf dem Gerät gespeichert.
-- Server wird automatisch gefunden (über das Plex-Konto oder im Heimnetz), alternativ Adresse manuell eintragen
-- Startseite mit großem Titelbild: **Weiterschauen**, **neue Filme** und **neue Serien** aus deinen Bibliotheken
-- Titel, Jahr, Laufzeit, Bewertung, Genres und Beschreibung direkt im Launcher
-- OK öffnet den Titel in der Plex-App, bei Serien gleich die nächste Folge
-- Automatische Aktualisierung und Bild-Cache, damit die Startseite sofort da ist
 
-### Launcher
-- Startseite mit Uhr, Datum und einer **Favoritenleiste mit 6 Kacheln**: 5 Favoriten + „Alle Apps“
-- YouTube liegt beim ersten Start auf Platz 1
-- „Alle Apps“ als Raster; App-Menü per langem OK-Druck oder Menü-Taste (anheften, verschieben, ausblenden, App-Info, deinstallieren)
-- Hintergründe, darunter „Polarlicht“ (gezeichnet, kein Bild im Speicher)
-- **Home-Taste:** eigene Bedienungshilfe „Amoenus Home-Taste“ für Boxen ohne Launcher-Auswahl
+### Plex-Integration
+- Verbindung mit dem **eigenen Plex-Server** per Plex-Token, mit eingebauter Hilfe „Token finden“. Der Token wird verschlüsselt auf dem Gerät gespeichert und nicht weitergegeben.
+- Server wird automatisch gefunden (über das Plex-Konto oder im Heimnetz), alternativ Adresse manuell eintragen
+- Großes Titelbild auf der Startseite: **Weiterschauen**, **neu bei Plex (Filme)** und **neu bei Plex (Serien)**, mit ◀ ▶ zum Blättern
+- Titel, Jahr, Laufzeit, FSK, Bewertung, Genres und Beschreibung direkt im Launcher
+- Reihe „Weiterschauen“ mit Fortschritt („noch 1 Std. 15 Min.“)
+- OK öffnet den Titel in der Plex-App, bei Serien gleich die nächste Folge
+- Automatische Aktualisierung, Knopf „Aktualisieren“ und Bild-Cache, damit die Startseite sofort da ist
+
+### Startseite & Favoriten
+- Uhrzeit, Datum, Netzwerkanzeige, Sprachsuche und Eingänge (HDMI usw.) in der Statusleiste, alles einzeln ein- und ausblendbar
+- **Favoritenleiste mit 3 bis 8 Apps** plus Kachel „Alle Apps“, beim ersten Start liegt YouTube auf Platz 1
+- **Wetter** für heute und morgen: Ort per Stadt oder Postleitzahl, Einheit °C · km/h oder °F · mph, Daten vom Deutschen Wetterdienst bzw. MET Norway
+
+### Alle Apps
+- Alle installierten Apps als Raster
+- App-Menü per langem OK-Druck oder Menü-Taste: öffnen, zu Favoriten hinzufügen oder entfernen, neu anordnen, ausblenden, App-Info, deinstallieren
+- Liste der ausgeblendeten Apps zum Wiedereinblenden
+
+### Aussehen
+- Oberfläche im Glas-Look mit einstellbarer Unschärfe und dunklem Hintergrund
+- **Apps-Design:** originale App-Farben oder **Monochrome Apps** (weiße Kacheln, dunkle Logos)
+- **Lupe:** App-Kacheln wölben sich beim Auswählen
+- **Hintergrundbilder:** 8 eingebaute (Nordlicht, Sonnenuntergang, Ozean, Wald, Lavendel, Mitternacht, Glut, Gletscher) oder **eigene Fotos** aus dem internen Speicher des Fernsehers importieren, auswählen und löschen
+
+### System
+- **Sprachen:** Deutsch, Englisch, Polnisch, Italienisch, Französisch, Spanisch
+- Direkter Weg zu den TV-Einstellungen
+- **Home-Taste:** eigene Bedienungshilfe „Amoenus Home-Taste“ für Geräte ohne Launcher-Auswahl
 - Sparsam: APK unter 1 MB, App-Bilder werden 30 s nach dem Wechsel in den Hintergrund freigegeben
 
 ## Screenshots
