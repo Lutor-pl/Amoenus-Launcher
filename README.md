@@ -2,9 +2,22 @@
 
 ![Amoenus Launcher – Startseite](screenshots/01-startseite.jpg)
 
-Schlanker Launcher für Android TV (getestet für Xiaomi Mi Box), geschrieben in Kotlin mit Jetpack Compose for TV.
+Schlanker Launcher für Android TV, geschrieben in Kotlin mit Jetpack Compose for TV. Der Schwerpunkt liegt auf der **Integration mit deinem eigenen Plex-Server**: Weiterschauen, neue Filme und neue Serien erscheinen direkt auf der Startseite.
+
+**Getestet auf:**
+- **Philips UHD Android TV (2021/22), Android 11:** läuft dort als Haupt-Launcher, ganz ohne den Original-Launcher (siehe [Original-Launcher deaktivieren](#original-launcher-deaktivieren-philips-tv))
+- Xiaomi Mi Box
 
 ## Funktionen
+### Plex
+- Verbindung mit dem **eigenen Plex-Server** per Plex-Token. Der Token wird verschlüsselt auf dem Gerät gespeichert.
+- Server wird automatisch gefunden (über das Plex-Konto oder im Heimnetz), alternativ Adresse manuell eintragen
+- Startseite mit großem Titelbild: **Weiterschauen**, **neue Filme** und **neue Serien** aus deinen Bibliotheken
+- Titel, Jahr, Laufzeit, Bewertung, Genres und Beschreibung direkt im Launcher
+- OK öffnet den Titel in der Plex-App, bei Serien gleich die nächste Folge
+- Automatische Aktualisierung und Bild-Cache, damit die Startseite sofort da ist
+
+### Launcher
 - Startseite mit Uhr, Datum und einer **Favoritenleiste mit 6 Kacheln**: 5 Favoriten + „Alle Apps“
 - YouTube liegt beim ersten Start auf Platz 1
 - „Alle Apps“ als Raster; App-Menü per langem OK-Druck oder Menü-Taste (anheften, verschieben, ausblenden, App-Info, deinstallieren)
@@ -53,10 +66,43 @@ Voraussetzungen: JDK 17+, Android SDK (Platform 35).
 ```
 Die APK liegt danach unter `app/build/outputs/apk/release/`. Der Release-Build ist derzeit mit dem Debug-Schlüssel signiert (nur zum Testen).
 
-## Installieren auf der Mi Box
+## Installieren (Mi Box, Philips TV)
 ```bash
-adb connect <IP-der-Box>:5555
+adb connect <IP-des-Geräts>:5555
 adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+## Original-Launcher deaktivieren (Philips TV)
+> ⚠️ **Auf eigene Gefahr.** Ohne Original-Launcher fehlen dir dessen Empfehlungen und Kacheln. Wenn Amoenus abstürzt oder deinstalliert wird, startet der Fernseher nur noch einen einfachen Ersatz-Bildschirm. Halte die Befehle zum Wiederherstellen bereit und lass ADB über das Netzwerk eingeschaltet.
+
+Getestet auf einem Philips UHD Android TV (2021/22) mit Android 11. Der Original-Launcher heißt dort `com.google.android.tvlauncher`.
+
+1. Mit dem Fernseher verbinden:
+   ```bash
+   adb connect <IP-des-TVs>:5555
+   ```
+2. Amoenus als Startbildschirm festlegen:
+   ```bash
+   adb shell cmd package set-home-activity app.amoenus.launcher/.MainActivity
+   ```
+3. Original-Launcher deaktivieren (wird nicht gelöscht):
+   ```bash
+   adb shell pm disable-user --user 0 com.google.android.tvlauncher
+   ```
+4. Optional die Google-Empfehlungen deaktivieren, die nur der Original-Launcher nutzt:
+   ```bash
+   adb shell pm disable-user --user 0 com.google.android.tvrecommendations
+   ```
+5. Prüfen, welcher Launcher aktiv ist:
+   ```bash
+   adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME
+   ```
+   Hier sollte `app.amoenus.launcher/.MainActivity` stehen.
+
+**Rückgängig machen:**
+```bash
+adb shell pm enable com.google.android.tvlauncher
+adb shell pm enable com.google.android.tvrecommendations
 ```
 
 ## Home-Taste einrichten
