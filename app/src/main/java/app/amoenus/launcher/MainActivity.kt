@@ -1,3 +1,6 @@
+// Amoenus Launcher
+// Copyright © 2026 Lutor (https://github.com/Lutor-pl)
+
 package app.amoenus.launcher
 
 import android.app.ActivityManager
@@ -51,6 +54,15 @@ class MainActivity : ComponentActivity() {
     /** Bilder erst nach einer Weile im Hintergrund freigeben, damit kurze App-Wechsel flüssig bleiben. */
     private val releaseArtwork = Runnable { freeArtwork() }
 
+    /** Anmeldeseite „Wer schaut gerade?“ anzeigen (Abmelden, Einschalten mit „Auswahl beim Einschalten“). */
+    private val pickerVisible = mutableStateOf(false)
+
+    private val screenOnReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (Profiles.enabled && Profiles.pickOnStart) pickerVisible.value = true
+        }
+    }
+
     private val packageReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             intent.data?.schemeSpecificPart?.let { cache.clear() }
@@ -60,6 +72,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Profiles.init(this)
         repo = AppRepository(this)
         state = LauncherState(LauncherPrefs(this))
         I18n.init(this)
@@ -67,6 +80,11 @@ class MainActivity : ComponentActivity() {
         weather = WeatherController(this)
         wallpapers = Wallpapers(this)
         if (intent?.getBooleanExtra(HomeIntegration.EXTRA_OPEN_ALL_APPS, false) == true) state.requestAllApps()
+        // Anmeldeseite: nach „Abmelden“ (bleibt auch beim Neuaufbau) oder beim Kaltstart mit „Auswahl beim Einschalten“
+        pickerVisible.value = Profiles.enabled && (Profiles.loggedOut ||
+            (savedInstanceState == null && Profiles.pickOnStart && !Profiles.justPicked))
+        Profiles.justPicked = false
+        ContextCompat.registerReceiver(this, screenOnReceiver, IntentFilter(Intent.ACTION_SCREEN_ON), ContextCompat.RECEIVER_NOT_EXPORTED)
 
         val memoryClassMb = (getSystemService(ACTIVITY_SERVICE) as ActivityManager).memoryClass
         cache = ArtworkCache(minOf(memoryClassMb * 1024 * 1024 / 8, 16 * 1024 * 1024))
@@ -108,6 +126,18 @@ class MainActivity : ComponentActivity() {
                     var menuApp by remember { mutableStateOf<AppEntry?>(null) }
                     var menuFromSettings by remember { mutableStateOf(false) }
                     var reorderPkg by remember { mutableStateOf<String?>(null) }
+                    // Benutzer: welcher bearbeitet wird, ob gerade der erste angelegt wird, PIN-Abfrage beim Wechseln
+                    var editProfile by remember { mutableStateOf<Profile?>(null) }
+                    var editDetails by remember { mutableStateOf(false) }
+                    var pinSetFor by remember { mutableStateOf<Profile?>(null) }
+                    var creatingFirst by remember { mutableStateOf(false) }
+                    var createFromPicker by remember { mutableStateOf(false) }
+                    var pinCheckFor by remember { mutableStateOf<Profile?>(null) }
+                    fun switchTo(p: Profile) {
+                        if (p.id == Profiles.activeId) { Profiles.loggedOut = false; pickerVisible.value = false; panel = Panel.None; dockFocusTick++ }
+                        else if (p.hasPin) pinCheckFor = p
+                        else { Profiles.loggedOut = false; Profiles.justPicked = true; Profiles.setActive(p.id); recreate() }
+                    }
 
                     fun closeAll() { panel = Panel.None; menuApp = null; reorderPkg = null; dockFocusTick++ }
                     LaunchedEffect(state.homePressed) { closeAll() }
@@ -140,7 +170,8 @@ class MainActivity : ComponentActivity() {
                     Box(Modifier.fillMaxSize()) {
                       CompositionLocalProvider(LocalPanelBack provides goBack, LocalLook provides state.look()) {
                         // Solange ein Fenster offen ist, kann die Auswahl die Startseite nicht betreten
-                        val windowOpen = panel != Panel.None || menuApp != null
+                        val windowOpen = panel != Panel.None || menuApp != null || !Profiles.welcomeDone ||
+                            (pickerVisible.value && Profiles.enabled) || pinCheckFor != null || pinSetFor != null
                         HomeScreen(
                             modifier = Modifier.blockEnter(windowOpen).focusGroup(),
                             // Alle Apps / Bild auswählen füllen den ganzen Bildschirm: Startseite darunter nicht zeichnen
@@ -156,12 +187,15 @@ class MainActivity : ComponentActivity() {
                             onOpenAllApps = { panel = Panel.AllApps },
                             onOpenSettings = { panel = Panel.Settings },
                             onOpenPlexItem = ::openInPlex,
+                            onPlayPlexItem = ::playInPlex,
                             onRefreshPlex = { scope.launch { plex.refresh() } },
                             onVoiceSearch = ::voiceSearch,
                             onOpenInputs = { panel = Panel.Inputs },
                             reorderPkg = reorderPkg,
                             onReorderMove = { d -> reorderPkg?.let { state.moveFavorite(it, d) } },
                             onReorderDone = { reorderPkg = null },
+                            profile = Profiles.active,
+                            onOpenUserMenu = { panel = Panel.UserMenu },
                         )
                         when (panel) {
                             Panel.None -> Unit
@@ -176,11 +210,37 @@ class MainActivity : ComponentActivity() {
                             Panel.InterfaceApps -> InterfaceAppsPanel { panel = it }
                             Panel.PlexChannels -> PlexChannelsPanel(state, plex, onConnectFor = { plexToggle = it; panel = Panel.PlexConnect })
                             Panel.AppsDesign -> AppsDesignPanel(state)
-                            Panel.PlexConnect, Panel.TokenHelp -> PlexConnectDialog(
+                            // Plex verbinden: „Mit Plex anmelden“ (Code unter plex.tv/link)
+                            Panel.PlexConnect -> PlexLinkDialog(
                                 plex,
                                 onConnected = { plexToggle?.set(true); plexToggle = null; panel = Panel.PlexChannels },
                                 onCancel = { plexToggle = null; panel = Panel.PlexChannels },
                             )
+                            Panel.Info -> InfoPanel(versionName)
+                            Panel.Users -> UsersPanel(onOpen = { panel = it }, onEnableFirst = { creatingFirst = true; panel = Panel.UserCreate })
+                            Panel.UserSwitch -> UserSwitchPanel(onPick = ::switchTo)
+                            Panel.UserCreate -> UserCreatePanel(
+                                editing = if (editDetails) editProfile else null,
+                                wallpapers = wallpapers,
+                                requestStorage = ::withStoragePermission,
+                                onDone = { p ->
+                                    if (creatingFirst && p != null) Profiles.switchEnabled(true)
+                                    creatingFirst = false
+                                    if (editDetails) { editDetails = false; editProfile = p ?: editProfile; panel = Panel.UserEdit }
+                                    else panel = Panel.Users
+                                },
+                            )
+                            Panel.UserManage -> UserManagePanel(onEdit = { editProfile = it; panel = Panel.UserEdit })
+                            Panel.UserEdit -> editProfile?.let { ep ->
+                                UserEditPanel(ep,
+                                    onEditDetails = { editDetails = true; panel = Panel.UserCreate },
+                                    onSetPin = { pinSetFor = ep },
+                                    onDeleted = { editProfile = null; panel = Panel.UserManage })
+                            }
+                            Panel.UserMenu -> Profiles.active?.let { ap ->
+                                UserMenuPanel(ap, onSwitch = { panel = Panel.UserSwitch },
+                                    onLogout = { Profiles.loggedOut = true; panel = Panel.None; pickerVisible.value = true })
+                            }
                             Panel.Weather -> WeatherPanel(state, weather) { panel = it }
                             Panel.WeatherLocation -> WeatherLocationPanel(weather) { panel = Panel.Weather }
                             Panel.DockCount -> DockCountPanel(state)
@@ -201,6 +261,38 @@ class MainActivity : ComponentActivity() {
                             Panel.Inputs -> InputsPanel(::openInput)
                         }
                       }
+                    }
+
+                    // Erster Start nach der Installation: eigene Willkommensseite (nur Gletscher und Fenster)
+                    var welcomeCreate by remember { mutableStateOf(false) }
+                    if (!Profiles.welcomeDone) {
+                        CompositionLocalProvider(LocalPanelBack provides { welcomeCreate = false }, LocalLook provides state.look()) {
+                            Box(Modifier.blockEnter(welcomeCreate).focusGroup()) { WelcomeScreen(onCreateUser = { welcomeCreate = true }, onMainUser = { Profiles.finishWelcome(); dockFocusTick++ }, active = !welcomeCreate) }
+                            if (welcomeCreate) UserCreatePanel(null, wallpapers, ::withStoragePermission) { p ->
+                                welcomeCreate = false
+                                if (p != null) { Profiles.switchEnabled(true); Profiles.finishWelcome(); dockFocusTick++ }
+                            }
+                        }
+                    }
+                    // Anmeldeseite über allem; „Hinzufügen“ öffnet „Benutzer anlegen“ darüber
+                    if (pickerVisible.value && Profiles.enabled) {
+                        CompositionLocalProvider(LocalPanelBack provides { if (createFromPicker) createFromPicker = false }, LocalLook provides state.look()) {
+                            Box(Modifier.blockEnter(createFromPicker || pinCheckFor != null).focusGroup()) { ProfilePickerScreen(onPick = ::switchTo, onAdd = { createFromPicker = true }, active = !createFromPicker && pinCheckFor == null) }
+                            if (createFromPicker) UserCreatePanel(null, wallpapers, ::withStoragePermission) { createFromPicker = false }
+                        }
+                    }
+                    pinCheckFor?.let { p ->
+                        CompositionLocalProvider(LocalLook provides state.look()) {
+                            PinDialog(tr("PIN für %s").format(p.firstName), confirm = false, check = { Profiles.checkPin(p, it) },
+                                onDone = { pinCheckFor = null; Profiles.loggedOut = false; Profiles.justPicked = true; Profiles.setActive(p.id); recreate() },
+                                onCancel = { pinCheckFor = null })
+                        }
+                    }
+                    pinSetFor?.let { p ->
+                        CompositionLocalProvider(LocalLook provides state.look(), LocalPanelBack provides { pinSetFor = null }) {
+                            PinDialog(tr("PIN festlegen"), confirm = true, onDone = { Profiles.setPin(p.id, it); editProfile = Profiles.list.firstOrNull { x -> x.id == p.id }; pinSetFor = null },
+                                onCancel = { pinSetFor = null })
+                        }
                     }
 
                     menuApp?.let { app ->
@@ -254,6 +346,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         handler.removeCallbacks(releaseArtwork)
         unregisterReceiver(packageReceiver)
+        runCatching { unregisterReceiver(screenOnReceiver) }
         super.onDestroy()
     }
 
@@ -308,6 +401,16 @@ class MainActivity : ComponentActivity() {
             ?: packageManager.getLaunchIntentForPackage(PLEX_PACKAGE)
         if (launch != null) safeStart(launch)
         else Toast.makeText(this, tr("Plex-App ist nicht installiert"), Toast.LENGTH_SHORT).show()
+    }
+
+    /** Spielt den Titel direkt in der Plex-App ab (Weiterschauen); klappt das nicht, öffnet sich die Infoseite. */
+    private fun playInPlex(item: PlexMediaItem) {
+        plex.playLink(item)?.let { link ->
+            val play = Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage(PLEX_PACKAGE)
+                .putExtra("android.intent.extra.START_PLAYBACK", true) // ältere Plex-Versionen
+            if (safeStart(play, toast = false)) return
+        }
+        openInPlex(item)
     }
 
     private fun openAppInfo(pkg: String) = safeStart(

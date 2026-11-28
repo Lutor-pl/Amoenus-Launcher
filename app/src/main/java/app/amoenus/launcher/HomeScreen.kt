@@ -1,3 +1,6 @@
+// Amoenus Launcher
+// Copyright © 2026 Lutor (https://github.com/Lutor-pl)
+
 package app.amoenus.launcher
 
 import androidx.compose.animation.AnimatedContent
@@ -25,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,7 +47,7 @@ import androidx.compose.material.icons.outlined.AcUnit
 import androidx.compose.material.icons.outlined.Air
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Dehaze
-import androidx.compose.material.icons.outlined.Input
+import androidx.compose.material.icons.automirrored.outlined.Input
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Thunderstorm
@@ -79,7 +83,10 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -109,6 +116,11 @@ private val PlexKickerGrey = Color(0xFFC0C4CA)
 
 // kräftigerer Schatten, da die graue Fläche hinter der Schrift entfällt
 private val PlexShadow = Shadow(Color(0xBF000000), Offset(0f, 2f), 10f)
+/** Beschreibungstext von Filmen/Serien: hellgrau mit kräftigerem Schatten, damit er auch auf hellem Hintergrund lesbar bleibt. */
+private val PlexSummaryGrey = Color(0xFF969CA4)
+/** Dezentes Orange für den Hinweis „◀ ▶ blättern“ im Banner „Neu bei Plex“. */
+private val PlexBrowseOrange = Color(0xFFFFB86B)
+private val PlexSummaryShadow = Shadow(Color(0xEB000000), Offset(0f, 2f), 14f)
 private fun plexStyle(size: Float, weight: FontWeight = FontWeight.Normal, color: Color = Color.White, line: Float = 0f) =
     TextStyle(fontSize = size.sp, fontWeight = weight, color = color, shadow = PlexShadow, lineHeight = if (line > 0) (size * line).sp else androidx.compose.ui.unit.TextUnit.Unspecified)
 
@@ -129,6 +141,7 @@ fun HomeScreen(
     onOpenAllApps: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenPlexItem: (PlexMediaItem) -> Unit,
+    onPlayPlexItem: (PlexMediaItem) -> Unit,
     onRefreshPlex: () -> Unit,
     onVoiceSearch: () -> Unit = {},
     onOpenInputs: () -> Unit = {},
@@ -136,8 +149,11 @@ fun HomeScreen(
     onReorderMove: (Int) -> Unit = {},
     onReorderDone: () -> Unit = {},
     covered: Boolean = false,
+    profile: Profile? = null,
+    onOpenUserMenu: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val avatarFocus = remember { FocusRequester() }
     val showBanner = state.showNewOnPlex.on && plex.configured && plex.featured.isNotEmpty()
     val showContinue = state.showContinueWatching.on && plex.configured && plex.continueWatching.isNotEmpty()
     val showWeather = state.showWeather.on && weather.hasLocation
@@ -188,14 +204,34 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth().padding(top = 56.dp).height(pageH - 56.dp - 140.dp),
                     )
                 }
-                TopBar(state, homeButtonReady, gearFocus, onOpenSettings, onVoiceSearch, onOpenInputs,
-                    Modifier.align(Alignment.TopStart).verticalKeys(up = null, down = if (showBanner) bannerFocus else dockFocus))
+                TopBar(state, homeButtonReady, Modifier.align(Alignment.TopStart), hintStart = if (profile != null) 72.dp else 26.dp)
+                // Profilkreis oben links, mittig über der Statusleiste; Abstand zu oberem und linkem Rand gleich
+                if (profile != null) {
+                    ProfileCircleButton(profile, onOpenUserMenu, Modifier.align(Alignment.TopStart).padding(start = 23.dp, top = 23.dp)
+                        .focusRequester(avatarFocus).onPreviewKeyEvent { e ->
+                            val target = when (e.key) {
+                                Key.DirectionDown -> gearFocus
+                                Key.DirectionRight -> if (showBanner) bannerFocus else dockFocus
+                                Key.DirectionUp, Key.DirectionLeft -> null
+                                else -> return@onPreviewKeyEvent false
+                            }
+                            if (e.type == KeyEventType.KeyDown) target?.let { runCatching { it.requestFocus() } }
+                            true
+                        })
+                }
+                // Statusleiste senkrecht, mittig am linken Rand. ▲ aus dem Banner führt zu den Einstellungen (oben),
+                // ▲/▼ wechselt zwischen den Symbolen, ▶ führt zurück zum Banner bzw. zur Favoritenleiste.
+                StatusColumn(state, gearFocus, onOpenSettings, onVoiceSearch, onOpenInputs,
+                    right = if (showBanner) bannerFocus else dockFocus,
+                    up = if (profile != null) avatarFocus else null,
+                    modifier = Modifier.align(Alignment.CenterStart))
                 if (showWeather) WeatherTop(weather, Modifier.align(Alignment.TopCenter))
                 Column(Modifier.align(Alignment.BottomCenter)) {
                     Dock(
                         state, dockFocus, onLaunch, onMenu, onOpenAllApps, reorderPkg, onReorderMove, onReorderDone,
                         upTarget = if (showBanner) bannerFocus else gearFocus,
                         downTarget = if (showContinue) continueFocus else null,
+                        leftTarget = gearFocus,
                     )
                 }
             }
@@ -205,7 +241,7 @@ fun HomeScreen(
                     Modifier.fillMaxWidth().height(pageH).offset(y = pageH - shift)
                         .onFocusChanged { if (it.hasFocus) page = 1 },
                 ) {
-                    ContinueWatchingPage(plex, onOpenPlexItem, onRefreshPlex, dockFocus, continueFocus, continueRefreshFocus)
+                    ContinueWatchingPage(plex, onPlayPlexItem, onRefreshPlex, dockFocus, continueFocus, continueRefreshFocus)
                 }
             }
         }
@@ -218,24 +254,52 @@ fun HomeScreen(
 private fun TopBar(
     state: LauncherState,
     homeButtonReady: Boolean,
-    gearFocus: FocusRequester,
-    onOpenSettings: () -> Unit,
-    onVoiceSearch: () -> Unit,
-    onOpenInputs: () -> Unit,
     modifier: Modifier = Modifier,
+    hintStart: androidx.compose.ui.unit.Dp = 26.dp,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth().padding(start = 26.dp, end = 33.dp, top = 12.dp)) {
-        val gap = Modifier.padding(end = 6.dp) // 20 % der Symbolbreite
-        StatusButton(Icons.Outlined.Settings, tr("Einstellungen"), onOpenSettings, gap.focusRequester(gearFocus))
-        if (state.showNetwork.on) NetworkIndicator(gap)
-        if (state.showVoiceSearch.on) StatusButton(Icons.Outlined.Mic, tr("Sprachsuche"), onVoiceSearch, gap)
-        if (state.showInputs.on) StatusButton(Icons.Outlined.Input, tr("Eingänge"), onOpenInputs, gap)
+    // Oben bleibt nur noch der Hinweis zur Home-Taste (links) und die Uhr (rechts); die Symbole stehen jetzt links mittig.
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth().padding(start = hintStart, end = 33.dp, top = 12.dp).height(30.dp)) {
         if (!homeButtonReady) {
-            Text(tr("Home-Taste einrichten"), fontSize = 10.sp, color = Color(0xFFFFC37A), modifier = Modifier.padding(start = 8.dp))
+            Text(tr("Home-Taste einrichten"), fontSize = 10.sp, color = Color(0xFFFFC37A))
         }
         Spacer(Modifier.weight(1f))
         Clock(showDate = state.showDate.on, showTime = state.showTime.on)
     }
+}
+
+/** Statusleiste als senkrechte Spalte am linken Rand: Einstellungen, Netzwerk, Sprachsuche, Eingänge. */
+@Composable
+private fun StatusColumn(
+    state: LauncherState,
+    gearFocus: FocusRequester,
+    onOpenSettings: () -> Unit,
+    onVoiceSearch: () -> Unit,
+    onOpenInputs: () -> Unit,
+    right: FocusRequester,
+    up: FocusRequester? = null,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.padding(start = 26.dp).onPreviewKeyEvent { e ->
+            if (e.key != Key.DirectionRight) return@onPreviewKeyEvent false
+            if (e.type == KeyEventType.KeyDown) runCatching { right.requestFocus() }
+            true
+        },
+    ) {
+        val gap = Modifier.padding(vertical = 3.dp) // 20 % der Symbolbreite
+        StatusButton(Icons.Outlined.Settings, tr("Einstellungen"), onOpenSettings, gap.focusRequester(gearFocus).upTarget(up))
+        if (state.showNetwork.on) NetworkIndicator(gap)
+        if (state.showVoiceSearch.on) StatusButton(Icons.Outlined.Mic, tr("Sprachsuche"), onVoiceSearch, gap)
+        if (state.showInputs.on) StatusButton(Icons.AutoMirrored.Outlined.Input, tr("Eingänge"), onOpenInputs, gap)
+    }
+}
+
+/** ▲ vom obersten Symbol der Statusleiste: zum Profilkreis (falls da), sonst bleibt die Auswahl stehen. */
+private fun Modifier.upTarget(target: FocusRequester?): Modifier = onPreviewKeyEvent { e ->
+    if (e.key != Key.DirectionUp) return@onPreviewKeyEvent false
+    if (e.type == KeyEventType.KeyDown) target?.let { runCatching { it.requestFocus() } }
+    true
 }
 
 /** Symbol der Statusleiste (30 % kleiner). Mit „Lupe“ als kleine Glasblase. */
@@ -302,14 +366,14 @@ private fun WeatherTop(weather: WeatherController, modifier: Modifier = Modifier
     if (report == null) {
         Text(
             if (weather.loading || !weather.failed) tr("Wetter wird geladen …") else tr("Wetter nicht verfügbar"),
-            fontSize = 11.sp * WX, color = PlexSoftWhite.copy(alpha = 0.75f), style = TextStyle(shadow = PlexShadow), modifier = modifier.padding(top = 14.dp * WX),
+            fontSize = 11.sp * WX, color = PlexSoftWhite.copy(alpha = 0.75f), style = TextStyle(shadow = PlexShadow), modifier = modifier.padding(top = 22.dp * WX),
         )
         return
     }
     Row(
         horizontalArrangement = Arrangement.spacedBy(31.dp * WX),
         modifier = modifier
-            .padding(start = 55.dp * WX, end = 55.dp * WX, top = 5.dp * WX, bottom = 24.dp * WX),
+            .padding(start = 55.dp * WX, end = 55.dp * WX, top = 13.dp * WX, bottom = 24.dp * WX), // 8 dp tiefer als bis 1.0.7
     ) {
         report.days.forEach { d -> WeatherDayView(d, weather.imperial) }
     }
@@ -460,14 +524,16 @@ private fun NewOnPlexBanner(
             }
             .focusable(),
     ) {
-        // Blase „Neu bei Plex“: nur noch das Filmbild (ohne graue Fläche und Glanz), 80 % Deckkraft,
+        // Blase „Neu bei Plex“: nur noch das Filmbild (ohne graue Fläche und Glanz), 95 % Deckkraft,
         // zu allen Rändern weich ins Hintergrundbild ausgeblendet; die Schrift hat einen Schatten
         // Bild im Format 16:9 (rechts, volle Höhe der Blase); der weiche Rand liegt direkt am Bild
-        Box(Modifier.fillMaxSize()) {
+        // Bild 20 % höher als die Blase, mittig: ragt oben und unten gleichmäßig über und läuft dort weich aus
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val imgH = maxHeight * 1.2f
             Box(
-                Modifier.align(Alignment.CenterEnd).fillMaxHeight().aspectRatio(16f / 9f, matchHeightConstraintsFirst = true)
+                Modifier.align(Alignment.CenterEnd).requiredHeight(imgH).width(imgH * 16f / 9f)
                     // bündig am rechten Bildschirmrand: rechts kein Übergang, links/oben/unten weich
-                    .alpha(0.80f).featherSides(left = 0.22f, top = 0.30f, bottom = 0.30f),
+                    .alpha(0.95f).featherSides(left = 0.30f, top = 0.30f, bottom = 0.30f),
             ) { PlexBackdrop(plex, item) }
         }
         Column(Modifier.fillMaxSize().padding(start = 100.dp, end = 100.dp, top = 44.dp, bottom = 12.dp)) {
@@ -479,7 +545,7 @@ private fun NewOnPlexBanner(
                         Text(it.displayTitle, style = plexStyle(30f, FontWeight.ExtraBold, color = PlexSoftWhite, line = 1.05f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp))
                         Box(Modifier.padding(top = 8.dp)) { PlexMetaLine(it, showGenres = true) }
                         it.summary?.takeIf { s -> s.isNotBlank() }?.let { s ->
-                            Text(s, style = plexStyle(12f, color = PlexSoftWhite.copy(alpha = 0.88f), line = 1.45f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
+                            Text(s, style = plexStyle(12f, color = PlexSummaryGrey, line = 1.45f).copy(shadow = PlexSummaryShadow), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
                         }
                     }
                 }
@@ -492,7 +558,13 @@ private fun NewOnPlexBanner(
                 }
             }
             // Platz bleibt immer reserviert, damit nichts springt; sichtbar nur, wenn die Blase ausgewählt ist
-            Text(tr("OK: In Plex öffnen   ◀ ▶ blättern"), style = plexStyle(11f, color = PlexSoftWhite.copy(alpha = 0.9f)),
+            // „◀ ▶ blättern“ dezent orange, solange im Banner geblättert werden kann (Hinweis nur bei Auswahl sichtbar)
+            val hint = tr("OK: In Plex öffnen   ◀ ▶ blättern")
+            val browseAt = hint.indexOf('◀').takeIf { it >= 0 } ?: hint.length
+            Text(buildAnnotatedString {
+                append(hint.substring(0, browseAt))
+                withStyle(SpanStyle(color = PlexBrowseOrange)) { append(hint.substring(browseAt)) }
+            }, style = plexStyle(11f, color = PlexSoftWhite.copy(alpha = 0.9f)),
                 modifier = Modifier.padding(top = 8.dp, bottom = 12.dp).alpha(if (focused) 1f else 0f))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 PlexRefreshRow(
@@ -517,8 +589,8 @@ private fun ContinueWatchingPage(
     val item = focusedItem ?: return
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Bild des gewählten Titels: rechte Seite, zu allen Rändern weich
-        // Vorschaubild 16:9 bündig in der oberen rechten Ecke, 80 % Deckkraft; weicher Übergang nur links und unten
-        Box(Modifier.align(Alignment.TopEnd).height(maxHeight * 0.74f).aspectRatio(16f / 9f, matchHeightConstraintsFirst = true).alpha(0.80f).featherSides(left = 0.22f, bottom = 0.30f)) { PlexBackdrop(plex, item) }
+        // Vorschaubild 16:9 bündig in der oberen rechten Ecke (89 % der Höhe, vorher 74 %), 95 % Deckkraft; weicher Übergang links und unten (30 %)
+        Box(Modifier.align(Alignment.TopEnd).height(maxHeight * 0.89f).aspectRatio(16f / 9f, matchHeightConstraintsFirst = true).alpha(0.95f).featherSides(left = 0.30f, bottom = 0.30f)) { PlexBackdrop(plex, item) }
         Column(Modifier.padding(start = 48.dp, top = 40.dp).width(maxWidth * 0.5f)) {
             AnimatedContent(targetState = item, transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) }, label = "info") { it ->
                 Column {
@@ -526,7 +598,7 @@ private fun ContinueWatchingPage(
                     Text(it.displayTitle, style = plexStyle(30f, FontWeight.ExtraBold, color = PlexSoftWhite, line = 1.05f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp))
                     Box(Modifier.padding(top = 8.dp)) { PlexMetaLine(it) }
                     it.summary?.takeIf { s -> s.isNotBlank() }?.let { s ->
-                        Text(s, style = plexStyle(12f, color = PlexSoftWhite.copy(alpha = 0.88f), line = 1.45f), maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
+                        Text(s, style = plexStyle(12f, color = PlexSummaryGrey, line = 1.45f).copy(shadow = PlexSummaryShadow), maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
                     }
                     it.progress?.let { p ->
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
@@ -551,8 +623,13 @@ private fun ContinueWatchingPage(
                 contentPadding = PaddingValues(horizontal = 48.dp, vertical = 14.dp),
             ) {
                 itemsIndexed(items, key = { _, it -> it.key }) { i, it ->
+                    // Am Anfang/Ende der Reihe bleibt die Auswahl stehen: ◀ auf der ersten Kachel springt nicht
+                    // zur Statusleiste, ▶ auf der letzten nicht zur Favoritenleiste.
+                    val edgeKeys = Modifier.onPreviewKeyEvent { e ->
+                        (e.key == Key.DirectionLeft && i == 0) || (e.key == Key.DirectionRight && i == items.lastIndex)
+                    }
                     ContinueCard(plex, it, onFocus = { focusedItem = it }, onOpen = { onOpen(it) },
-                        modifier = if (i == 0) Modifier.focusRequester(firstCard) else Modifier)
+                        modifier = (if (i == 0) Modifier.focusRequester(firstCard) else Modifier).then(edgeKeys))
                 }
             }
         }
@@ -618,8 +695,17 @@ private fun Dock(
     onReorderDone: () -> Unit,
     upTarget: FocusRequester,
     downTarget: FocusRequester?,
+    leftTarget: FocusRequester,
 ) {
     val favorites = state.favoriteApps()
+    // ◀ auf der ersten Kachel führt gezielt zu den Einstellungen (Statusleiste), nicht zur Seite „Weiterschauen“;
+    // ▶ auf der letzten Kachel („Alle Apps“) bleibt stehen.
+    val leftEdge = Modifier.onPreviewKeyEvent { e ->
+        if (reorderPkg != null || e.key != Key.DirectionLeft) return@onPreviewKeyEvent false
+        if (e.type == KeyEventType.KeyDown) runCatching { leftTarget.requestFocus() }
+        true
+    }
+    val rightEdge = Modifier.onPreviewKeyEvent { e -> reorderPkg == null && e.key == Key.DirectionRight }
     val slots = state.dockSlots
     val requesters = remember(slots) { List(slots) { FocusRequester() } }
     LaunchedEffect(reorderPkg, favorites) {
@@ -669,13 +755,13 @@ private fun Dock(
                 },
         ) {
             favorites.forEachIndexed { slot, app ->
-                val tile = Modifier.width(tileWidth).focusRequester(requesters[slot]).let { if (slot == 0) it.focusRequester(firstFocus) else it }
+                val tile = Modifier.width(tileWidth).focusRequester(requesters[slot]).let { if (slot == 0) it.focusRequester(firstFocus).then(leftEdge) else it }
                 AppCard(
                     app = app, onClick = { onLaunch(app) }, onMenu = { onMenu(app) },
                     modifier = if (app.packageName == reorderPkg) tile.border(4.dp, Color.White, TileShape) else tile,
                 )
             }
-            val allMod = Modifier.width(tileWidth).focusRequester(allAppsFocus).let { if (favorites.isEmpty()) it.focusRequester(firstFocus) else it }
+            val allMod = Modifier.width(tileWidth).focusRequester(allAppsFocus).let { if (favorites.isEmpty()) it.focusRequester(firstFocus).then(leftEdge) else it }.then(rightEdge)
             DockTile(onClick = onOpenAllApps, modifier = allMod) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     AppsGridIcon(if (tileWidth < 100.dp) 20.dp else 24.dp)

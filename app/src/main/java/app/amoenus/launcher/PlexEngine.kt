@@ -1,3 +1,6 @@
+// Amoenus Launcher
+// Copyright © 2026 Lutor (https://github.com/Lutor-pl)
+
 package app.amoenus.launcher
 
 import android.content.Context
@@ -121,13 +124,12 @@ data class PlexMediaItem(
 
 /** Plex-Anbindung: Token, Server-Suche, Abgleich (automatisch alle 6 h), Bild-Zwischenspeicher. */
 class PlexEngine(private val context: Context) {
-    private val sp = context.getSharedPreferences("plex_engine", Context.MODE_PRIVATE)
-    private val cacheDir = File(context.filesDir, "plex_cache").apply { mkdirs() }
+    private val sp = context.getSharedPreferences("plex_engine" + Profiles.suffix, Context.MODE_PRIVATE)
+    private val cacheDir = File(context.filesDir, "plex_cache" + Profiles.suffix).apply { mkdirs() }
 
     private var token: String? = SecureStore.read(sp, "token")
     private var serverToken: String? = SecureStore.read(sp, "server_token")
     private var serverUrl: String = sp.getString("server_url", "").orEmpty()
-    var manualServerUrl: String? = sp.getString("manual_url", null); private set
     private var machineIdentifier: String? = sp.getString("machine_id", null)
 
     var loading by mutableStateOf(false); private set
@@ -144,12 +146,34 @@ class PlexEngine(private val context: Context) {
 
     // ------------------------------------------------------------------ Einrichtung
 
-    /** Token speichern (verschlüsselt) und sofort abgleichen. Gibt false zurück, wenn kein Server antwortet. */
-    suspend fun configure(newToken: String, manual: String?): Boolean {
+    /**
+     * „Mit Plex anmelden“: holt bei plex.tv einen 4-stelligen Code (anzeigen; der Benutzer gibt ihn unter
+     * plex.tv/link ein). Rückgabe: Pin-ID und Code, oder null bei Fehler.
+     */
+    suspend fun requestLinkPin(): Pair<Long, String>? = withContext(Dispatchers.IO) {
+        runCatching {
+            val c = open("https://plex.tv/api/v2/pins?strong=false", null, 10_000).apply {
+                requestMethod = "POST"; doOutput = true
+                setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+                outputStream.use { it.write(ByteArray(0)) }
+            }
+            val o = JSONObject(read(c))
+            o.getLong("id") to o.getString("code")
+        }.getOrNull()
+    }
+
+    /** Fragt plex.tv, ob der Code schon eingegeben wurde. Rückgabe: Zugangs-Token oder null (noch nicht). */
+    suspend fun checkLinkPin(id: Long): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            JSONObject(read(open("https://plex.tv/api/v2/pins/$id", null, 10_000)))
+                .optString("authToken").takeIf { it.isNotEmpty() && it != "null" }
+        }.getOrNull()
+    }
+
+    /** Zugangs-Token aus der Anmeldung speichern (verschlüsselt) und sofort abgleichen. Gibt false zurück, wenn kein Server antwortet. */
+    suspend fun configure(newToken: String): Boolean {
         token = newToken.trim()
         SecureStore.write(sp, "token", token)
-        manualServerUrl = manual?.trim()?.takeIf { it.isNotEmpty() }?.let(::normalizeUrl)
-        sp.edit().putString("manual_url", manualServerUrl).apply()
         serverUrl = ""; serverToken = null
         configured = true
         refresh()
@@ -269,7 +293,6 @@ class PlexEngine(private val context: Context) {
     private fun findServer(): Boolean {
         if (serverUrl.isNotEmpty() && answers(serverUrl, accessToken)) return true
         val candidates = buildList {
-            manualServerUrl?.let { add(it to token.orEmpty()) }
             addAll(discoverServerAddresses())
             searchLocalNetwork().forEach { add(it to accessToken) }
             if (serverUrl.isNotEmpty()) add(serverUrl to accessToken)
@@ -347,6 +370,17 @@ class PlexEngine(private val context: Context) {
      * Öffnet die Seite des Titels auf dem eigenen Server in der Plex-App; dort drückt man selbst Abspielen.
      * Serien öffnen eine Folge (nächste ungesehene oder S1 F1), wie im Plex Launcher.
      */
+    /**
+     * Link, mit dem die Plex-App den Titel sofort abspielt (bei Weiterschauen an der gemerkten Stelle),
+     * statt nur die Infoseite zu öffnen. Ohne Server-Kennung oder ratingKey: null (dann Infoseite).
+     */
+    fun playLink(item: PlexMediaItem): String? {
+        val id = machineIdentifier?.takeIf { it.isNotEmpty() } ?: return null
+        val rk = (if (item.isShow) item.openEpisodeRatingKey ?: item.ratingKey else item.ratingKey)?.takeIf { it.isNotEmpty() } ?: return null
+        val offset = item.viewOffset?.takeIf { it > 0 }?.let { "viewOffset=$it&" } ?: ""
+        return "plex://server://$id/com.plexapp.plugins.library/library/metadata/$rk?${offset}autoPlay=1"
+    }
+
     fun deepLink(item: PlexMediaItem): String? {
         val rk = if (item.isShow) item.openEpisodeRatingKey ?: item.ratingKey else item.ratingKey
         val metadataKey = if (!rk.isNullOrEmpty()) "/library/metadata/$rk" else item.key
@@ -449,7 +483,7 @@ class PlexEngine(private val context: Context) {
     }
 
     private fun read(c: HttpURLConnection): String = try {
-        if (c.responseCode != 200) throw java.io.IOException("HTTP ${c.responseCode}")
+        if (c.responseCode !in 200..299) throw java.io.IOException("HTTP ${c.responseCode}")
         c.inputStream.bufferedReader().use { it.readText() }
     } finally { c.disconnect() }
 
@@ -466,12 +500,6 @@ class PlexEngine(private val context: Context) {
         val BACKDROP = 1024 to 576
         val CARD = 480 to 270
         private const val CACHE_FILE = "plex_cache.json"
-
-        fun normalizeUrl(url: String): String {
-            var u = url.trim().trimEnd('/')
-            if (!u.startsWith("http://") && !u.startsWith("https://")) u = "http://$u"
-            return u
-        }
     }
 }
 

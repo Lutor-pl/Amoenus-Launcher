@@ -1,3 +1,6 @@
+// Amoenus Launcher
+// Copyright © 2026 Lutor (https://github.com/Lutor-pl)
+
 package app.amoenus.launcher
 
 import androidx.compose.foundation.BorderStroke
@@ -31,8 +34,10 @@ import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Input
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.automirrored.outlined.Input
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.PlayCircleOutline
@@ -47,7 +52,6 @@ import androidx.compose.material.icons.outlined.ViewCarousel
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.outlined.ZoomIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -85,7 +89,8 @@ enum class Panel(val parentName: String?) {
     None(null), Settings(null), Interface("Settings"), InterfaceApps("Interface"), Weather("Interface"),
     WeatherLocation("Weather"), DockCount("Interface"), Wallpaper("Interface"),
     StatusBar("Interface"), Appearance("Interface"), Language("Settings"),
-    AppsDesign("Interface"), PlexChannels("InterfaceApps"), PlexConnect("PlexChannels"), TokenHelp("PlexConnect"),
+    AppsDesign("Interface"), PlexChannels("InterfaceApps"), PlexConnect("PlexChannels"),
+    Info("Settings"), Users("Settings"), UserSwitch("Users"), UserCreate("Users"), UserManage("Users"), UserEdit("UserManage"), UserMenu(null),
     HomeButton("Settings"), Apps("Settings"), AllApps(null), Inputs(null);
 
     val parent: Panel get() = parentName?.let { valueOf(it) } ?: None
@@ -146,7 +151,7 @@ fun Modifier.blockEnter(blocked: Boolean): Modifier = focusProperties {
     enter = { if (blocked) FocusRequester.Cancel else FocusRequester.Default }
 }
 
-/** Einstellungs-Fenster: links unter dem Zahnrad, schmal, mit Titel und Trennlinie. */
+/** Einstellungs-Fenster: schmal, mit Titel und Trennlinie. */
 @Composable
 fun GlassPanel(title: String, content: @Composable () -> Unit) {
     val back = LocalPanelBack.current
@@ -155,7 +160,8 @@ fun GlassPanel(title: String, content: @Composable () -> Unit) {
         // Die Kacheln haben dafür selbst eine dunkle Fläche (GlassRow), Titel mit leichtem Schatten.
         Column(
             Modifier
-                .padding(start = 26.dp, top = 50.dp, bottom = 20.dp)
+                // rechts neben der Statusleiste (26 dp Rand + 30 dp Symbol + 16 dp Abstand), damit sie sichtbar bleibt
+                .padding(start = 72.dp, top = 50.dp, bottom = 20.dp)
                 .width(Glass.PanelWidth)
                 .padding(horizontal = 12.dp, vertical = 14.dp)
                 .panelKeys(back),
@@ -212,9 +218,14 @@ fun SettingsPanel(
         PanelList {
             item { GlassRow(tr("Apps"), { onOpen(Panel.Apps) }, Modifier.focusRequester(first), leading = { AppsGridIconBox() }, chevron = true) }
             item { GlassRow(tr("Interface"), { onOpen(Panel.Interface) }, icon = Icons.Outlined.SpaceDashboard, chevron = true) }
+            item {
+                GlassRow(tr("Benutzer"), { onOpen(Panel.Users) }, icon = Icons.Outlined.Group,
+                    value = Profiles.active?.firstName, chevron = true)
+            }
             item { GlassRow(tr("Sprache"), { onOpen(Panel.Language) }, icon = Icons.Outlined.Language, value = I18n.name(), chevron = true) }
             item { GlassDivider() }
             item { GlassRow(tr("TV-Einstellungen"), onSystemSettings, icon = Icons.Outlined.Settings) }
+            item { GlassRow(tr("Info"), { onOpen(Panel.Info) }, icon = Icons.Outlined.Info, subtitle = tr("Über Amoenus · Trinkgeld"), chevron = true) }
             item {
                 Text("Amoenus Launcher $versionName", style = MaterialTheme.typography.bodySmall, color = Glass.TextDim, modifier = Modifier.padding(start = 8.dp, top = 6.dp))
             }
@@ -325,78 +336,6 @@ fun PlexChannelsPanel(state: LauncherState, plex: PlexEngine, onConnectFor: (Lau
     }
 }
 
-/** „Plex verbinden“ mit Token – übernommen aus dem Plex Launcher. */
-@Composable
-fun PlexConnectDialog(plex: PlexEngine, onConnected: () -> Unit, onCancel: () -> Unit) {
-    val first = rememberFirstFocus()
-    val helpButton = remember { FocusRequester() }
-    var showHelp by remember { mutableStateOf(false) }
-    var helpClosed by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    val scope = rememberCoroutineScope()
-    var token by remember { mutableStateOf("") }
-    var manual by remember { mutableStateOf(plex.manualServerUrl.orEmpty()) }
-    var showManual by remember { mutableStateOf(plex.manualServerUrl != null) }
-    var busy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(null) }
-    fun connect() {
-        if (token.isBlank()) { message = tr("Plex-Token eingeben"); return }
-        busy = true; message = null
-        scope.launch {
-            val ok = plex.configure(token, if (showManual) manual else null)
-            busy = false
-            if (ok) onConnected()
-            else message = if (plex.serverUnreachable) tr("Plex-Server gerade nicht erreichbar – ist der Server-Rechner eingeschaltet?") else tr("Plex: %s").format(plex.error ?: "")
-        }
-    }
-    // Zurück schließt erst die Hilfe, dann den Dialog (= Abbrechen)
-    CompositionLocalProvider(LocalPanelBack provides { if (showHelp) { showHelp = false; helpClosed++ } else onCancel() }) {
-    CenterWindow(width = 400.dp, focusable = !showHelp) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(30.dp).background(Color(0xFF111111), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                Text("›", fontSize = 22.sp, fontWeight = FontWeight.Black, color = Glass.PlexOrange)
-            }
-            Column(Modifier.padding(start = 10.dp)) {
-                Text(tr("Plex verbinden"), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                Text(tr("Weiterschauen aus deiner Plex-Mediathek"), fontSize = 9.sp, color = Glass.TextDim)
-            }
-        }
-        GlassTextField(token, { token = it }, tr("Plex-Token"), onSearch = { connect() }, modifier = Modifier.padding(top = 10.dp).focusRequester(first), password = true)
-        Text(tr("Der Token wird verschlüsselt auf diesem Gerät gespeichert und nicht weitergegeben."), fontSize = 8.sp, color = Glass.TextDim, modifier = Modifier.padding(top = 4.dp))
-        Row(Modifier.padding(top = 8.dp).fillMaxWidth().background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(10.dp)).padding(8.dp)) {
-            Icon(Icons.Filled.Wifi, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
-            Column(Modifier.padding(start = 8.dp)) {
-                Text(tr("Server wird automatisch gefunden"), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                Text(tr("Über dein Plex-Konto: zu Hause direkt im Heimnetz, unterwegs (z. B. Ferienwohnung) über das Internet. Keine Adresse nötig."), fontSize = 8.5.sp, color = Glass.TextDim)
-            }
-        }
-        if (showManual) GlassTextField(manual, { manual = it }, tr("Server-Adresse manuell (optional)"), onSearch = { connect() }, modifier = Modifier.padding(top = 8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-            if (!showManual) GlassButton("＋ " + tr("Server-Adresse manuell (optional)"), { showManual = true })
-            GlassButton("? " + tr("Token finden"), { showHelp = true }, Modifier.focusRequester(helpButton))
-        }
-        message?.let { Text(it, fontSize = 9.sp, color = Color(0xFFFFC37A), modifier = Modifier.padding(top = 8.dp)) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp).align(Alignment.End)) {
-            GlassButton(tr("Abbrechen"), onCancel)
-            GlassButton(if (busy) tr("Verbinde …") else tr("Verbinden"), { if (!busy) connect() }, primary = true)
-        }
-    }
-    if (showHelp) TokenHelpDialog { showHelp = false; helpClosed++ }
-    }
-    // Nach dem Schließen der Hilfe wieder auf „Token finden“
-    LaunchedEffect(helpClosed) { if (helpClosed > 0) runCatching { helpButton.requestFocus() } }
-}
-
-/** Kleines Fenster hinter „? Token finden“. */
-@Composable
-fun TokenHelpDialog(onClose: () -> Unit) {
-    val first = rememberFirstFocus()
-    CenterWindow(width = 220.dp, scrim = false) {
-        Text(tr("So findest du deinen Plex-Token"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.align(Alignment.CenterHorizontally))
-        Text(tr("Fragen Sie KI."), fontSize = 10.sp, color = Color.White.copy(alpha = 0.85f), modifier = Modifier.padding(top = 8.dp).align(Alignment.CenterHorizontally))
-        GlassButton(tr("Schließen"), onClose, Modifier.padding(top = 12.dp).align(Alignment.CenterHorizontally).focusRequester(first))
-    }
-}
-
 /** Fenster in der Mitte (Dialoge) – gleiche Fensterfläche wie alle anderen. */
 @Composable
 fun CenterWindow(width: androidx.compose.ui.unit.Dp, scrim: Boolean = true, focusable: Boolean = true, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
@@ -474,7 +413,7 @@ fun StatusBarPanel(state: LauncherState) {
     GlassPanel(tr("Statusleiste")) {
         PanelList {
             item { ToggleRow(tr("Sprachsuche anzeigen"), state.showVoiceSearch, Modifier.focusRequester(first), icon = Icons.Outlined.Mic) }
-            item { ToggleRow(tr("Eingänge anzeigen"), state.showInputs, icon = Icons.Outlined.Input) }
+            item { ToggleRow(tr("Eingänge anzeigen"), state.showInputs, icon = Icons.AutoMirrored.Outlined.Input) }
             item { ToggleRow(tr("Datum"), state.showDate, icon = Icons.Outlined.CalendarToday) }
             item { ToggleRow(tr("Uhrzeit"), state.showTime, icon = Icons.Outlined.Schedule) }
             item { ToggleRow(tr("Netzwerkanzeige"), state.showNetwork, icon = Icons.Filled.Wifi) }
@@ -502,16 +441,26 @@ fun InputsPanel(onOpenInput: (String) -> Unit) {
     val inputs = remember {
         runCatching {
             (context.getSystemService(android.content.Context.TV_INPUT_SERVICE) as android.media.tv.TvInputManager)
-                .tvInputList.map { it.id to (it.loadLabel(context)?.toString() ?: it.id) }
+                .tvInputList
+                // Nur echte Anschlüsse des Geräts, auf jedem Android-TV (Philips, Sony, TCL …):
+                //  - Anschluss-Typen, die nur von Hardware kommen (HDMI, SCART, Composite, Component, VGA, DVI, DisplayPort, S-Video)
+                //  - eingebauter Empfänger (Antenne/Kabel/Satellit): Android hängt bei Hardware-Eingängen „/HW<Nr.>“ an die Kennung
+                // Eingänge von Apps (z. B. 1&1 TV, Google Play Filme, Internet-TV) haben Typ „Tuner“/„Sonstiges“ ohne „/HW“
+                // und werden ausgeblendet; ebenso per HDMI-CEC gemeldete Geräte hinter einem Anschluss (nur der Anschluss zählt).
+                .filter { info ->
+                    val hardwareType = info.type != android.media.tv.TvInputInfo.TYPE_TUNER && info.type != android.media.tv.TvInputInfo.TYPE_OTHER
+                    (hardwareType || Regex("/HW\\d+$").containsMatchIn(info.id)) && info.parentId == null
+                }
+                .map { it.id to (it.loadLabel(context)?.toString() ?: it.id) }
         }.getOrDefault(emptyList())
     }
     GlassPanel(tr("Eingänge")) {
         if (inputs.isEmpty()) {
-            GlassRow(tr("Keine Eingänge gefunden"), {}, Modifier.focusRequester(first), icon = Icons.Outlined.Input)
+            GlassRow(tr("Keine Eingänge gefunden"), {}, Modifier.focusRequester(first), icon = Icons.AutoMirrored.Outlined.Input)
         }
         PanelList {
             inputs.forEachIndexed { i, (id, label) ->
-                item(key = id) { GlassRow(label, { onOpenInput(id) }, if (i == 0) Modifier.focusRequester(first) else Modifier, icon = Icons.Outlined.Input) }
+                item(key = id) { GlassRow(label, { onOpenInput(id) }, if (i == 0) Modifier.focusRequester(first) else Modifier, icon = Icons.AutoMirrored.Outlined.Input) }
             }
         }
     }

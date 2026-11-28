@@ -20,8 +20,8 @@ android {
         applicationId = "app.amoenus.launcher"
         minSdk = 21
         targetSdk = 35
-        versionCode = 46
-        versionName = "1.0.7"
+        versionCode = 47
+        versionName = "1.0.8"
     }
 
     signingConfigs {
@@ -57,6 +57,8 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.tv:tv-material:1.0.0")
+    // Trinkgeld: QR-Code für PayPal.me (nur außerhalb des Play Stores)
+    implementation("com.google.zxing:core:3.5.3")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")

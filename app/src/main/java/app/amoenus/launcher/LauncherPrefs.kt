@@ -1,9 +1,16 @@
+// Amoenus Launcher
+// Copyright © 2026 Lutor (https://github.com/Lutor-pl)
+
 package app.amoenus.launcher
 
 import android.content.Context
 
 class LauncherPrefs(context: Context) {
-    private val sp = context.getSharedPreferences("launcher", Context.MODE_PRIVATE)
+    private val sp = context.getSharedPreferences("launcher" + Profiles.suffix, Context.MODE_PRIVATE).also { p ->
+        // Ganz neue Einstellungen (Neuinstallation oder neuer Benutzer): Hintergrund „Gletscher“ gleich fest speichern,
+        // damit er nicht später für eine alte Installation gehalten wird
+        if (!p.contains(KEY_BACKGROUND) && !p.contains(KEY_FAVORITES)) p.edit().putInt(KEY_BACKGROUND, DefaultBackgroundIndex).apply()
+    }
 
     var favorites: List<String>
         get() = sp.getString(KEY_FAVORITES, "").orEmpty().split(',').filter { it.isNotEmpty() }
@@ -14,7 +21,8 @@ class LauncherPrefs(context: Context) {
         set(value) = sp.edit().putStringSet(KEY_HIDDEN, value).apply()
 
     var background: Int
-        get() = sp.getInt(KEY_BACKGROUND, 0)
+        // Neuinstallation: „Gletscher“. Bestehende Installationen ohne gespeicherte Auswahl behalten den alten Standard (Index 0).
+        get() = sp.getInt(KEY_BACKGROUND, if (sp.contains(KEY_FAVORITES)) 0 else DefaultBackgroundIndex)
         set(value) = sp.edit().putInt(KEY_BACKGROUND, value).apply()
 
     var dockSlots: Int

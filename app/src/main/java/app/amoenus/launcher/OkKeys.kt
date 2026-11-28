@@ -1,3 +1,6 @@
+// Amoenus Launcher
+// Copyright © 2026 Lutor (https://github.com/Lutor-pl)
+
 package app.amoenus.launcher
 
 import androidx.compose.runtime.mutableStateOf

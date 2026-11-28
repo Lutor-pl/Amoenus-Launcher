@@ -1,3 +1,6 @@
+// Amoenus Launcher
+// Copyright © 2026 Lutor (https://github.com/Lutor-pl)
+
 package app.amoenus.launcher
 
 import androidx.compose.foundation.background
@@ -105,3 +108,6 @@ val Backgrounds = listOf(
         ),
     ),
 )
+
+/** Standard-Hintergrund bei Neuinstallation (und später für neue Benutzer und die Anmeldeseite): „Gletscher“. */
+val DefaultBackgroundIndex: Int get() = Backgrounds.indexOfFirst { it.name == "Gletscher" }.coerceAtLeast(0)

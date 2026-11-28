@@ -1,3 +1,6 @@
+// Amoenus Launcher
+// Copyright © 2026 Lutor (https://github.com/Lutor-pl)
+
 package app.amoenus.launcher
 
 import android.content.Context
@@ -46,7 +49,7 @@ data class WeatherDay(
 data class WeatherReport(val days: List<WeatherDay>, val source: String)
 
 class WeatherController(context: Context) {
-    private val sp = context.getSharedPreferences("weather", Context.MODE_PRIVATE)
+    private val sp = context.getSharedPreferences("weather" + Profiles.suffix, Context.MODE_PRIVATE)
     /** App-Kennung mit Projektseite als Kontakt – verlangen Nominatim und MET Norway. */
     private val userAgent = "AmoenusLauncher/" +
         (runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "1") +

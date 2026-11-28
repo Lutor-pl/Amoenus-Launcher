@@ -1,3 +1,6 @@
+// Amoenus Launcher
+// Copyright © 2026 Lutor (https://github.com/Lutor-pl)
+
 package app.amoenus.launcher
 
 import android.content.Context
@@ -27,7 +30,7 @@ object I18n {
     private var sp: android.content.SharedPreferences? = null
 
     fun init(context: Context) {
-        sp = context.getSharedPreferences("launcher", Context.MODE_PRIVATE)
+        sp = context.getSharedPreferences("launcher" + Profiles.suffix, Context.MODE_PRIVATE)
         val system = Locale.getDefault().language
         lang = sp?.getString("language", null) ?: (if (LANGUAGES.any { it.first == system }) system else "de")
     }
@@ -80,20 +83,8 @@ object I18n {
         "Aktualisiere …" to t("Refreshing …", "Odświeżanie …", "Aggiornamento …", "Actualisation …", "Actualizando …"),
         "noch %s" to t("%s left", "jeszcze %s", "ancora %s", "encore %s", "quedan %s"),
         "FSK %s" to t("Ages %s", "Od %s lat", "Età %s", "Âge %s", "Edad %s"),
-        "Plex verbinden" to t("Connect Plex", "Połącz Plex", "Collega Plex", "Connecter Plex", "Conectar Plex"),
-        "Weiterschauen aus deiner Plex-Mediathek" to t("Continue watching from your Plex library", "Oglądaj dalej z biblioteki Plex", "Continua a guardare dalla tua libreria Plex", "Reprendre depuis ta médiathèque Plex", "Sigue viendo desde tu biblioteca de Plex"),
-        "Plex-Token" to t("Plex token", "Token Plex", "Token Plex", "Jeton Plex", "Token de Plex"),
-        "Plex-Token eingeben" to t("Enter Plex token", "Wpisz token Plex", "Inserisci il token Plex", "Saisir le jeton Plex", "Introduce el token de Plex"),
-        "Der Token wird verschlüsselt auf diesem Gerät gespeichert und nicht weitergegeben." to t("The token is stored encrypted on this device and never shared.", "Token jest zaszyfrowany na tym urządzeniu i nie jest udostępniany.", "Il token è salvato crittografato su questo dispositivo e non viene condiviso.", "Le jeton est chiffré sur cet appareil et n'est jamais partagé.", "El token se guarda cifrado en este dispositivo y no se comparte."),
-        "Server wird automatisch gefunden" to t("Server is found automatically", "Serwer zostanie znaleziony automatycznie", "Il server viene trovato automaticamente", "Le serveur est trouvé automatiquement", "El servidor se encuentra automáticamente"),
-        "Über dein Plex-Konto: zu Hause direkt im Heimnetz, unterwegs (z. B. Ferienwohnung) über das Internet. Keine Adresse nötig." to t("Via your Plex account: at home on the local network, away over the internet. No address needed.", "Przez konto Plex: w domu w sieci lokalnej, poza domem przez internet. Adres nie jest potrzebny.", "Tramite il tuo account Plex: a casa nella rete locale, fuori tramite internet. Nessun indirizzo necessario.", "Via ton compte Plex : à la maison sur le réseau local, ailleurs par Internet. Aucune adresse nécessaire.", "A través de tu cuenta de Plex: en casa en la red local, fuera por internet. No hace falta dirección."),
-        "Server-Adresse manuell (optional)" to t("Server address manually (optional)", "Adres serwera ręcznie (opcjonalnie)", "Indirizzo server manuale (facoltativo)", "Adresse du serveur manuelle (facultatif)", "Dirección del servidor manual (opcional)"),
-        "Token finden" to t("Find token", "Znajdź token", "Trova token", "Trouver le jeton", "Encontrar token"),
-        "So findest du deinen Plex-Token" to t("How to find your Plex token", "Jak znaleźć token Plex", "Come trovare il tuo token Plex", "Comment trouver ton jeton Plex", "Cómo encontrar tu token de Plex"),
-        "Fragen Sie KI." to t("Ask an AI.", "Zapytaj AI.", "Chiedi a un'IA.", "Demandez à une IA.", "Pregunta a una IA."),
         "Schließen" to t("Close", "Zamknij", "Chiudi", "Fermer", "Cerrar"),
         "Abbrechen" to t("Cancel", "Anuluj", "Annulla", "Annuler", "Cancelar"),
-        "Verbinden" to t("Connect", "Połącz", "Collega", "Connecter", "Conectar"),
         "Verbinde …" to t("Connecting …", "Łączenie …", "Connessione …", "Connexion …", "Conectando …"),
         "Plex-Server gerade nicht erreichbar – ist der Server-Rechner eingeschaltet?" to t("Plex server not reachable right now – is the server computer switched on?", "Serwer Plex jest teraz niedostępny – czy komputer z serwerem jest włączony?", "Server Plex non raggiungibile – il computer del server è acceso?", "Serveur Plex injoignable – l'ordinateur du serveur est-il allumé ?", "Servidor de Plex no disponible: ¿está encendido el equipo del servidor?"),
         "Plex: %s" to t("Plex: %s", "Plex: %s", "Plex: %s", "Plex : %s", "Plex: %s"),
