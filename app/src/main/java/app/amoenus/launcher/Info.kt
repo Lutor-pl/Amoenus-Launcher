@@ -27,6 +27,8 @@ import androidx.compose.material.icons.outlined.LocalPizza
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -93,6 +96,11 @@ fun InfoPanel(versionName: String) {
     var askAmount by remember { mutableStateOf(false) }
     val first = rememberFirstFocus()
     val back = LocalPanelBack.current
+    // Nach dem Schließen eines Unterfensters zurück auf die Kachel, die es geöffnet hat
+    val tile10 = remember { FocusRequester() }; val tile20 = remember { FocusRequester() }; val tileOwn = remember { FocusRequester() }
+    var returnTo by remember { mutableStateOf<FocusRequester?>(null) }
+    val dialogOpen = qrAmount != null || askAmount
+    LaunchedEffect(dialogOpen) { if (!dialogOpen) returnTo?.let { r -> withFrameNanos { }; runCatching { r.requestFocus() } } }
 
     CompositionLocalProvider(LocalPanelBack provides { if (qrAmount != null) qrAmount = null else if (askAmount) askAmount = false else back() }) {
         CenterWindow(width = 800.dp, focusable = qrAmount == null && !askAmount) {
@@ -143,12 +151,12 @@ fun InfoPanel(versionName: String) {
                     } else {
                         Text(tr("Per PayPal – QR-Code mit dem Handy scannen"), fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Glass.TextDim, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TipTile("5 €", tr("ein Kaffee"), Icons.Outlined.LocalCafe, Glass.PlexOrange, { qrAmount = 5 }, Modifier.weight(1f).focusRequester(first))
-                            TipTile("10 €", tr("eine Pizza"), Icons.Outlined.LocalPizza, Color(0xFFD85A30), { qrAmount = 10 }, Modifier.weight(1f))
+                            TipTile("5 €", tr("ein Kaffee"), Icons.Outlined.LocalCafe, Glass.PlexOrange, { returnTo = first; qrAmount = 5 }, Modifier.weight(1f).focusRequester(first))
+                            TipTile("10 €", tr("eine Pizza"), Icons.Outlined.LocalPizza, Color(0xFFD85A30), { returnTo = tile10; qrAmount = 10 }, Modifier.weight(1f).focusRequester(tile10))
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                            TipTile("20 €", tr("ein Kinoabend"), Icons.Outlined.Movie, Color(0xFF7F77DD), { qrAmount = 20 }, Modifier.weight(1f))
-                            TipTile(tr("Eigener Betrag"), tr("selbst eintragen"), Icons.Outlined.Edit, Glass.Accent, { askAmount = true }, Modifier.weight(1f))
+                            TipTile("20 €", tr("ein Kinoabend"), Icons.Outlined.Movie, Color(0xFF7F77DD), { returnTo = tile20; qrAmount = 20 }, Modifier.weight(1f).focusRequester(tile20))
+                            TipTile(tr("Eigener Betrag"), tr("selbst eintragen"), Icons.Outlined.Edit, Glass.Accent, { returnTo = tileOwn; askAmount = true }, Modifier.weight(1f).focusRequester(tileOwn))
                         }
                         Text(tr("Bitte in PayPal „Freunde und Familie“ wählen."), fontSize = 9.sp, color = Glass.TextDim, modifier = Modifier.padding(top = 10.dp))
                     }

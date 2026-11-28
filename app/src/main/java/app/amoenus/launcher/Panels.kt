@@ -102,7 +102,7 @@ val LocalPanelBack = compositionLocalOf<() -> Unit> { {} }
 
 /** Zurück abfangen, bevor Compose sie zum Verlassen des Fokus nutzt; Fokus bleibt im Fenster. */
 @OptIn(ExperimentalComposeUiApi::class)
-fun Modifier.panelKeys(back: () -> Unit): Modifier = this
+fun Modifier.panelKeys(back: () -> Unit, holdFocus: Boolean = true): Modifier = this
     .onPreviewKeyEvent {
         if (it.key != Key.Back) return@onPreviewKeyEvent false
         if (it.type == KeyEventType.KeyUp) back()
@@ -113,7 +113,8 @@ fun Modifier.panelKeys(back: () -> Unit): Modifier = this
     // bzw. dem Raster im Fenster – dann kam man von dort nie zu den Reitern darüber.
     .focusProperties {
         @Suppress("DEPRECATION")
-        exit = { FocusRequester.Cancel }
+        // Liegt ein Unterfenster darüber (holdFocus = false), darf der Fokus dorthin wechseln.
+        exit = { if (holdFocus) FocusRequester.Cancel else FocusRequester.Default }
     }
     .focusGroup()
 
@@ -344,7 +345,7 @@ fun CenterWindow(width: androidx.compose.ui.unit.Dp, scrim: Boolean = true, focu
         Column(
             Modifier.width(width).window(RoundedCornerShape(18.dp), opaque = 0.97f).padding(16.dp)
                 .blockEnter(!focusable)
-                .panelKeys(back),
+                .panelKeys(back, holdFocus = focusable),
             content = content,
         )
     }
