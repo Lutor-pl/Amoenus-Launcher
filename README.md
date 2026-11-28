@@ -1,149 +1,152 @@
 # Amoenus Launcher
 
-![Amoenus Launcher – Startseite](screenshots/01-startseite.jpg)
+🇩🇪 [Deutsche Version](README.de.md)
 
-**Amoenus** (lateinisch für „lieblich, anmutig“) ist ein schlanker, moderner Launcher für Android TV, geschrieben in Kotlin mit Jetpack Compose for TV. Der Schwerpunkt liegt auf der **Integration mit deinem eigenen Plex-Server**: Weiterschauen, neue Filme und neue Serien erscheinen groß auf der Startseite, und mit einem Druck auf OK geht es direkt in die Plex-App. Dazu kommen eine frei einstellbare Favoritenleiste, Wetter, eigene Hintergrundbilder und eine Oberfläche im Glas-Look. Der Launcher ist schnell und sparsam und ersetzt auf Wunsch den Original-Launcher komplett.
+![Amoenus Launcher – home screen](screenshots/01-startseite.jpg)
 
-**Getestet auf:**
-- **Philips UHD Android TV (2021/22), Android 11:** läuft dort als Haupt-Launcher, ganz ohne den Original-Launcher (siehe [Original-Launcher deaktivieren](#original-launcher-deaktivieren-philips-tv))
+**Amoenus** (Latin for "lovely, graceful") is a lightweight, modern launcher for Android TV, written in Kotlin with Jetpack Compose for TV. Its main focus is **integration with your own Plex server**: Continue watching, new movies and new shows appear large on the home screen, and one press of OK takes you straight into the Plex app. On top of that you get a customizable favorites bar, weather, your own wallpapers and a glass-style interface. The launcher is fast and light, and can fully replace the stock launcher if you want.
+
+**Tested on:**
+- **Philips UHD Android TV (2021/22), Android 11:** runs as the main launcher, with the stock launcher disabled (see [Disabling the stock launcher](#disabling-the-stock-launcher-philips-tv))
 - Xiaomi Mi Box
 
-## Funktionen
+## Features
 
-### Plex-Integration
-- Verbindung mit dem **eigenen Plex-Server** per Plex-Token, mit eingebauter Hilfe „Token finden“. Der Token wird verschlüsselt auf dem Gerät gespeichert und nicht weitergegeben.
-- Server wird automatisch gefunden (über das Plex-Konto oder im Heimnetz), alternativ Adresse manuell eintragen
-- Großes Titelbild auf der Startseite: **Weiterschauen**, **neu bei Plex (Filme)** und **neu bei Plex (Serien)**, mit ◀ ▶ zum Blättern
-- Titel, Jahr, Laufzeit, FSK, Bewertung, Genres und Beschreibung direkt im Launcher
-- Reihe „Weiterschauen“ mit Fortschritt („noch 1 Std. 15 Min.“)
-- OK öffnet den Titel in der Plex-App, bei Serien gleich die nächste Folge
-- Automatische Aktualisierung, Knopf „Aktualisieren“ und Bild-Cache, damit die Startseite sofort da ist
+### Plex integration
+- Connects to **your own Plex server** with a Plex token, with a built-in "Find token" help. The token is stored encrypted on the device and never shared.
+- Finds the server automatically (via your Plex account or on your home network), or enter the address manually
+- Large hero banner on the home screen: **Continue watching**, **New on Plex (movies)** and **New on Plex (shows)**, browse with ◀ ▶
+- Title, year, runtime, age rating, score, genres and synopsis right in the launcher
+- "Continue watching" row with progress ("1 hr 15 min left")
+- OK opens the title in the Plex app; for shows it goes straight to the next episode
+- Automatic refresh, a "Refresh" button and an image cache so the home screen shows up instantly
 
-### Startseite & Favoriten
-- Uhrzeit, Datum, Netzwerkanzeige, Sprachsuche und Eingänge (HDMI usw.) in der Statusleiste, alles einzeln ein- und ausblendbar
-- **Favoritenleiste mit 3 bis 8 Apps** plus Kachel „Alle Apps“, beim ersten Start liegt YouTube auf Platz 1
-- **Wetter** für heute und morgen: Ort per Stadt oder Postleitzahl, Einheit °C · km/h oder °F · mph, Daten vom Deutschen Wetterdienst bzw. MET Norway
+### Home screen & favorites
+- Time, date, network status, voice search and inputs (HDMI etc.) in the status bar, each can be shown or hidden
+- **Favorites bar with 3 to 8 apps** plus an "All apps" tile; YouTube is in first place on first launch
+- **Weather** for today and tomorrow: location by city or postcode, units °C · km/h or °F · mph, data from Deutscher Wetterdienst (Germany) and MET Norway (worldwide)
 
-### Alle Apps
-- Alle installierten Apps als Raster
-- App-Menü per langem OK-Druck oder Menü-Taste: öffnen, zu Favoriten hinzufügen oder entfernen, neu anordnen, ausblenden, App-Info, deinstallieren
-- Liste der ausgeblendeten Apps zum Wiedereinblenden
+### All apps
+- All installed apps in a grid
+- App menu with a long OK press or the Menu key: open, add to or remove from favorites, reorder, hide, app info, uninstall
+- List of hidden apps to show them again
 
-### Aussehen
-- Oberfläche im Glas-Look mit einstellbarer Unschärfe und dunklem Hintergrund
-- **Apps-Design:** originale App-Farben oder **Monochrome Apps** (weiße Kacheln, dunkle Logos)
-- **Lupe:** App-Kacheln wölben sich beim Auswählen
-- **Hintergrundbilder:** 8 eingebaute (Nordlicht, Sonnenuntergang, Ozean, Wald, Lavendel, Mitternacht, Glut, Gletscher) oder **eigene Fotos** aus dem internen Speicher des Fernsehers importieren, auswählen und löschen
+### Look & feel
+- Glass-style interface with adjustable blur and a dark background
+- **App design:** original app colors or **Monochrome apps** (white tiles, dark logos)
+- **Magnifier:** app tiles bulge when selected
+- **Wallpapers:** 8 built-in ones (Northern lights, Sunset, Ocean, Forest, Lavender, Midnight, Embers, Glacier) or **your own photos**: import, select and delete them from the TV's internal storage
 
 ### System
-- **Sprachen:** Deutsch, Englisch, Polnisch, Italienisch, Französisch, Spanisch
-- Direkter Weg zu den TV-Einstellungen
-- **Home-Taste:** eigene Bedienungshilfe „Amoenus Home-Taste“ für Geräte ohne Launcher-Auswahl
-- Sparsam: APK unter 1 MB, App-Bilder werden 30 s nach dem Wechsel in den Hintergrund freigegeben
+- **Languages:** German, English, Polish, Italian, French, Spanish
+- Quick access to the TV settings
+- **Home button:** a dedicated accessibility service "Amoenus Home button" for devices without a launcher picker
+- Lightweight: APK under 1 MB, app images are released 30 s after the launcher goes to the background
 
 ## Screenshots
+The screenshots show the German interface.
 
-### Startseite
-| Weiterschauen | Film |
+### Home screen
+| Continue watching | Movie |
 |---|---|
-| ![Weiterschauen](screenshots/02-weiterschauen.jpg) | ![Film](screenshots/03-weiterschauen-film.jpg) |
+| ![Continue watching](screenshots/02-weiterschauen.jpg) | ![Movie](screenshots/03-weiterschauen-film.jpg) |
 
-| Serie | Favoritenleiste |
+| Show | Favorites bar |
 |---|---|
-| ![Serie](screenshots/04-weiterschauen-serie.jpg) | ![Favoritenleiste](screenshots/05-startseite-favoriten.jpg) |
+| ![Show](screenshots/04-weiterschauen-serie.jpg) | ![Favorites bar](screenshots/05-startseite-favoriten.jpg) |
 
-### Apps & Einstellungen
-| Alle Apps | Einstellungen |
+### Apps & settings
+| All apps | Settings |
 |---|---|
-| ![Alle Apps](screenshots/06-alle-apps.jpg) | ![Einstellungen](screenshots/07-einstellungen.jpg) |
+| ![All apps](screenshots/06-alle-apps.jpg) | ![Settings](screenshots/07-einstellungen.jpg) |
 
-| Interface | Apps-Design |
+| Interface | App design |
 |---|---|
-| ![Interface](screenshots/08-interface.jpg) | ![Apps-Design](screenshots/09-apps-design.jpg) |
+| ![Interface](screenshots/08-interface.jpg) | ![App design](screenshots/09-apps-design.jpg) |
 
-| Favoriten-Anzahl | Wetter |
+| Number of favorites | Weather |
 |---|---|
-| ![Favoriten-Anzahl](screenshots/10-favoriten-anzahl.jpg) | ![Wetter](screenshots/11-wetter.jpg) |
+| ![Number of favorites](screenshots/10-favoriten-anzahl.jpg) | ![Weather](screenshots/11-wetter.jpg) |
 
-### Hintergründe
-| Bild auswählen | Eigene Bilder |
+### Wallpapers
+| Choose a picture | Your own pictures |
 |---|---|
-| ![Bild auswählen](screenshots/12-hintergrund-auswahl.jpg) | ![Eigene Bilder](screenshots/13-eigene-hintergruende.jpg) |
+| ![Choose a picture](screenshots/12-hintergrund-auswahl.jpg) | ![Your own pictures](screenshots/13-eigene-hintergruende.jpg) |
 
-| Durchsuchen | |
+| Browse | |
 |---|---|
-| ![Durchsuchen](screenshots/14-hintergrund-durchsuchen.jpg) | |
+| ![Browse](screenshots/14-hintergrund-durchsuchen.jpg) | |
 
-## Bauen
-Voraussetzungen: JDK 17+, Android SDK (Platform 35).
+## Building
+Requirements: JDK 17+, Android SDK (Platform 35).
 
 ```bash
 ./gradlew assembleRelease
 ```
-Die APK liegt danach unter `app/build/outputs/apk/release/`. Der Release-Build ist derzeit mit dem Debug-Schlüssel signiert (nur zum Testen).
+The APK ends up in `app/build/outputs/apk/release/`. The release build is currently signed with the debug key (for testing only).
 
-## Installieren (Mi Box, Philips TV)
+## Installing (Mi Box, Philips TV)
 ```bash
-adb connect <IP-des-Geräts>:5555
+adb connect <device-IP>:5555
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-## Original-Launcher deaktivieren (Philips TV)
-> ⚠️ **Haftungsausschluss: Alles in diesem Abschnitt geschieht auf eigene Gefahr.** Ich übernehme keine Verantwortung und keine Haftung für Schäden, Datenverlust, Fehlfunktionen oder sonstige Probleme, die durch das Deaktivieren des Original-Launchers oder durch die folgenden Befehle entstehen. Wer die Befehle ausführt, tut das freiwillig und in eigener Verantwortung.
+## Disabling the stock launcher (Philips TV)
+> ⚠️ **Disclaimer: everything in this section is at your own risk.** I accept no responsibility and no liability for any damage, data loss, malfunction or other problems caused by disabling the stock launcher or by the commands below. Anyone who runs these commands does so voluntarily and on their own responsibility.
 >
-> Ohne Original-Launcher fehlen dessen Empfehlungen und Kacheln. Stürzt Amoenus ab oder wird es deinstalliert, zeigt der Fernseher nur noch einen einfachen Ersatz-Bildschirm. Lass ADB über das Netzwerk eingeschaltet, damit du alles wieder aktivieren kannst.
+> Without the stock launcher you lose its recommendations and tiles. If Amoenus crashes or is uninstalled, the TV only shows a basic fallback screen. Keep ADB over network enabled so you can turn everything back on.
 
-Getestet auf einem Philips UHD Android TV (2021/22) mit Android 11. Betroffen sind zwei Pakete:
+Tested on a Philips UHD Android TV (2021/22) with Android 11. Two packages are involved:
 
-| Paket | Was es ist |
+| Package | What it is |
 |---|---|
-| `com.google.android.tvlauncher` | Original-Launcher (Google-TV-Startseite) |
-| `com.google.android.tvrecommendations` | Google-Empfehlungen, die nur der Original-Launcher anzeigt |
+| `com.google.android.tvlauncher` | Stock launcher (Google TV home screen) |
+| `com.google.android.tvrecommendations` | Google recommendations, shown only by the stock launcher |
 
-Die Pakete werden nur deaktiviert, nicht gelöscht. Du kannst sie jederzeit wieder einschalten.
+The packages are only disabled, not deleted. You can turn them back on at any time.
 
-### Verbinden
+### Connect
 ```bash
-adb connect <IP-des-TVs>:5555
+adb connect <TV-IP>:5555
 ```
 
-### Deaktivieren
+### Disable
 ```bash
-# 1. Amoenus als Startbildschirm festlegen
+# 1. Set Amoenus as the home screen
 adb shell cmd package set-home-activity app.amoenus.launcher/.MainActivity
 
-# 2. Original-Launcher deaktivieren
+# 2. Disable the stock launcher
 adb shell pm disable-user --user 0 com.google.android.tvlauncher
 
-# 3. Google-Empfehlungen deaktivieren (optional)
+# 3. Disable Google recommendations (optional)
 adb shell pm disable-user --user 0 com.google.android.tvrecommendations
 ```
 
-### Wieder aktivieren
+### Re-enable
 ```bash
-# 1. Original-Launcher wieder aktivieren
+# 1. Re-enable the stock launcher
 adb shell pm enable com.google.android.tvlauncher
 
-# 2. Google-Empfehlungen wieder aktivieren
+# 2. Re-enable Google recommendations
 adb shell pm enable com.google.android.tvrecommendations
 
-# 3. Original-Launcher wieder als Startbildschirm festlegen
+# 3. Set the stock launcher as the home screen again
 adb shell cmd package set-home-activity com.google.android.tvlauncher/.MainActivity
 ```
 
-### Prüfen
+### Check
 ```bash
-# Welcher Launcher ist aktiv?
+# Which launcher is active?
 adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME
 
-# Welche Pakete sind gerade deaktiviert?
+# Which packages are currently disabled?
 adb shell pm list packages -d | grep -e tvlauncher -e tvrecommendations
 ```
-Bei aktivem Amoenus steht beim ersten Befehl `app.amoenus.launcher/.MainActivity`.
+If Amoenus is active, the first command prints `app.amoenus.launcher/.MainActivity`.
 
-## Home-Taste einrichten
-Dauerhaft per ADB (empfohlen):
+## Setting up the Home button
+Permanently via ADB (recommended):
 ```bash
 adb shell cmd package set-home-activity app.amoenus.launcher/.MainActivity
 ```
-Oder auf der Box: Einstellungen → Geräteeinstellungen → Bedienungshilfen → „Amoenus Home-Taste“ einschalten.
+Or on the device: Settings → Device Preferences → Accessibility → turn on "Amoenus Home button".
