@@ -75,37 +75,55 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 ## Original-Launcher deaktivieren (Philips TV)
 > ⚠️ **Haftungsausschluss: Alles in diesem Abschnitt geschieht auf eigene Gefahr.** Ich übernehme keine Verantwortung und keine Haftung für Schäden, Datenverlust, Fehlfunktionen oder sonstige Probleme, die durch das Deaktivieren des Original-Launchers oder durch die folgenden Befehle entstehen. Wer die Befehle ausführt, tut das freiwillig und in eigener Verantwortung.
 >
-> Ohne Original-Launcher fehlen dir dessen Empfehlungen und Kacheln. Wenn Amoenus abstürzt oder deinstalliert wird, startet der Fernseher nur noch einen einfachen Ersatz-Bildschirm. Halte die Befehle zum Wiederherstellen bereit und lass ADB über das Netzwerk eingeschaltet.
+> Ohne Original-Launcher fehlen dessen Empfehlungen und Kacheln. Stürzt Amoenus ab oder wird es deinstalliert, zeigt der Fernseher nur noch einen einfachen Ersatz-Bildschirm. Lass ADB über das Netzwerk eingeschaltet, damit du alles wieder aktivieren kannst.
 
-Getestet auf einem Philips UHD Android TV (2021/22) mit Android 11. Der Original-Launcher heißt dort `com.google.android.tvlauncher`.
+Getestet auf einem Philips UHD Android TV (2021/22) mit Android 11. Betroffen sind zwei Pakete:
 
-1. Mit dem Fernseher verbinden:
-   ```bash
-   adb connect <IP-des-TVs>:5555
-   ```
-2. Amoenus als Startbildschirm festlegen:
-   ```bash
-   adb shell cmd package set-home-activity app.amoenus.launcher/.MainActivity
-   ```
-3. Original-Launcher deaktivieren (wird nicht gelöscht):
-   ```bash
-   adb shell pm disable-user --user 0 com.google.android.tvlauncher
-   ```
-4. Optional die Google-Empfehlungen deaktivieren, die nur der Original-Launcher nutzt:
-   ```bash
-   adb shell pm disable-user --user 0 com.google.android.tvrecommendations
-   ```
-5. Prüfen, welcher Launcher aktiv ist:
-   ```bash
-   adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME
-   ```
-   Hier sollte `app.amoenus.launcher/.MainActivity` stehen.
+| Paket | Was es ist |
+|---|---|
+| `com.google.android.tvlauncher` | Original-Launcher (Google-TV-Startseite) |
+| `com.google.android.tvrecommendations` | Google-Empfehlungen, die nur der Original-Launcher anzeigt |
 
-**Rückgängig machen:**
+Die Pakete werden nur deaktiviert, nicht gelöscht. Du kannst sie jederzeit wieder einschalten.
+
+### Verbinden
 ```bash
-adb shell pm enable com.google.android.tvlauncher
-adb shell pm enable com.google.android.tvrecommendations
+adb connect <IP-des-TVs>:5555
 ```
+
+### Deaktivieren
+```bash
+# 1. Amoenus als Startbildschirm festlegen
+adb shell cmd package set-home-activity app.amoenus.launcher/.MainActivity
+
+# 2. Original-Launcher deaktivieren
+adb shell pm disable-user --user 0 com.google.android.tvlauncher
+
+# 3. Google-Empfehlungen deaktivieren (optional)
+adb shell pm disable-user --user 0 com.google.android.tvrecommendations
+```
+
+### Wieder aktivieren
+```bash
+# 1. Original-Launcher wieder aktivieren
+adb shell pm enable com.google.android.tvlauncher
+
+# 2. Google-Empfehlungen wieder aktivieren
+adb shell pm enable com.google.android.tvrecommendations
+
+# 3. Original-Launcher wieder als Startbildschirm festlegen
+adb shell cmd package set-home-activity com.google.android.tvlauncher/.MainActivity
+```
+
+### Prüfen
+```bash
+# Welcher Launcher ist aktiv?
+adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME
+
+# Welche Pakete sind gerade deaktiviert?
+adb shell pm list packages -d | grep -e tvlauncher -e tvrecommendations
+```
+Bei aktivem Amoenus steht beim ersten Befehl `app.amoenus.launcher/.MainActivity`.
 
 ## Home-Taste einrichten
 Dauerhaft per ADB (empfohlen):
