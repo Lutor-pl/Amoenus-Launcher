@@ -22,6 +22,14 @@
 - OK opens the title in the Plex app; for shows it goes straight to the next episode
 - Automatic refresh, a "Refresh" button and an image cache so the home screen shows up instantly
 
+> 💡 **Tip for the best experience:** turn on automatic sign-in in the Plex app. Then OK takes you straight to your title, without the Plex user selection in between:
+> 1. Open the **Plex app** on your TV and select **your user**.
+> 2. Open **Settings**.
+> 3. Go to **My account**.
+> 4. Turn on **Sign in automatically**.
+>
+> The exact wording may differ slightly depending on the Plex app version and language.
+
 ### Home screen & favorites
 - Time, date, network status, voice search and inputs in the status bar, each can be shown or hidden
 - **Inputs** list only the real physical inputs (HDMI, antenna, …) – works on TVs of any brand

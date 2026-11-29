@@ -22,6 +22,14 @@
 - OK öffnet den Titel in der Plex-App, bei Serien gleich die nächste Folge
 - Automatische Aktualisierung, Knopf „Aktualisieren“ und Bild-Cache, damit die Startseite sofort da ist
 
+> 💡 **Tipp für das beste Erlebnis:** In der Plex-App die automatische Anmeldung einschalten. Dann bringt dich OK direkt zu deinem Titel, ohne dass die Plex-Benutzerauswahl dazwischenkommt:
+> 1. Öffne die **Plex-App** auf dem Fernseher und wähle **deinen Benutzer**.
+> 2. Öffne die **Einstellungen**.
+> 3. Gehe auf **Mein Benutzerkonto**.
+> 4. Schalte **Automatisch anmelden** ein.
+>
+> Je nach Version und Sprache der Plex-App kann die Bezeichnung leicht abweichen.
+
 ### Startseite & Favoriten
 - Uhrzeit, Datum, Netzwerkanzeige, Sprachsuche und Eingänge in der Statusleiste, alles einzeln ein- und ausblendbar
 - **Eingänge** zeigen nur die echten Anschlüsse (HDMI, Antenne, …) – funktioniert auf Fernsehern jeder Marke
