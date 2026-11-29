@@ -4,7 +4,7 @@
 
 ![Amoenus Launcher – Startseite](screenshots/01-startseite.jpg)
 
-**Amoenus** (lateinisch für „lieblich, anmutig“) ist ein schlanker, moderner Launcher für Android TV, geschrieben in Kotlin mit Jetpack Compose for TV. Der Schwerpunkt liegt auf der **Integration mit deinem eigenen Plex-Server**: Weiterschauen, neue Filme und neue Serien erscheinen groß auf der Startseite, und mit einem Druck auf OK geht es direkt in die Plex-App. Dazu kommen Benutzerprofile für die ganze Familie, eine frei einstellbare Favoritenleiste, Wetter, eigene Hintergrundbilder und eine Oberfläche im Glas-Look. Der Launcher ist schnell und sparsam und ersetzt auf Wunsch den Original-Launcher komplett.
+**Amoenus** (lateinisch für „lieblich, anmutig“) ist ein schlanker, moderner Launcher für Android TV, geschrieben in Kotlin mit Jetpack Compose for TV. Der Schwerpunkt liegt auf der **Integration mit deinem eigenen Plex-Server**: Weiterschauen, neue Filme und neue Serien erscheinen groß auf der Startseite, und mit einem Druck auf OK geht es direkt in die Plex-App. Dazu kommen Benutzerprofile für die ganze Familie, eine frei einstellbare Favoritenleiste, Wetter, eigene Hintergrundbilder und Fenster aus Mattglas. Der Launcher ist schnell und sparsam und ersetzt auf Wunsch den Original-Launcher komplett.
 
 **Getestet auf:**
 - **Philips UHD Android TV (2021/22), Android 11:** läuft dort als Haupt-Launcher, ganz ohne den Original-Launcher (siehe [Original-Launcher deaktivieren](#original-launcher-deaktivieren-philips-tv))
@@ -50,7 +50,7 @@
 - Liste der ausgeblendeten Apps zum Wiedereinblenden
 
 ### Aussehen
-- Oberfläche im Glas-Look mit einstellbarer Unschärfe
+- **Mattglas:** Alle Fenster (Einstellungen, Eingänge, Alle Apps, Hintergrundbild-Auswahl, Dialoge) sind aus Mattglas – die Startseite scheint weich verschwommen durch. Funktioniert auf jedem Android TV, auch mit Android 9 bis 11 ohne Live-Unschärfe.
 - **Apps-Design:** originale App-Farben oder **Monochrome Apps** (weiße Kacheln, dunkle Logos)
 - **Lupe:** App-Kacheln wölben sich beim Auswählen
 - **Hintergrundbilder:** 8 eingebaute (Nordlicht, Sonnenuntergang, Ozean, Wald, Lavendel, Mitternacht, Glut, Gletscher) oder **eigene Fotos** aus dem internen Speicher des Fernsehers importieren, auswählen und löschen
@@ -96,13 +96,9 @@ Die Screenshots zeigen die englische Oberfläche.
 |---|---|
 | ![Wetter](screenshots/11-weather.jpg) | ![Apps-Design](screenshots/12-app-design.jpg) |
 
-| Statusleiste | Aussehen |
+| Statusleiste | Sprache |
 |---|---|
-| ![Statusleiste](screenshots/15-status-bar.jpg) | ![Aussehen](screenshots/16-appearance.jpg) |
-
-| Sprache | |
-|---|---|
-| ![Sprache](screenshots/18-language.jpg) | |
+| ![Statusleiste](screenshots/15-status-bar.jpg) | ![Sprache](screenshots/18-language.jpg) |
 
 ### Hintergrundbilder
 | Eigene Bilder | Durchsuchen |

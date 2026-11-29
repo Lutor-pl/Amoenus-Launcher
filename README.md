@@ -4,7 +4,7 @@
 
 ![Amoenus Launcher – home screen](screenshots/01-startseite.jpg)
 
-**Amoenus** (Latin for "lovely, graceful") is a lightweight, modern launcher for Android TV, written in Kotlin with Jetpack Compose for TV. Its main focus is **integration with your own Plex server**: Continue watching, new movies and new shows appear large on the home screen, and one press of OK takes you straight into the Plex app. On top of that you get user profiles for the whole family, a customizable favorites bar, weather, your own wallpapers and a glass-style interface. The launcher is fast and light, and can fully replace the stock launcher if you want.
+**Amoenus** (Latin for "lovely, graceful") is a lightweight, modern launcher for Android TV, written in Kotlin with Jetpack Compose for TV. Its main focus is **integration with your own Plex server**: Continue watching, new movies and new shows appear large on the home screen, and one press of OK takes you straight into the Plex app. On top of that you get user profiles for the whole family, a customizable favorites bar, weather, your own wallpapers and windows in frosted glass. The launcher is fast and light, and can fully replace the stock launcher if you want.
 
 **Tested on:**
 - **Philips UHD Android TV (2021/22), Android 11:** runs as the main launcher, with the stock launcher disabled (see [Disabling the stock launcher](#disabling-the-stock-launcher-philips-tv))
@@ -50,7 +50,7 @@
 - List of hidden apps to show them again
 
 ### Look & feel
-- Glass-style interface with adjustable blur
+- **Frosted glass:** all windows (settings, inputs, all apps, wallpaper picker, dialogs) are frosted glass – the home screen shines through softly blurred. Works on every Android TV, including Android 9 to 11 without live blur.
 - **App design:** original app colors or **Monochrome apps** (white tiles, dark logos)
 - **Magnifier:** app tiles bulge when selected
 - **Wallpapers:** 8 built-in ones (Northern lights, Sunset, Ocean, Forest, Lavender, Midnight, Embers, Glacier) or **your own photos**: import, select and delete them from the TV's internal storage
@@ -95,13 +95,9 @@
 |---|---|
 | ![Weather](screenshots/11-weather.jpg) | ![App design](screenshots/12-app-design.jpg) |
 
-| Status bar | Appearance |
+| Status bar | Language |
 |---|---|
-| ![Status bar](screenshots/15-status-bar.jpg) | ![Appearance](screenshots/16-appearance.jpg) |
-
-| Language | |
-|---|---|
-| ![Language](screenshots/18-language.jpg) | |
+| ![Status bar](screenshots/15-status-bar.jpg) | ![Language](screenshots/18-language.jpg) |
 
 ### Wallpapers
 | Your own pictures | Browse |
