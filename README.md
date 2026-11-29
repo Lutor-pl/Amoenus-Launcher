@@ -63,46 +63,44 @@
 - Lightweight: APK about 1.4 MB, images are released 30 s after the launcher goes to the background; own photos are scaled down to 1920 × 1080 on import
 
 ## Screenshots
+The screenshots show the German interface (profile screens in English).
 
 ### Home screen & Plex
-| New on Plex | Continue watching |
+| New on Plex | Home screen |
 |---|---|
-| ![New on Plex](screenshots/01-startseite.jpg) | ![Continue watching](screenshots/02-continue-watching.jpg) |
+| ![New on Plex](screenshots/01-home.jpg) | ![Home screen](screenshots/02-home-2.jpg) |
 
-| Continue watching row – movie | Continue watching row – show |
+### All apps
+| Grid | List with favorites and hidden apps |
 |---|---|
-| ![Movie](screenshots/03-continue-movie.jpg) | ![Show](screenshots/04-continue-show.jpg) |
+| ![All apps](screenshots/03-all-apps.jpg) | ![All apps list](screenshots/04-all-apps-list.jpg) |
 
-| Continue watching row | Inputs |
+### Settings in frosted glass
+| Settings | Users |
 |---|---|
-| ![Continue watching row](screenshots/05-continue-movie-2.jpg) | ![Inputs](screenshots/19-inputs.jpg) |
+| ![Settings](screenshots/05-settings.jpg) | ![Settings – users](screenshots/06-settings-users.jpg) |
+
+| Interface | Interface |
+|---|---|
+| ![Interface](screenshots/07-interface.jpg) | ![Interface](screenshots/08-interface-2.jpg) |
+
+| Plex channels | Status bar |
+|---|---|
+| ![Plex channels](screenshots/09-plex-channels.jpg) | ![Status bar](screenshots/10-status-bar.jpg) |
+
+| Language | |
+|---|---|
+| ![Language](screenshots/11-language.jpg) | |
+
+### Wallpapers
+| Choose a picture | Browse |
+|---|---|
+| ![Choose a picture](screenshots/12-wallpaper.jpg) | ![Browse](screenshots/13-wallpaper-browse.jpg) |
 
 ### User profiles
 | Who's watching? | Add user |
 |---|---|
-| ![Who's watching?](screenshots/07-whos-watching.jpg) | ![Add user](screenshots/08-add-user.jpg) |
-
-| Profile menu | Users |
-|---|---|
-| ![Profile menu](screenshots/06-profile-menu.jpg) | ![Users](screenshots/17-users.jpg) |
-
-### Settings
-| Settings | Interface |
-|---|---|
-| ![Settings](screenshots/09-settings.jpg) | ![Interface](screenshots/10-interface.jpg) |
-
-| Weather | App design |
-|---|---|
-| ![Weather](screenshots/11-weather.jpg) | ![App design](screenshots/12-app-design.jpg) |
-
-| Status bar | Language |
-|---|---|
-| ![Status bar](screenshots/15-status-bar.jpg) | ![Language](screenshots/18-language.jpg) |
-
-### Wallpapers
-| Your own pictures | Browse |
-|---|---|
-| ![Your own pictures](screenshots/14-wallpaper-own.jpg) | ![Browse](screenshots/13-wallpaper-browse.jpg) |
+| ![Who's watching?](screenshots/14-whos-watching.jpg) | ![Add user](screenshots/15-add-user.jpg) |
 
 ## Building
 Requirements: JDK 17+, Android SDK (Platform 35).

@@ -63,47 +63,44 @@
 - Sparsam: APK etwa 1,4 MB, Bilder werden 30 s nach dem Wechsel in den Hintergrund freigegeben, eigene Fotos beim Import auf 1920 × 1080 verkleinert
 
 ## Screenshots
-Die Screenshots zeigen die englische Oberfläche.
+Die Screenshots zeigen die deutsche Oberfläche (Profilseiten auf Englisch).
 
 ### Startseite & Plex
-| Neu bei Plex | Weiterschauen |
+| Neu bei Plex | Startseite |
 |---|---|
-| ![Neu bei Plex](screenshots/01-startseite.jpg) | ![Weiterschauen](screenshots/02-continue-watching.jpg) |
+| ![Neu bei Plex](screenshots/01-home.jpg) | ![Startseite](screenshots/02-home-2.jpg) |
 
-| Reihe Weiterschauen – Film | Reihe Weiterschauen – Serie |
+### Alle Apps
+| Raster | Liste mit Favoriten und ausgeblendeten Apps |
 |---|---|
-| ![Film](screenshots/03-continue-movie.jpg) | ![Serie](screenshots/04-continue-show.jpg) |
+| ![Alle Apps](screenshots/03-all-apps.jpg) | ![Alle Apps als Liste](screenshots/04-all-apps-list.jpg) |
 
-| Reihe Weiterschauen | Eingänge |
+### Einstellungen im Mattglas
+| Einstellungen | Benutzer |
 |---|---|
-| ![Reihe Weiterschauen](screenshots/05-continue-movie-2.jpg) | ![Eingänge](screenshots/19-inputs.jpg) |
+| ![Einstellungen](screenshots/05-settings.jpg) | ![Einstellungen – Benutzer](screenshots/06-settings-users.jpg) |
+
+| Interface | Interface |
+|---|---|
+| ![Interface](screenshots/07-interface.jpg) | ![Interface](screenshots/08-interface-2.jpg) |
+
+| Plex-Kanäle | Statusleiste |
+|---|---|
+| ![Plex-Kanäle](screenshots/09-plex-channels.jpg) | ![Statusleiste](screenshots/10-status-bar.jpg) |
+
+| Sprache | |
+|---|---|
+| ![Sprache](screenshots/11-language.jpg) | |
+
+### Hintergrundbilder
+| Bild auswählen | Durchsuchen |
+|---|---|
+| ![Bild auswählen](screenshots/12-wallpaper.jpg) | ![Durchsuchen](screenshots/13-wallpaper-browse.jpg) |
 
 ### Benutzerprofile
 | Wer schaut gerade? | Benutzer anlegen |
 |---|---|
-| ![Wer schaut gerade?](screenshots/07-whos-watching.jpg) | ![Benutzer anlegen](screenshots/08-add-user.jpg) |
-
-| Profil-Menü | Benutzer |
-|---|---|
-| ![Profil-Menü](screenshots/06-profile-menu.jpg) | ![Benutzer](screenshots/17-users.jpg) |
-
-### Einstellungen
-| Einstellungen | Interface |
-|---|---|
-| ![Einstellungen](screenshots/09-settings.jpg) | ![Interface](screenshots/10-interface.jpg) |
-
-| Wetter | Apps-Design |
-|---|---|
-| ![Wetter](screenshots/11-weather.jpg) | ![Apps-Design](screenshots/12-app-design.jpg) |
-
-| Statusleiste | Sprache |
-|---|---|
-| ![Statusleiste](screenshots/15-status-bar.jpg) | ![Sprache](screenshots/18-language.jpg) |
-
-### Hintergrundbilder
-| Eigene Bilder | Durchsuchen |
-|---|---|
-| ![Eigene Bilder](screenshots/14-wallpaper-own.jpg) | ![Durchsuchen](screenshots/13-wallpaper-browse.jpg) |
+| ![Wer schaut gerade?](screenshots/14-whos-watching.jpg) | ![Benutzer anlegen](screenshots/15-add-user.jpg) |
 
 ## Bauen
 Voraussetzungen: JDK 17+, Android SDK (Platform 35).
