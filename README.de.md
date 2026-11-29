@@ -42,7 +42,7 @@
 - Liste der ausgeblendeten Apps zum Wiedereinblenden
 
 ### Aussehen
-- Oberfläche im Glas-Look mit einstellbarer Unschärfe und dunklem Hintergrund
+- Oberfläche im Glas-Look mit einstellbarer Unschärfe
 - **Apps-Design:** originale App-Farben oder **Monochrome Apps** (weiße Kacheln, dunkle Logos)
 - **Lupe:** App-Kacheln wölben sich beim Auswählen
 - **Hintergrundbilder:** 8 eingebaute (Nordlicht, Sonnenuntergang, Ozean, Wald, Lavendel, Mitternacht, Glut, Gletscher) oder **eigene Fotos** aus dem internen Speicher des Fernsehers importieren, auswählen und löschen
@@ -52,7 +52,7 @@
 - Direkter Weg zu den TV-Einstellungen
 - **Info-Seite** (Einstellungen → Info): was Amoenus kann, dazu ein freiwilliges **Trinkgeld** per PayPal-QR-Code (5 €, 10 €, 20 € oder eigener Betrag). Das Trinkgeld schaltet keine zusätzlichen Funktionen frei – Amoenus ist kostenlos und bleibt es auch.
 - **Home-Taste:** eigene Bedienungshilfe „Amoenus Home-Taste“ für Geräte ohne Launcher-Auswahl
-- Sparsam: APK etwa 1,4 MB, App-Bilder werden 30 s nach dem Wechsel in den Hintergrund freigegeben
+- Sparsam: APK etwa 1,4 MB, Bilder werden 30 s nach dem Wechsel in den Hintergrund freigegeben, eigene Fotos beim Import auf 1920 × 1080 verkleinert
 
 ## Screenshots
 Die Screenshots zeigen die englische Oberfläche.

@@ -42,7 +42,7 @@
 - List of hidden apps to show them again
 
 ### Look & feel
-- Glass-style interface with adjustable blur and a dark background
+- Glass-style interface with adjustable blur
 - **App design:** original app colors or **Monochrome apps** (white tiles, dark logos)
 - **Magnifier:** app tiles bulge when selected
 - **Wallpapers:** 8 built-in ones (Northern lights, Sunset, Ocean, Forest, Lavender, Midnight, Embers, Glacier) or **your own photos**: import, select and delete them from the TV's internal storage
@@ -52,7 +52,7 @@
 - Quick access to the TV settings
 - **Info page** (Settings → Info): what Amoenus can do, plus an optional **tip** via PayPal QR code (5 €, 10 €, 20 € or a custom amount). Tips are voluntary and don't unlock any extra features – Amoenus is free and stays free.
 - **Home button:** a dedicated accessibility service "Amoenus Home button" for devices without a launcher picker
-- Lightweight: APK about 1.4 MB, app images are released 30 s after the launcher goes to the background
+- Lightweight: APK about 1.4 MB, images are released 30 s after the launcher goes to the background; own photos are scaled down to 1920 × 1080 on import
 
 ## Screenshots
 
