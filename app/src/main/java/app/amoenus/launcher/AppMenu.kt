@@ -27,7 +27,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -84,7 +83,7 @@ fun AppMenu(
                 Modifier
                     .padding(start = 26.dp, top = 50.dp, bottom = 20.dp)
                     .width(Glass.PanelWidth)
-                    .window(RoundedCornerShape(22.dp), opaque = 0.95f)
+                    .glass(RoundedCornerShape(22.dp))
                     .onPreviewKeyEvent { e ->
                         val ok = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
                         when {
@@ -135,24 +134,22 @@ fun AppMenu(
 
 @Composable
 private fun MenuItem(icon: ImageVector, text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    val look = LocalLook.current
     val shape = RoundedCornerShape(14.dp)
-    var focused by remember { mutableStateOf(false) }
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
+        modifier = modifier.fillMaxWidth(),
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color.Transparent, contentColor = Color.White,
             focusedContainerColor = Color.White.copy(alpha = 0.22f), focusedContentColor = Color.White,
             disabledContainerColor = Color.Transparent, disabledContentColor = Color.White.copy(alpha = 0.4f),
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = if (look.waterdropMenus) 1f else 1.02f),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.waterdrop(look.waterdropMenus && focused, shape).padding(horizontal = 12.dp, vertical = 7.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(text, fontSize = if (look.waterdropMenus && focused) 13.sp else 12.sp, modifier = Modifier.padding(start = 12.dp))
+            Text(text, fontSize = 12.sp, modifier = Modifier.padding(start = 12.dp))
         }
     }
 }

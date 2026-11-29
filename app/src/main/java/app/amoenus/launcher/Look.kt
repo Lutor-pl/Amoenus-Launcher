@@ -12,12 +12,9 @@ enum class AppsDesign(val title: String, val subtitle: String) {
 }
 
 /**
- * Alle Darstellungs-Einstellungen an einem Ort. Jedes Fenster, jede Kachel und die Favoritenleiste
- * liest nur hieraus – so wirkt eine Änderung unter „Darstellung“ überall gleich.
+ * Aussehen der App-Kacheln an einem Ort (Interface → Apps-Design). Die Fenster sind immer Mattglas.
  */
 data class Look(
-    val waterdropMenus: Boolean = false, // Darstellung → Lupe (Menüs + Statusleiste)
-    val frosted: Boolean = true,         // Darstellung → Unschärfe
     val appsDesign: AppsDesign = AppsDesign.Standard,
     val waterdropApps: Boolean = false,  // Apps-Design → Lupe (auf Standard oder Monochrom)
 ) {
@@ -27,8 +24,6 @@ data class Look(
 val LocalLook = compositionLocalOf { Look() }
 
 fun LauncherState.look() = Look(
-    waterdropMenus = waterdropMenus.on,
-    frosted = dockFrosted.on,
     appsDesign = appsDesign,
     waterdropApps = waterdropApps.on,
 )

@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import kotlinx.coroutines.launch
@@ -172,9 +174,18 @@ class MainActivity : ComponentActivity() {
                         // Solange ein Fenster offen ist, kann die Auswahl die Startseite nicht betreten
                         val windowOpen = panel != Panel.None || menuApp != null || !Profiles.welcomeDone ||
                             (pickerVisible.value && Profiles.enabled) || pinCheckFor != null || pinSetFor != null
+                        // Mattglas: Startseite alle 1,5 s klein abfotografieren, solange kein Fenster darüber liegt
+                        val captureAllowed by rememberUpdatedState(panel == Panel.None && menuApp == null && pinCheckFor == null && pinSetFor == null && !createFromPicker)
+                        LaunchedEffect(Unit) {
+                            while (true) {
+                                delay(1500)
+                                if (captureAllowed && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) Backdrop.capture(this@MainActivity)
+                            }
+                        }
                         HomeScreen(
                             modifier = Modifier.blockEnter(windowOpen).focusGroup(),
-                            // Alle Apps / Bild auswählen füllen den ganzen Bildschirm: Startseite darunter nicht zeichnen
+                            // Alle Apps / Bild auswählen: Startseite darunter nicht zeichnen (Leistung, z. B. Mi Box) –
+                            // diese Fenster zeigen stattdessen die weichgezeichnete Startseite als Hintergrund
                             covered = panel == Panel.AllApps || panel == Panel.Wallpaper,
                             state = state,
                             plex = plex,
@@ -246,7 +257,6 @@ class MainActivity : ComponentActivity() {
                             Panel.DockCount -> DockCountPanel(state)
                             Panel.Wallpaper -> WallpaperPicker(state, wallpapers, onBack = goBack, requestStorage = ::withStoragePermission)
                             Panel.StatusBar -> StatusBarPanel(state)
-                            Panel.Appearance -> AppearancePanel(state)
                             Panel.HomeButton -> HomeButtonPanel(isDefault, serviceOn) {
                                 openSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS)
                             }

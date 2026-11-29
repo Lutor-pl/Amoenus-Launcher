@@ -28,8 +28,6 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material.icons.outlined.BlurOn
-import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Contrast
@@ -87,7 +85,7 @@ import androidx.compose.runtime.setValue
 enum class Panel(val parentName: String?) {
     None(null), Settings(null), Interface("Settings"), InterfaceApps("Interface"), Weather("Interface"),
     WeatherLocation("Weather"), DockCount("Interface"), Wallpaper("Interface"),
-    StatusBar("Interface"), Appearance("Interface"), Language("Settings"),
+    StatusBar("Interface"), Language("Settings"),
     AppsDesign("Interface"), PlexChannels("InterfaceApps"), PlexConnect("PlexChannels"),
     Info("Settings"), Users("Settings"), UserSwitch("Users"), UserCreate("Users"), UserManage("Users"), UserEdit("UserManage"), UserMenu(null),
     HomeButton("Settings"), Apps("Settings"), AllApps(null), Inputs(null);
@@ -156,13 +154,13 @@ fun Modifier.blockEnter(blocked: Boolean): Modifier = focusProperties {
 fun GlassPanel(title: String, content: @Composable () -> Unit) {
     val back = LocalPanelBack.current
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopStart) {
-        // Schwebendes Fenster: kein Hintergrund, kein Rahmen – nur die Kacheln stehen frei über dem Bild.
-        // Die Kacheln haben dafür selbst eine dunkle Fläche (GlassRow), Titel mit leichtem Schatten.
+        // Mattglas-Fenster mit durchscheinenden Zeilen
         Column(
             Modifier
                 // rechts neben der Statusleiste (26 dp Rand + 30 dp Symbol + 16 dp Abstand), damit sie sichtbar bleibt
                 .padding(start = 72.dp, top = 50.dp, bottom = 20.dp)
                 .width(Glass.PanelWidth)
+                .glass(RoundedCornerShape(24.dp))
                 .padding(horizontal = 12.dp, vertical = 14.dp)
                 .panelKeys(back),
         ) {
@@ -225,7 +223,7 @@ fun SettingsPanel(
             item { GlassRow(tr("Sprache"), { onOpen(Panel.Language) }, icon = Icons.Outlined.Language, value = I18n.name(), chevron = true) }
             item { GlassDivider() }
             item { GlassRow(tr("TV-Einstellungen"), onSystemSettings, icon = Icons.Outlined.Settings) }
-            item { GlassRow(tr("Info"), { onOpen(Panel.Info) }, icon = Icons.Outlined.Info, subtitle = tr("Über Amoenus · Trinkgeld"), chevron = true) }
+            item { GlassRow(tr("Info"), { onOpen(Panel.Info) }, icon = Icons.Outlined.Info, subtitle = tr("Über Amoenus"), chevron = true) }
             item {
                 Text("Amoenus Launcher $versionName", style = MaterialTheme.typography.bodySmall, color = Glass.TextDim, modifier = Modifier.padding(start = 8.dp, top = 6.dp))
             }
@@ -264,7 +262,6 @@ fun InterfacePanel(state: LauncherState, onOpen: (Panel) -> Unit) {
             }
             item { GlassRow(tr("Hintergrundbild"), { onOpen(Panel.Wallpaper) }, icon = Icons.Outlined.Image, chevron = true) }
             item { GlassRow(tr("Statusleiste"), { onOpen(Panel.StatusBar) }, icon = Icons.Outlined.TipsAndUpdates, chevron = true) }
-            item { GlassRow(tr("Darstellung"), { onOpen(Panel.Appearance) }, icon = Icons.Outlined.Brush, chevron = true) }
         }
     }
 }
@@ -336,13 +333,13 @@ fun PlexChannelsPanel(state: LauncherState, plex: PlexEngine, onConnectFor: (Lau
     }
 }
 
-/** Fenster in der Mitte (Dialoge) – gleiche Fensterfläche wie alle anderen. */
+/** Fenster in der Mitte (Dialoge) – Mattglas wie alle anderen. */
 @Composable
 fun CenterWindow(width: androidx.compose.ui.unit.Dp, scrim: Boolean = true, focusable: Boolean = true, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     val back = LocalPanelBack.current
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (scrim) 0.45f else 0.25f)), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.width(width).window(RoundedCornerShape(18.dp), opaque = 0.97f).padding(16.dp)
+            Modifier.width(width).glass(RoundedCornerShape(22.dp)).padding(16.dp)
                 .blockEnter(!focusable)
                 .panelKeys(back, holdFocus = focusable),
             content = content,
@@ -417,17 +414,6 @@ fun StatusBarPanel(state: LauncherState) {
             item { ToggleRow(tr("Datum"), state.showDate, icon = Icons.Outlined.CalendarToday) }
             item { ToggleRow(tr("Uhrzeit"), state.showTime, icon = Icons.Outlined.Schedule) }
             item { ToggleRow(tr("Netzwerkanzeige"), state.showNetwork, icon = Icons.Filled.Wifi) }
-        }
-    }
-}
-
-@Composable
-fun AppearancePanel(state: LauncherState) {
-    val first = rememberFirstFocus()
-    GlassPanel(tr("Darstellung")) {
-        PanelList {
-            item { ToggleRow(tr("Lupe"), state.waterdropMenus, Modifier.focusRequester(first), subtitle = tr("Kacheln in Menüs & Symbole der Statusleiste"), icon = Icons.Outlined.ZoomIn) }
-            item { ToggleRow(tr("Unschärfe"), state.dockFrosted, icon = Icons.Outlined.BlurOn) }
         }
     }
 }

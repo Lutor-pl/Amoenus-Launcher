@@ -3,9 +3,9 @@
 
 package app.amoenus.launcher
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -47,8 +47,8 @@ fun AllAppsScreen(state: LauncherState, onLaunch: (AppEntry) -> Unit, onMenu: (A
         val i = lastTile.coerceAtMost(tileFocus.lastIndex)
         focusLazyItem(scope, i, tileFocus[i], gridState.layoutInfo.visibleItemsInfo.any { it.index == i }) { gridState.scrollToItem(it) }
     }
-    // Ganzer Bildschirm in Fensterfarbe – keine Kante zum Hintergrundbild
-    Box(Modifier.fillMaxSize().background(Glass.Graphite).padding(horizontal = 48.dp, vertical = 24.dp)) {
+    // Großes Mattglas-Fenster über der Startseite
+    Box(Modifier.fillMaxSize().blurredScreen().padding(horizontal = 40.dp, vertical = 22.dp).glass(RoundedCornerShape(28.dp)).padding(horizontal = 26.dp, vertical = 16.dp)) {
         Column(
             Modifier.fillMaxSize().panelKeys(onBack),
         ) {

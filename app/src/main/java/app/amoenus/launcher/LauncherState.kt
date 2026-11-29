@@ -24,9 +24,6 @@ class LauncherState(private val prefs: LauncherPrefs) {
     val showTime = Toggle("show_clock", true)
     val showNetwork = Toggle("show_network", true)
 
-    // Darstellung
-    val dockFrosted = Toggle("dock_frosted", true)
-    val waterdropMenus = Toggle("waterdrop_menus", false)
 
     /** Interface → Apps-Design (früher nur der Schalter „Monochrome Apps“). */
     var appsDesign by mutableStateOf(

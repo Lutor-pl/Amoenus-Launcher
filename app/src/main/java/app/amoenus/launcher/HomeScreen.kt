@@ -302,26 +302,24 @@ private fun Modifier.upTarget(target: FocusRequester?): Modifier = onPreviewKeyE
     true
 }
 
-/** Symbol der Statusleiste (30 % kleiner). Mit „Lupe“ als kleine Glasblase. */
+/** Symbol der Statusleiste (30 % kleiner). */
 @Composable
 private fun StatusButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val look = LocalLook.current
-    var focused by remember { mutableStateOf(false) }
     Surface(
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(CircleShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (look.waterdropMenus) Color.White.copy(alpha = 0.10f) else Color.Transparent, contentColor = PlexSoftWhite,
+            containerColor = Color.Transparent, contentColor = PlexSoftWhite,
             focusedContainerColor = Color.White.copy(alpha = 0.25f), focusedContentColor = Color.White,
         ),
         border = ClickableSurfaceDefaults.border(
-            border = if (look.waterdropMenus) Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)), shape = CircleShape) else Border.None,
+            border = Border.None,
             focusedBorder = Border(BorderStroke(1.dp, Glass.Accent), shape = CircleShape),
         ),
         glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(Glass.Glow.copy(alpha = 0.6f), 8.dp)),
-        modifier = modifier.size(30.dp).onFocusChanged { focused = it.isFocused },
+        modifier = modifier.size(30.dp),
     ) {
-        Box(Modifier.fillMaxSize().waterdrop(look.waterdropMenus && focused, CircleShape, 1.6f), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = label, modifier = Modifier.size(15.dp))
         }
     }

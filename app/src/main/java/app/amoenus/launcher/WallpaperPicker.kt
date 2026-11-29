@@ -122,8 +122,8 @@ fun WallpaperPicker(state: LauncherState, wallpapers: Wallpapers, onBack: () -> 
         }
     }
 
-    // Ganzer Bildschirm in Fensterfarbe – keine Kante zum Hintergrundbild
-    Box(Modifier.fillMaxSize().background(Glass.Graphite).padding(horizontal = 48.dp, vertical = 24.dp)) {
+    // Großes Mattglas-Fenster über der Startseite
+    Box(Modifier.fillMaxSize().blurredScreen().padding(horizontal = 40.dp, vertical = 22.dp).glass(RoundedCornerShape(28.dp)).padding(horizontal = 26.dp, vertical = 16.dp)) {
         Column(
             Modifier.fillMaxSize().panelKeys(back),
         ) {

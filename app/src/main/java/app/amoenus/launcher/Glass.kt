@@ -6,7 +6,6 @@ package app.amoenus.launcher
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -28,14 +27,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -51,6 +48,8 @@ import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Glow
 import androidx.tv.material3.Icon
+import androidx.tv.material3.LocalContentColor
+import androidx.compose.ui.graphics.luminance
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
@@ -79,29 +78,22 @@ object Glass {
 }
 
 /**
- * Fläche für jedes Fenster und die Favoritenleiste. Liest alle Darstellungs-Einstellungen:
- * Graphit mit fester Deckkraft (90 %), dazu Unschärfe. (Glasfenster und Schatten entfernt.)
+ * Fläche für Fenster auf einem eigenen, festen Hintergrund (z. B. Willkommensbildschirm über „Gletscher“):
+ * dunkles Graphit. Alle Fenster über der Startseite nutzen dagegen [glass] (Mattglas).
  */
-fun Modifier.window(shape: Shape, opaque: Float = WindowOpacity): Modifier = composed {
-    val look = LocalLook.current
-    val base = opaque
-    this
-        .clip(shape)
-        .background(Glass.Graphite.copy(alpha = base))
-        .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.07f))), shape)
-}
+fun Modifier.window(shape: Shape, opaque: Float = 0.90f): Modifier = this
+    .clip(shape)
+    .background(Glass.Graphite.copy(alpha = opaque))
+    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.07f))), shape)
 
-/** Grundfarbe der Kacheln. */
-@Suppress("UNUSED_PARAMETER")
-fun tileBase(look: Look): Color = Color(0xFF1C1E22)
-
-/** „Unschärfe“: matter heller Schleier (echte Weichzeichnung gibt es unter Android 9 nicht), etwas stärker als früher. */
+/** Heller Schleier für den Knopf „Aktualisieren“ auf der Startseite. */
 fun Modifier.frostVeil(on: Boolean): Modifier = if (!on) this else drawBehind {
     drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.06f))))
 }
 
-/** Deckkraft aller Fensterflächen (vorher 80 %, auf Wunsch 10 % mehr). */
-const val WindowOpacity = 0.90f
+/** Ausgewählte Zeile auf Mattglas: fast weiß mit dunkler Schrift. */
+private val RowFocused = Color(0xFFF2F3F5)
+private val RowFocusedText = Color(0xFF16181C)
 
 /**
  * „Lupe“ (intern waterdrop): Glanz von oben, Schatten nach unten, leichte Wölbung und etwas größer.
@@ -150,37 +142,34 @@ fun GlassRow(
     enabled: Boolean = true,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    val look = LocalLook.current
     val shape = RoundedCornerShape(17.dp)
-    var focused by remember { mutableStateOf(false) }
-    val drop = look.waterdropMenus && focused
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
         enabled = enabled,
-        modifier = modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.okKeys(onClick, onLongClick),
+        modifier = modifier.fillMaxWidth().okKeys(onClick, onLongClick),
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
-            // eigene dunkle Fläche (97 %), damit die Kacheln frei schwebend auf jedem Bild lesbar sind;
-            // Ausgewählt: hell, aber genauso deckend.
-            containerColor = tileBase(look).copy(alpha = 0.97f),
+            // Mattglas: durchscheinende Zeile; ausgewählt fast weiß mit dunkler Schrift
+            containerColor = Color.White.copy(alpha = 0.11f),
             contentColor = Color.White,
-            focusedContainerColor = lerp(tileBase(look), Color.White, if (look.waterdropMenus) 0.20f else 0.28f).copy(alpha = 0.97f),
-            focusedContentColor = Color.White,
-            pressedContainerColor = lerp(tileBase(look), Color.White, 0.34f).copy(alpha = 0.97f),
-            disabledContainerColor = tileBase(look).copy(alpha = 0.80f),
+            focusedContainerColor = RowFocused.copy(alpha = 0.95f),
+            focusedContentColor = RowFocusedText,
+            pressedContainerColor = RowFocused.copy(alpha = 0.80f),
+            pressedContentColor = RowFocusedText,
+            disabledContainerColor = Color.White.copy(alpha = 0.05f),
             disabledContentColor = Color.White.copy(alpha = 0.4f),
         ),
         border = ClickableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)), shape = shape),
-            focusedBorder = Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.75f)), shape = shape),
+            border = Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)), shape = shape),
+            focusedBorder = Border(BorderStroke(1.dp, Color.White), shape = shape),
         ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = if (look.waterdropMenus) 1f else 1.02f),
-        glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(Glass.Glow.copy(alpha = 0.40f), 8.dp)),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
+        glow = ClickableSurfaceDefaults.glow(focusedGlow = Glow(Color.White.copy(alpha = 0.30f), 8.dp)),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.frostVeil(look.frosted).waterdrop(drop, shape).padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
         ) {
             when {
                 leading != null -> Box(Modifier.size(Glass.IconBox), contentAlignment = Alignment.Center, content = leading)
@@ -188,11 +177,11 @@ fun GlassRow(
             }
             Box(Modifier.padding(start = if (leading != null || icon != null) 10.dp else 3.dp).weight(1f)) {
                 Column {
-                    Text(title, fontSize = if (drop) Glass.RowTitle * 1.12f else Glass.RowTitle, fontWeight = FontWeight.Medium)
-                    if (subtitle != null) Text(subtitle, fontSize = Glass.RowSub, color = Glass.TextDim, lineHeight = 11.sp)
+                    Text(title, fontSize = Glass.RowTitle, fontWeight = FontWeight.Medium)
+                    if (subtitle != null) Text(subtitle, fontSize = Glass.RowSub, color = LocalContentColor.current.copy(alpha = 0.68f), lineHeight = 11.sp)
                 }
             }
-            if (value != null) Text(value, fontSize = Glass.RowValue, color = Glass.TextDim)
+            if (value != null) Text(value, fontSize = Glass.RowValue, color = LocalContentColor.current.copy(alpha = 0.68f))
             trailing?.invoke(this)
             if (chevron) Icon(Icons.Filled.ChevronRight, contentDescription = null, modifier = Modifier.padding(start = 4.dp).size(17.dp))
         }
@@ -202,10 +191,10 @@ fun GlassRow(
 @Composable
 fun IconBox(icon: ImageVector, size: Dp = Glass.IconBox) {
     Box(
-        Modifier.size(size).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.12f)),
+        Modifier.size(size).clip(RoundedCornerShape(8.dp)).background(LocalContentColor.current.copy(alpha = 0.12f)),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(Glass.IconSize))
+        Icon(icon, contentDescription = null, tint = LocalContentColor.current, modifier = Modifier.size(Glass.IconSize))
     }
 }
 
@@ -217,15 +206,18 @@ fun GlassDivider(modifier: Modifier = Modifier) {
 /** Schalter: aus = heller Knopf links, an = dunkler Knopf rechts auf weißer Bahn. */
 @Composable
 fun GlassSwitch(on: Boolean) {
+    // folgt der Schriftfarbe: auf heller (ausgewählter) Zeile dunkel, sonst hell
+    val c = LocalContentColor.current
+    val inv = if (c.luminance() > 0.5f) Color(0xFF101418) else Color.White
     Box(
         Modifier
             .size(width = 35.dp, height = 20.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(if (on) Color.White.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.22f))
+            .background(if (on) c.copy(alpha = 0.92f) else c.copy(alpha = 0.22f))
             .padding(3.dp),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
-        Box(Modifier.size(14.dp).clip(RoundedCornerShape(7.dp)).background(if (on) Color(0xFF101418) else Color.White.copy(alpha = 0.9f)))
+        Box(Modifier.size(14.dp).clip(RoundedCornerShape(7.dp)).background(if (on) inv else c.copy(alpha = 0.9f)))
     }
 }
 
@@ -233,26 +225,24 @@ fun GlassSwitch(on: Boolean) {
 @Composable
 fun RadioDot(selected: Boolean) {
     Box(
-        Modifier.size(18.dp).border(2.dp, Color.White, RoundedCornerShape(9.dp)).padding(4.dp),
+        Modifier.size(18.dp).border(2.dp, LocalContentColor.current, RoundedCornerShape(9.dp)).padding(4.dp),
         contentAlignment = Alignment.Center,
     ) {
-        if (selected) Box(Modifier.fillMaxSize().clip(RoundedCornerShape(5.dp)).background(Color.White))
+        if (selected) Box(Modifier.fillMaxSize().clip(RoundedCornerShape(5.dp)).background(LocalContentColor.current))
     }
 }
 
 /** Knopf im Fenster-Design (Verbinden, Abbrechen, Aktualisieren …). */
 @Composable
 fun GlassButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false, icon: ImageVector? = null, enabled: Boolean = true, styled: Boolean = false, danger: Boolean = false) {
-    val look = LocalLook.current
     val shape = RoundedCornerShape(12.dp)
-    var focused by remember { mutableStateOf(false) }
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.onFocusChanged { focused = it.isFocused },
+        modifier = modifier,
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
-            // styled (Aktualisieren bei Plex): „Unschärfe“ gibt einen Schleier
+            // styled (Aktualisieren bei Plex): heller Schleier
             containerColor = if (danger) Color(0xFFC0392B) else if (primary) Glass.PlexOrange else Color.White.copy(alpha = 0.08f),
             contentColor = if (primary) Color(0xFF111111) else Color.White,
             focusedContainerColor = if (danger) Color(0xFFE04A3A) else if (primary) Glass.PlexOrange else Color.White.copy(alpha = 0.28f),
@@ -266,7 +256,7 @@ fun GlassButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.frostVeil(styled && look.frosted).waterdrop(look.waterdropMenus && focused, shape).padding(horizontal = 14.dp, vertical = 6.dp),
+            modifier = Modifier.frostVeil(styled).padding(horizontal = 14.dp, vertical = 6.dp),
         ) {
             if (icon != null) Icon(icon, contentDescription = null, modifier = Modifier.size(13.dp).padding(end = 2.dp))
             Text(text, style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold), modifier = Modifier.padding(start = if (icon != null) 4.dp else 0.dp))
