@@ -26,7 +26,6 @@ class LauncherState(private val prefs: LauncherPrefs) {
 
     // Darstellung
     val dockFrosted = Toggle("dock_frosted", true)
-    val dockDark = Toggle("dock_dark", false)
     val waterdropMenus = Toggle("waterdrop_menus", false)
 
     /** Interface → Apps-Design (früher nur der Schalter „Monochrome Apps“). */

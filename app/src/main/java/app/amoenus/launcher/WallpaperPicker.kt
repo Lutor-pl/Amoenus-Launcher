@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Usb
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
@@ -92,6 +93,7 @@ fun WallpaperPicker(state: LauncherState, wallpapers: Wallpapers, onBack: () -> 
     var focusTick by remember { mutableIntStateOf(0) }
     LaunchedEffect(focusTick) { runCatching { chipFocus.getValue(focusChip).requestFocus() } }
 
+    DisposableEffect(Unit) { onDispose { wallpapers.clearThumbs() } }
     val own = remember(ownVersion) { wallpapers.ownImages() }
     val items: List<PickItem> = when (tab) {
         PickerTab.All -> Backgrounds.indices.map { PickItem.BuiltIn(it) } + own.map { PickItem.Own(it) }

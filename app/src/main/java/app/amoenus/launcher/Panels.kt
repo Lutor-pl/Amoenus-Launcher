@@ -33,7 +33,6 @@ import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Contrast
-import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Info
@@ -429,7 +428,6 @@ fun AppearancePanel(state: LauncherState) {
         PanelList {
             item { ToggleRow(tr("Lupe"), state.waterdropMenus, Modifier.focusRequester(first), subtitle = tr("Kacheln in Menüs & Symbole der Statusleiste"), icon = Icons.Outlined.ZoomIn) }
             item { ToggleRow(tr("Unschärfe"), state.dockFrosted, icon = Icons.Outlined.BlurOn) }
-            item { ToggleRow(tr("Dunkler Hintergrund"), state.dockDark, icon = Icons.Outlined.DarkMode) }
         }
     }
 }

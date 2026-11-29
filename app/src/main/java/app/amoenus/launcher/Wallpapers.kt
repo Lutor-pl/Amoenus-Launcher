@@ -59,9 +59,28 @@ class Wallpapers(private val context: Context) {
         var target = File(ownDir, src.name)
         var n = 1
         while (target.exists()) target = File(ownDir, "${src.nameWithoutExtension}-${n++}.${src.extension}")
-        src.copyTo(target)
+        if (!importScaled(src, target)) src.copyTo(target)
         return target
     }
+
+    /**
+     * Große Fotos (z. B. 4K oder Handy-Fotos mit 12 MP) auf höchstens 1920×1080 verkleinern und als JPG speichern.
+     * Spart Platz auf dem Fernseher und macht das Laden schneller. Kleine Bilder werden unverändert kopiert.
+     */
+    private fun importScaled(src: File, target: File): Boolean = runCatching {
+        val b = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(src.path, b)
+        if (b.outWidth <= 0 || (b.outWidth <= MAX_W && b.outHeight <= MAX_H)) return false
+        var sample = 1
+        while (b.outWidth / (sample * 2) >= MAX_W && b.outHeight / (sample * 2) >= MAX_H) sample *= 2
+        val bmp = BitmapFactory.decodeFile(src.path, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return false
+        val scale = minOf(1f, maxOf(MAX_W.toFloat() / bmp.width, MAX_H.toFloat() / bmp.height))
+        val out = if (scale < 1f) Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true) else bmp
+        target.outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        if (out !== bmp) out.recycle()
+        bmp.recycle()
+        true
+    }.getOrElse { target.delete(); false }
 
     fun delete(file: File) { if (file.parentFile == ownDir) file.delete(); thumbs.remove(file.path) }
 
@@ -74,6 +93,8 @@ class Wallpapers(private val context: Context) {
 
     companion object {
         private val EXT = setOf("jpg", "jpeg", "png", "webp")
+        private const val MAX_W = 1920
+        private const val MAX_H = 1080
         fun isImage(f: File) = f.isFile && f.extension.lowercase() in EXT
 
         fun decode(file: File, w: Int, h: Int): Bitmap? = runCatching {

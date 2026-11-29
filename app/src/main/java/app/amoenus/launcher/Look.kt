@@ -18,7 +18,6 @@ enum class AppsDesign(val title: String, val subtitle: String) {
 data class Look(
     val waterdropMenus: Boolean = false, // Darstellung → Lupe (Menüs + Statusleiste)
     val frosted: Boolean = true,         // Darstellung → Unschärfe
-    val darkBackground: Boolean = false, // Darstellung → Dunkler Hintergrund
     val appsDesign: AppsDesign = AppsDesign.Standard,
     val waterdropApps: Boolean = false,  // Apps-Design → Lupe (auf Standard oder Monochrom)
 ) {
@@ -30,7 +29,6 @@ val LocalLook = compositionLocalOf { Look() }
 fun LauncherState.look() = Look(
     waterdropMenus = waterdropMenus.on,
     frosted = dockFrosted.on,
-    darkBackground = dockDark.on,
     appsDesign = appsDesign,
     waterdropApps = waterdropApps.on,
 )

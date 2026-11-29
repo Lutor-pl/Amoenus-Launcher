@@ -395,7 +395,7 @@ class PlexEngine(private val context: Context) {
 
     // ------------------------------------------------------------------ Bilder
 
-    private val memory = object : LruCache<String, Bitmap>(6 * 1024 * 1024) {
+    private val memory = object : LruCache<String, Bitmap>(4 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
 

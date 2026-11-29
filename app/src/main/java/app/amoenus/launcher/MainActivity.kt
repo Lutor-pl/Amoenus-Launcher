@@ -357,6 +357,10 @@ class MainActivity : ComponentActivity() {
         cache.clear()                // Cache gibt seine Referenzen frei
         plex.clearMemory()           // Plex-Bilder ebenso (liegen weiter auf der Box)
         wallpapers.clearThumbs()     // Vorschaubilder eigener Hintergründe
+        Profiles.clearAvatarCache()  // Profilbilder
+        // Bildpunkte liegen außerhalb des Java-Speichers und werden erst nach dem Aufräumen frei – jetzt aufräumen,
+        // damit der Speicher sofort anderen Apps (z. B. Plex) zur Verfügung steht.
+        handler.postDelayed({ Runtime.getRuntime().gc() }, 500)
     }
 
     private fun launch(app: AppEntry) = safeStart(repo.launchIntent(app))

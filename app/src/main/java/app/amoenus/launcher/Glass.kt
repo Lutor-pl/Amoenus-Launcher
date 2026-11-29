@@ -80,7 +80,7 @@ object Glass {
 
 /**
  * Fläche für jedes Fenster und die Favoritenleiste. Liest alle Darstellungs-Einstellungen:
- * Graphit mit fester Deckkraft (90 %), dazu Unschärfe und dunkler Hintergrund. (Glasfenster und Schatten entfernt.)
+ * Graphit mit fester Deckkraft (90 %), dazu Unschärfe. (Glasfenster und Schatten entfernt.)
  */
 fun Modifier.window(shape: Shape, opaque: Float = WindowOpacity): Modifier = composed {
     val look = LocalLook.current
@@ -91,8 +91,9 @@ fun Modifier.window(shape: Shape, opaque: Float = WindowOpacity): Modifier = com
         .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.07f))), shape)
 }
 
-/** Grundfarbe der Kacheln; mit „Dunkler Hintergrund“ deutlich dunkler. */
-fun tileBase(look: Look): Color = if (look.darkBackground) Color(0xFF0E0F11) else Color(0xFF1C1E22)
+/** Grundfarbe der Kacheln. */
+@Suppress("UNUSED_PARAMETER")
+fun tileBase(look: Look): Color = Color(0xFF1C1E22)
 
 /** „Unschärfe“: matter heller Schleier (echte Weichzeichnung gibt es unter Android 9 nicht), etwas stärker als früher. */
 fun Modifier.frostVeil(on: Boolean): Modifier = if (!on) this else drawBehind {
@@ -161,7 +162,7 @@ fun GlassRow(
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
             // eigene dunkle Fläche (97 %), damit die Kacheln frei schwebend auf jedem Bild lesbar sind;
-            // „Dunkler Hintergrund“ dunkelt sie weiter ab. Ausgewählt: hell, aber genauso deckend.
+            // Ausgewählt: hell, aber genauso deckend.
             containerColor = tileBase(look).copy(alpha = 0.97f),
             contentColor = Color.White,
             focusedContainerColor = lerp(tileBase(look), Color.White, if (look.waterdropMenus) 0.20f else 0.28f).copy(alpha = 0.97f),
@@ -251,8 +252,8 @@ fun GlassButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
         modifier = modifier.onFocusChanged { focused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(shape),
         colors = ClickableSurfaceDefaults.colors(
-            // styled (Aktualisieren bei Plex): „Dunkler Hintergrund“ dunkelt den Knopf ab, „Unschärfe“ gibt einen Schleier
-            containerColor = if (danger) Color(0xFFC0392B) else if (primary) Glass.PlexOrange else if (styled && look.darkBackground) Color.Black.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.08f),
+            // styled (Aktualisieren bei Plex): „Unschärfe“ gibt einen Schleier
+            containerColor = if (danger) Color(0xFFC0392B) else if (primary) Glass.PlexOrange else Color.White.copy(alpha = 0.08f),
             contentColor = if (primary) Color(0xFF111111) else Color.White,
             focusedContainerColor = if (danger) Color(0xFFE04A3A) else if (primary) Glass.PlexOrange else Color.White.copy(alpha = 0.28f),
             focusedContentColor = if (primary) Color(0xFF111111) else Color.White,

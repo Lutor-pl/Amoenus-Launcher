@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -141,6 +142,11 @@ object Profiles {
 
     fun setActive(id: Int) { if (list.any { it.id == id }) { activeId = id; save() } }
 
+    /** Geladene Profilbilder (je 256 px), damit nicht jeder Profilkreis das Bild neu lädt. */
+    private val avatars = LruCache<String, Bitmap>(8)
+    fun avatarBitmap(path: String): Bitmap? = avatars.get(path) ?: runCatching { BitmapFactory.decodeFile(path) }.getOrNull()?.also { avatars.put(path, it) }
+    fun clearAvatarCache() = avatars.evictAll()
+
     /** Foto quadratisch zuschneiden, auf 256 px verkleinern und als Profilbild speichern. */
     fun saveAvatar(id: Int, source: File): String? = runCatching {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -153,6 +159,7 @@ object Profiles {
         val scaled = Bitmap.createScaledBitmap(square, 256, 256, true)
         val out = File(avatarDir, "$id.jpg")
         out.outputStream().use { scaled.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        avatars.remove(out.path)
         out.path
     }.getOrNull()
 
@@ -167,6 +174,7 @@ object Profiles {
         val f = File(draft); if (!f.exists()) return null
         val target = File(avatarDir, "$id.jpg")
         target.delete(); f.renameTo(target)
+        avatars.remove(target.path); avatars.remove(draft)
         return target.path
     }
 

@@ -139,7 +139,6 @@ object I18n {
         "Uhrzeit" to t("Time", "Godzina", "Ora", "Heure", "Hora"),
         "Netzwerkanzeige" to t("Network indicator", "Wskaźnik sieci", "Indicatore di rete", "Indicateur réseau", "Indicador de red"),
         "Unschärfe" to t("Blur", "Rozmycie", "Sfocatura", "Flou", "Desenfoque"),
-        "Dunkler Hintergrund" to t("Dark background", "Ciemne tło", "Sfondo scuro", "Fond sombre", "Fondo oscuro"),
         "Sprachsuche" to t("Voice search", "Wyszukiwanie głosowe", "Ricerca vocale", "Recherche vocale", "Búsqueda por voz"),
         "Eingänge" to t("Inputs", "Wejścia", "Ingressi", "Entrées", "Entradas"),
         "Keine Eingänge gefunden" to t("No inputs found", "Nie znaleziono wejść", "Nessun ingresso trovato", "Aucune entrée trouvée", "No se encontraron entradas"),

@@ -3,7 +3,6 @@
 
 package app.amoenus.launcher
 
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -93,7 +92,7 @@ private val Plate = Modifier.background(Color(0xF0202226), RoundedCornerShape(14
 @Composable
 fun ProfileAvatar(profile: Profile, size: Dp, modifier: Modifier = Modifier) {
     val bmp by produceState<android.graphics.Bitmap?>(null, profile.photo) {
-        value = profile.photo?.let { p -> withContext(Dispatchers.IO) { runCatching { BitmapFactory.decodeFile(p) }.getOrNull() } }
+        value = profile.photo?.let { p -> withContext(Dispatchers.IO) { Profiles.avatarBitmap(p) } }
     }
     Box(modifier.size(size).clip(CircleShape).background(Color(profile.color)), contentAlignment = Alignment.Center) {
         val b = bmp
