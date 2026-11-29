@@ -52,6 +52,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -435,10 +437,22 @@ fun UserMenuPanel(profile: Profile, onSwitch: () -> Unit, onLogout: () -> Unit) 
 @Composable
 fun ProfilePickerScreen(onPick: (Profile) -> Unit, onAdd: () -> Unit, active: Boolean = true) {
     val first = remember { FocusRequester() }
-    // Auswahl setzen – auch wieder nach dem Schließen von „Benutzer anlegen“ oder der PIN-Abfrage
-    LaunchedEffect(active) { if (active) { delay(80); runCatching { first.requestFocus() } } }
+    var hasFocus by remember { mutableStateOf(false) }
+    // Nach dem Aufwachen aus dem Standby ist das Fenster oft noch nicht bereit – deshalb die Auswahl so lange
+    // setzen, bis sie wirklich sitzt (höchstens 5 s). Auch nach „Benutzer anlegen“, der PIN-Abfrage
+    // und jedes Mal, wenn das Fenster wieder aktiv wird.
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(active, windowFocused) {
+        if (!active) return@LaunchedEffect
+        repeat(50) {
+            delay(100)
+            if (hasFocus) return@LaunchedEffect
+            runCatching { first.requestFocus() }
+        }
+    }
     Box(
         Modifier.fillMaxSize().launcherBackground(Backgrounds[DefaultBackgroundIndex])
+            .onFocusChanged { hasFocus = it.hasFocus }.focusGroup()
             // Zurück bleibt auf der Anmeldeseite
             .onPreviewKeyEvent { e -> e.key == Key.Back },
         contentAlignment = Alignment.Center,
@@ -534,8 +548,19 @@ fun PlexLinkDialog(plex: PlexEngine, onConnected: () -> Unit, onCancel: () -> Un
 @Composable
 fun WelcomeScreen(onCreateUser: () -> Unit, onMainUser: () -> Unit, active: Boolean = true) {
     val first = remember { FocusRequester() }
-    LaunchedEffect(active) { if (active) { delay(80); runCatching { first.requestFocus() } } }
-    Box(Modifier.fillMaxSize().launcherBackground(Backgrounds[DefaultBackgroundIndex]).onPreviewKeyEvent { e -> e.key == Key.Back },
+    var hasFocus by remember { mutableStateOf(false) }
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(active, windowFocused) {
+        if (!active) return@LaunchedEffect
+        repeat(50) {
+            delay(100)
+            if (hasFocus) return@LaunchedEffect
+            runCatching { first.requestFocus() }
+        }
+    }
+    Box(Modifier.fillMaxSize().launcherBackground(Backgrounds[DefaultBackgroundIndex])
+            .onFocusChanged { hasFocus = it.hasFocus }.focusGroup()
+            .onPreviewKeyEvent { e -> e.key == Key.Back },
         contentAlignment = Alignment.Center) {
         Column(
             Modifier.width(470.dp).window(RoundedCornerShape(22.dp), opaque = 0.93f).padding(horizontal = 26.dp, vertical = 24.dp),
