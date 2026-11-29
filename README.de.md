@@ -2,12 +2,9 @@
 
 🇬🇧 [English version](README.md)
 
-![Amoenus Launcher – Startseite](screenshots/01-startseite.jpg)
+![Amoenus Launcher – Demo: Weiterschauen, Neu bei Plex, Einstellungen und Hintergrundbild-Auswahl im Mattglas](screenshots/demo.gif)
 
 **Amoenus** (lateinisch für „lieblich, anmutig“) ist ein schlanker, moderner Launcher für Android TV, geschrieben in Kotlin mit Jetpack Compose for TV. Der Schwerpunkt liegt auf der **Integration mit deinem eigenen Plex-Server**: Weiterschauen, neue Filme und neue Serien erscheinen groß auf der Startseite, und mit einem Druck auf OK geht es direkt in die Plex-App. Dazu kommen Benutzerprofile für die ganze Familie, eine frei einstellbare Favoritenleiste, Wetter, eigene Hintergrundbilder und Fenster aus Mattglas. Der Launcher ist schnell und sparsam und ersetzt auf Wunsch den Original-Launcher komplett.
-
-### Demo
-![Amoenus Launcher – Demo: Startseite mit Plex, Alle Apps und Einstellungen im Mattglas](screenshots/demo.gif)
 
 **Getestet auf:**
 - **Philips UHD Android TV (2021/22), Android 11:** läuft dort als Haupt-Launcher, ganz ohne den Original-Launcher (siehe [Original-Launcher deaktivieren](#original-launcher-deaktivieren-philips-tv))
