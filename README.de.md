@@ -55,37 +55,51 @@
 - Sparsam: APK etwa 1,4 MB, App-Bilder werden 30 s nach dem Wechsel in den Hintergrund freigegeben
 
 ## Screenshots
+Die Screenshots zeigen die englische Oberfläche.
 
-### Startseite
-| Weiterschauen | Film |
+### Startseite & Plex
+| Neu bei Plex | Weiterschauen |
 |---|---|
-| ![Weiterschauen](screenshots/02-weiterschauen.jpg) | ![Film](screenshots/03-weiterschauen-film.jpg) |
+| ![Neu bei Plex](screenshots/01-startseite.jpg) | ![Weiterschauen](screenshots/02-continue-watching.jpg) |
 
-| Serie | Favoritenleiste |
+| Reihe Weiterschauen – Film | Reihe Weiterschauen – Serie |
 |---|---|
-| ![Serie](screenshots/04-weiterschauen-serie.jpg) | ![Favoritenleiste](screenshots/05-startseite-favoriten.jpg) |
+| ![Film](screenshots/03-continue-movie.jpg) | ![Serie](screenshots/04-continue-show.jpg) |
 
-### Apps & Einstellungen
-| Alle Apps | Einstellungen |
+| Reihe Weiterschauen | Eingänge |
 |---|---|
-| ![Alle Apps](screenshots/06-alle-apps.jpg) | ![Einstellungen](screenshots/07-einstellungen.jpg) |
+| ![Reihe Weiterschauen](screenshots/05-continue-movie-2.jpg) | ![Eingänge](screenshots/19-inputs.jpg) |
 
-| Interface | Apps-Design |
+### Benutzerprofile
+| Wer schaut gerade? | Benutzer anlegen |
 |---|---|
-| ![Interface](screenshots/08-interface.jpg) | ![Apps-Design](screenshots/09-apps-design.jpg) |
+| ![Wer schaut gerade?](screenshots/07-whos-watching.jpg) | ![Benutzer anlegen](screenshots/08-add-user.jpg) |
 
-| Favoriten-Anzahl | Wetter |
+| Profil-Menü | Benutzer |
 |---|---|
-| ![Favoriten-Anzahl](screenshots/10-favoriten-anzahl.jpg) | ![Wetter](screenshots/11-wetter.jpg) |
+| ![Profil-Menü](screenshots/06-profile-menu.jpg) | ![Benutzer](screenshots/17-users.jpg) |
 
-### Hintergründe
-| Bild auswählen | Eigene Bilder |
+### Einstellungen
+| Einstellungen | Interface |
 |---|---|
-| ![Bild auswählen](screenshots/12-hintergrund-auswahl.jpg) | ![Eigene Bilder](screenshots/13-eigene-hintergruende.jpg) |
+| ![Einstellungen](screenshots/09-settings.jpg) | ![Interface](screenshots/10-interface.jpg) |
 
-| Durchsuchen | |
+| Wetter | Apps-Design |
 |---|---|
-| ![Durchsuchen](screenshots/14-hintergrund-durchsuchen.jpg) | |
+| ![Wetter](screenshots/11-weather.jpg) | ![Apps-Design](screenshots/12-app-design.jpg) |
+
+| Statusleiste | Aussehen |
+|---|---|
+| ![Statusleiste](screenshots/15-status-bar.jpg) | ![Aussehen](screenshots/16-appearance.jpg) |
+
+| Sprache | |
+|---|---|
+| ![Sprache](screenshots/18-language.jpg) | |
+
+### Hintergrundbilder
+| Eigene Bilder | Durchsuchen |
+|---|---|
+| ![Eigene Bilder](screenshots/14-wallpaper-own.jpg) | ![Durchsuchen](screenshots/13-wallpaper-browse.jpg) |
 
 ## Bauen
 Voraussetzungen: JDK 17+, Android SDK (Platform 35).

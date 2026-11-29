@@ -55,38 +55,50 @@
 - Lightweight: APK about 1.4 MB, app images are released 30 s after the launcher goes to the background
 
 ## Screenshots
-The screenshots show the German interface.
 
-### Home screen
-| Continue watching | Movie |
+### Home screen & Plex
+| New on Plex | Continue watching |
 |---|---|
-| ![Continue watching](screenshots/02-weiterschauen.jpg) | ![Movie](screenshots/03-weiterschauen-film.jpg) |
+| ![New on Plex](screenshots/01-startseite.jpg) | ![Continue watching](screenshots/02-continue-watching.jpg) |
 
-| Show | Favorites bar |
+| Continue watching row – movie | Continue watching row – show |
 |---|---|
-| ![Show](screenshots/04-weiterschauen-serie.jpg) | ![Favorites bar](screenshots/05-startseite-favoriten.jpg) |
+| ![Movie](screenshots/03-continue-movie.jpg) | ![Show](screenshots/04-continue-show.jpg) |
 
-### Apps & settings
-| All apps | Settings |
+| Continue watching row | Inputs |
 |---|---|
-| ![All apps](screenshots/06-alle-apps.jpg) | ![Settings](screenshots/07-einstellungen.jpg) |
+| ![Continue watching row](screenshots/05-continue-movie-2.jpg) | ![Inputs](screenshots/19-inputs.jpg) |
 
-| Interface | App design |
+### User profiles
+| Who's watching? | Add user |
 |---|---|
-| ![Interface](screenshots/08-interface.jpg) | ![App design](screenshots/09-apps-design.jpg) |
+| ![Who's watching?](screenshots/07-whos-watching.jpg) | ![Add user](screenshots/08-add-user.jpg) |
 
-| Number of favorites | Weather |
+| Profile menu | Users |
 |---|---|
-| ![Number of favorites](screenshots/10-favoriten-anzahl.jpg) | ![Weather](screenshots/11-wetter.jpg) |
+| ![Profile menu](screenshots/06-profile-menu.jpg) | ![Users](screenshots/17-users.jpg) |
+
+### Settings
+| Settings | Interface |
+|---|---|
+| ![Settings](screenshots/09-settings.jpg) | ![Interface](screenshots/10-interface.jpg) |
+
+| Weather | App design |
+|---|---|
+| ![Weather](screenshots/11-weather.jpg) | ![App design](screenshots/12-app-design.jpg) |
+
+| Status bar | Appearance |
+|---|---|
+| ![Status bar](screenshots/15-status-bar.jpg) | ![Appearance](screenshots/16-appearance.jpg) |
+
+| Language | |
+|---|---|
+| ![Language](screenshots/18-language.jpg) | |
 
 ### Wallpapers
-| Choose a picture | Your own pictures |
+| Your own pictures | Browse |
 |---|---|
-| ![Choose a picture](screenshots/12-hintergrund-auswahl.jpg) | ![Your own pictures](screenshots/13-eigene-hintergruende.jpg) |
-
-| Browse | |
-|---|---|
-| ![Browse](screenshots/14-hintergrund-durchsuchen.jpg) | |
+| ![Your own pictures](screenshots/14-wallpaper-own.jpg) | ![Browse](screenshots/13-wallpaper-browse.jpg) |
 
 ## Building
 Requirements: JDK 17+, Android SDK (Platform 35).
